@@ -42,7 +42,7 @@
         </svg>
         <div class="brand-text">
           <h1>Dashboard</h1>
-          <p>Stockage · Réseau · Connexions</p>
+          <p>CPU · RAM · Stockage · Réseau</p>
         </div>
       </div>
       <div class="badge-row">
@@ -52,6 +52,29 @@
           <span class="eye" aria-hidden="true"></span>PRIVÉ
         </button>
       </div>
+
+      <section class="summary perf-side" aria-label="Résumé processeur" data-tab-panel="cpu" hidden>
+        <span class="kicker">Processeur</span>
+        <div class="perf-side-big" style="--c: var(--cpu-c)"><b id="cpuSideUsage">—</b><span>utilisation</span></div>
+        <dl class="summary-stats">
+          <div><dt>Fréquence</dt><dd id="cpuSideFreq">—</dd></div>
+          <div><dt>Noyau</dt><dd id="cpuSideKernel">—</dd></div>
+          <div><dt>Pic 60 s</dt><dd id="cpuSidePeak">—</dd></div>
+          <div><dt>Moyenne 60 s</dt><dd id="cpuSideAvg">—</dd></div>
+          <div><dt>Processus</dt><dd id="cpuSideProcs">—</dd></div>
+          <div><dt>Allumé depuis</dt><dd id="cpuSideUptime">—</dd></div>
+        </dl>
+      </section>
+      <section class="summary perf-side" aria-label="Résumé mémoire" data-tab-panel="memory" hidden>
+        <span class="kicker">Mémoire</span>
+        <div class="perf-side-big" style="--c: var(--mem-c)"><b id="memSideUsed">—</b><span id="memSideOf">utilisés</span></div>
+        <dl class="summary-stats">
+          <div><dt>Disponible</dt><dd id="memSideAvail">—</dd></div>
+          <div><dt>Charge</dt><dd id="memSideLoad">—</dd></div>
+          <div><dt>Validée</dt><dd id="memSideCommit">—</dd></div>
+          <div><dt>En cache</dt><dd id="memSideCache">—</dd></div>
+        </dl>
+      </section>
 
       <section class="summary" aria-label="Total stockage" data-tab-panel="storage">
         <span class="kicker">Total</span>
@@ -126,10 +149,98 @@
 
     <main class="main">
       <div class="mode-tabs" role="tablist" aria-label="Sections">
+        <button type="button" class="mode-tab" role="tab" data-tab="cpu" aria-selected="false">CPU</button>
+        <button type="button" class="mode-tab" role="tab" data-tab="memory" aria-selected="false">RAM</button>
         <button type="button" class="mode-tab active" role="tab" data-tab="storage" aria-selected="true">Stockage</button>
         <button type="button" class="mode-tab" role="tab" data-tab="network" aria-selected="false">Réseau</button>
         <button type="button" class="mode-tab" role="tab" data-tab="connections" aria-selected="false">Connexions</button>
       </div>
+
+      <section data-tab-panel="cpu" hidden>
+        <header class="page-header">
+          <h2 id="cpuName">Processeur</h2>
+          <p id="cpuMeta">Lecture des compteurs…</p>
+        </header>
+        <div class="perf-hero">
+          <div class="perf-card perf-gauges">
+            <figure><div class="gauge gauge-lg" id="cpuGauge"></div><figcaption>Utilisation</figcaption></figure>
+            <figure><div class="gauge gauge-lg" id="cpuFreqGauge"></div><figcaption>Fréquence</figcaption></figure>
+          </div>
+          <div class="perf-card perf-chart">
+            <div class="perf-chart-head">
+              <h3>Historique 60 s</h3>
+              <span class="legend"><i style="--c: var(--cpu-c)"></i>Total <i style="--c: var(--cpu-k)"></i>Noyau</span>
+            </div>
+            <canvas id="cpuChart" aria-label="Utilisation CPU sur 60 secondes"></canvas>
+          </div>
+        </div>
+        <div class="cx-kpis perf-kpis" id="cpuKpis"></div>
+        <section class="cx-panel perf-block">
+          <h3>Cœurs <small id="cpuCoresMeta"></small></h3>
+          <div class="core-grid" id="cpuCores"></div>
+        </section>
+        <div class="cx-tops">
+          <section class="cx-panel"><h3>Spécifications</h3><dl class="spec-list" id="cpuSpecs"></dl></section>
+          <section class="cx-panel">
+            <h3>Caches &amp; instructions</h3>
+            <dl class="spec-list" id="cpuCaches"></dl>
+            <div class="feat-chips" id="cpuFeatures"></div>
+          </section>
+          <section class="cx-panel"><h3>Plateforme</h3><dl class="spec-list" id="cpuBoard"></dl></section>
+        </div>
+        <section class="cx-panel perf-block">
+          <h3>Processus les plus actifs</h3>
+          <div class="cx-scroll proc-scroll">
+            <table class="cx-table proc-table">
+              <thead><tr><th>Programme</th><th class="num">PID</th><th>CPU</th><th class="num">Mémoire</th><th class="num">Threads</th><th class="num">Handles</th></tr></thead>
+              <tbody id="cpuProcs"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <section data-tab-panel="memory" hidden>
+        <header class="page-header">
+          <h2 id="memTitle">Mémoire</h2>
+          <p id="memMeta">Lecture des compteurs…</p>
+        </header>
+        <div class="cx-banner" id="memHint" hidden role="status"></div>
+        <div class="perf-hero">
+          <div class="perf-card perf-gauges">
+            <figure><div class="gauge gauge-lg" id="memGauge"></div><figcaption>Utilisée</figcaption></figure>
+            <figure><div class="gauge gauge-lg" id="memCommitGauge"></div><figcaption>Validée</figcaption></figure>
+          </div>
+          <div class="perf-card perf-chart">
+            <div class="perf-chart-head">
+              <h3>Historique 60 s</h3>
+              <span class="legend"><i style="--c: var(--mem-c)"></i>Utilisée <i style="--c: var(--mem-k)"></i>Validée</span>
+            </div>
+            <canvas id="memChart" aria-label="Utilisation mémoire sur 60 secondes"></canvas>
+          </div>
+        </div>
+        <section class="cx-panel perf-block">
+          <h3>Composition de la mémoire physique</h3>
+          <div class="mem-bar" id="memBar"></div>
+          <ul class="mem-legend" id="memLegend"></ul>
+        </section>
+        <div class="cx-kpis perf-kpis" id="memKpis"></div>
+        <section class="cx-panel perf-block">
+          <h3>Barrettes <small id="memSlotsMeta"></small></h3>
+          <div class="dimm-grid" id="memModules"></div>
+        </section>
+        <div class="cx-tops mem-tops">
+          <section class="cx-panel">
+            <h3>Processus — mémoire privée</h3>
+            <div class="cx-scroll proc-scroll">
+              <table class="cx-table proc-table">
+                <thead><tr><th>Programme</th><th class="num">PID</th><th>Privée</th><th class="num">Working set</th><th class="num">% RAM</th></tr></thead>
+                <tbody id="memProcs"></tbody>
+              </table>
+            </div>
+          </section>
+          <section class="cx-panel"><h3>Fichiers d'échange</h3><div id="memPagefiles"></div></section>
+        </div>
+      </section>
 
       <section data-tab-panel="storage">
         <header class="page-header">
@@ -194,6 +305,9 @@
 
   <script src="hub-chrome.js"></script>
   <script src="dash-core.js"></script>
+  <script src="cpu.js"></script>
+  <script src="memory.js"></script>
+  <script src="system.js"></script>
   <script src="storage.js"></script>
   <script src="network.js"></script>
   <script src="connections.js"></script>

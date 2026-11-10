@@ -106,6 +106,93 @@
     setTimeout(() => t.remove(), 3700);
   }
 
+  const esc = (s) =>
+    String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+  const NUM = new Intl.NumberFormat("fr-BE", { maximumFractionDigits: 0 });
+  const fmtNum = (n) => NUM.format(Math.round(Number(n) || 0));
+  const fmtPct = (n, digits = 0) => `${(Number(n) || 0).toFixed(digits).replace(".", ",")} %`;
+  const fmtMHz = (mhz) => (mhz >= 1000 ? `${(mhz / 1000).toFixed(2).replace(".", ",")} GHz` : `${Math.round(mhz || 0)} MHz`);
+
+  function fmtDuration(seconds) {
+    const s = Math.max(0, Math.floor(seconds));
+    const d = Math.floor(s / 86400);
+    const h = Math.floor((s % 86400) / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    if (d) return `${d} j ${h} h`;
+    if (h) return `${h} h ${String(m).padStart(2, "0")}`;
+    return `${m} min`;
+  }
+
+  /** Line chart over a fixed window; series = [{ data, color }], values in 0..max. */
+  function drawChart(canvas, series, { history = 60, max = 100 } = {}) {
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    if (!w || !h) return;
+    const dpr = window.devicePixelRatio || 1;
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+    }
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    ctx.strokeStyle = "rgba(255,255,255,0.05)";
+    ctx.lineWidth = 1;
+    for (let i = 1; i < 4; i++) {
+      const y = Math.round((h * i) / 4) + 0.5;
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(w, y);
+      ctx.stroke();
+    }
+    const step = w / (history - 1);
+    for (const { data, color } of series) {
+      if (data.length < 2) continue;
+      const x0 = w - (data.length - 1) * step;
+      ctx.beginPath();
+      data.forEach((v, i) => {
+        const y = h - (Math.min(v, max) / max) * (h - 4) - 2;
+        if (i === 0) ctx.moveTo(x0, y);
+        else ctx.lineTo(x0 + i * step, y);
+      });
+      ctx.lineWidth = 1.8;
+      ctx.strokeStyle = color;
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 8;
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+      ctx.lineTo(w, h);
+      ctx.lineTo(x0, h);
+      ctx.closePath();
+      const fill = ctx.createLinearGradient(0, 0, 0, h);
+      fill.addColorStop(0, `${color}40`);
+      fill.addColorStop(1, `${color}00`);
+      ctx.fillStyle = fill;
+      ctx.fill();
+    }
+  }
+
+  const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+  /** KPI tiles: items = [{ id, label, color }] → creates once, then update by id. */
+  function kpiTiles(container, items) {
+    container.innerHTML = items
+      .map((k) => `<div class="cx-kpi" style="--c:${k.color}"><span>${esc(k.label)}</span><b data-k="${k.id}">—</b></div>`)
+      .join("");
+    return (id, text) => {
+      const el = container.querySelector(`[data-k="${id}"]`);
+      if (el && el.textContent !== text) el.textContent = text;
+    };
+  }
+
+  function specList(container, rows) {
+    container.innerHTML = rows
+      .filter(([, v]) => v !== "" && v != null)
+      .map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`)
+      .join("");
+  }
+
   const PREF_PRIVACY = "dashboard.privacy";
   const MASK = "•••••••";
 
@@ -135,5 +222,8 @@
     });
   }
 
-  window.Dash = { $, api, fmtBytes, fmtBits, colorAt, gaugeMarkup, setSegments, setReadout, toast, isPrivate, priv, bootPrivacy };
+  window.Dash = {
+    $, api, esc, fmtBytes, fmtBits, fmtNum, fmtPct, fmtMHz, fmtDuration, colorAt, cssVar,
+    gaugeMarkup, setSegments, setReadout, drawChart, kpiTiles, specList, toast, isPrivate, priv, bootPrivacy,
+  };
 })();

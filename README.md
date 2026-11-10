@@ -1,6 +1,24 @@
 # Dashboard — Mr-Aurevo-X
 
-Tableau de bord léger des volumes de stockage, thème **Void Glow**.
+Tableau de bord système léger (CPU, RAM, stockage, réseau, connexions), thème **Void Glow**.
+
+### Onglet CPU
+
+- Jauges utilisation (part noyau) et fréquence live, historique 60 s, pic / moyenne.
+- Grille par cœur physique → threads logiques (charge + fréquence), distinction P / E sur CPU hybrides.
+- Processus, threads, handles, commutations de contexte, interruptions, appels système, file d'attente, zone thermique ACPI si exposée.
+- Spécifications : modèle, socket, fréquences base / max, caches L1–L3, jeux d'instructions, carte mère, BIOS.
+- Top 12 des processus par CPU (mémoire, threads, handles).
+
+### Onglet RAM
+
+- Jauges mémoire utilisée et validée (commit), historique 60 s.
+- Composition physique : utilisée / modifiée / en attente / libre / réservée matériel.
+- Disponible, cache, pools paginé / non paginé, compression mémoire, pages/s, défauts de page/s.
+- Barrettes (SMBIOS) : emplacement, capacité, type DDR, vitesse, marque, référence, rangs, tension. Alerte si le profil XMP / DOCP / EXPO semble désactivé.
+- Fichiers d'échange (taille, utilisation, pic) et top 12 des processus par mémoire privée.
+
+### Onglet Stockage
 
 - Une jauge par volume (interne, amovible, réseau, optique) + jauge totale.
 - Adaptatif : un volume branché / retiré apparaît ou disparaît automatiquement (notification).
@@ -26,7 +44,9 @@ Tableau de bord léger des volumes de stockage, thème **Void Glow**.
 - Liste noire importable (`.txt`, une IP par ligne, `#` = commentaire), stockée dans `%LOCALAPPDATA%\Mr-Aurevo-X\Dashboard\blacklist.txt`.
 - Bouton « Ouvrir K-9 » si `k9.exe` est trouvé (variable `K9_EXE` ou build release du dépôt K-9).
 
-Aucune télémétrie ; seul le DNS inverse interroge le résolveur système. Seule dépendance : `pywebview` (tout le reste via ctypes : kernel32, pdh, iphlpapi, wpcap).
+Aucune télémétrie ; seul le DNS inverse interroge le résolveur système. Seule dépendance : `pywebview` (tout le reste via ctypes : kernel32, ntdll, pdh, iphlpapi, wpcap).
+
+Mode **PRIVÉ** (barre latérale, `Ctrl+Shift+H`) : masque IP, MAC et noms d'hôtes sur tous les onglets.
 
 This product includes GeoLite2 data created by MaxMind, available from <https://www.maxmind.com>.
 

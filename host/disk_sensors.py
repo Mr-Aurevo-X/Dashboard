@@ -13,6 +13,8 @@ import threading
 import time
 from ctypes import wintypes
 
+from pdh import PdhQuery
+
 _IOCTL_STORAGE_GET_DEVICE_NUMBER = 0x2D1080
 _IOCTL_STORAGE_QUERY_PROPERTY = 0x2D1400
 _SMART_RCV_DRIVE_DATA = 0x7C088
@@ -26,14 +28,9 @@ _FILE_SHARE_RW = 0x1 | 0x2
 _OPEN_EXISTING = 3
 _INVALID_HANDLE = ctypes.c_void_p(-1).value
 
-_PDH_FMT_DOUBLE = 0x200
-_PDH_FMT_NOCAP100 = 0x8000
-_PDH_MORE_DATA = 0x800007D2
-
 _TEMP_TTL_S = 10.0
 
 _k32 = ctypes.WinDLL("kernel32", use_last_error=True) if sys.platform == "win32" else None
-_pdh = ctypes.WinDLL("pdh") if sys.platform == "win32" else None
 
 if _k32 is not None:
     _k32.CreateFileW.argtypes = [
@@ -159,67 +156,21 @@ def temperature(disk: int | None) -> dict | None:
     return _temps.get(disk)
 
 
-class _PdhItem(ctypes.Structure):
-    _fields_ = [
-        ("name", wintypes.LPWSTR),
-        ("status", wintypes.DWORD),
-        ("value", ctypes.c_double),
-    ]
-
-
 class IoSampler:
     """Per-volume read/write bytes/s, averaged between two consecutive sample() calls."""
 
-    _COUNTERS = {
-        "read": r"\LogicalDisk(*)\Disk Read Bytes/sec",
-        "write": r"\LogicalDisk(*)\Disk Write Bytes/sec",
-    }
-
     def __init__(self) -> None:
-        self._lock = threading.Lock()
-        self._query = wintypes.HANDLE()
-        self._counters: dict[str, wintypes.HANDLE] = {}
-        self._ready = False
-        if _pdh is None or _pdh.PdhOpenQueryW(None, 0, ctypes.byref(self._query)) != 0:
-            return
-        for key, path in self._COUNTERS.items():
-            handle = wintypes.HANDLE()
-            if _pdh.PdhAddEnglishCounterW(self._query, path, 0, ctypes.byref(handle)) != 0:
-                return
-            self._counters[key] = handle
-        _pdh.PdhCollectQueryData(self._query)
-        self._ready = True
-
-    def _read_array(self, counter: wintypes.HANDLE) -> dict[str, float]:
-        size = wintypes.DWORD(0)
-        count = wintypes.DWORD(0)
-        fmt = _PDH_FMT_DOUBLE | _PDH_FMT_NOCAP100
-        status = _pdh.PdhGetFormattedCounterArrayW(
-            counter, fmt, ctypes.byref(size), ctypes.byref(count), None
-        ) & 0xFFFFFFFF
-        if status != _PDH_MORE_DATA or not size.value:
-            return {}
-        buf = ctypes.create_string_buffer(size.value)
-        if _pdh.PdhGetFormattedCounterArrayW(
-            counter, fmt, ctypes.byref(size), ctypes.byref(count), buf
-        ) != 0:
-            return {}
-        items = ctypes.cast(buf, ctypes.POINTER(_PdhItem))
-        out: dict[str, float] = {}
-        for i in range(count.value):
-            item = items[i]
-            if item.status in (0, 1) and item.name:
-                out[item.name.upper()] = max(0.0, float(item.value))
-        return out
+        self._pdh = PdhQuery({
+            "read": r"\LogicalDisk(*)\Disk Read Bytes/sec",
+            "write": r"\LogicalDisk(*)\Disk Write Bytes/sec",
+        })
 
     def sample(self) -> dict[str, dict[str, float]]:
-        if not self._ready:
-            return {}
-        with self._lock:
-            if _pdh.PdhCollectQueryData(self._query) != 0:
+        with self._pdh.lock:
+            if not self._pdh.collect():
                 return {}
-            reads = self._read_array(self._counters["read"])
-            writes = self._read_array(self._counters["write"])
+            reads = {k.upper(): max(0.0, v) for k, v in self._pdh.array("read").items()}
+            writes = {k.upper(): max(0.0, v) for k, v in self._pdh.array("write").items()}
         out: dict[str, dict[str, float]] = {}
         for name in set(reads) | set(writes):
             key = "TOTAL" if name == "_TOTAL" else name.rstrip(":")

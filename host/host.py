@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Author: Mr-Aurevo-X · https://github.com/Mr-Aurevo-X
 
-"""Dashboard — jauges de stockage live (100 % local, aucune connexion réseau)."""
+"""Dashboard — CPU, RAM, stockage, réseau et connexions en direct (100 % local)."""
 from __future__ import annotations
 
 import ctypes
@@ -17,9 +17,13 @@ if str(_HOST_DIR) not in sys.path:
     sys.path.insert(0, str(_HOST_DIR))
 
 import connmon
+import cpu
 import disk_sensors
 import drives
+import memory
 import net
+import procs
+import sysinfo
 from window_chrome import WindowChromeMixin, create_tool_window
 
 _TEMP_KINDS = frozenset({"fixed", "removable"})
@@ -95,6 +99,9 @@ class Api(WindowChromeMixin):
     def __init__(self) -> None:
         self._io = disk_sensors.IoSampler()
         self._net = net.NetSampler()
+        self._cpu = cpu.CpuSampler()
+        self._mem = memory.MemSampler()
+        self._procs = procs.ProcessSampler()
         self._conn: connmon.ConnectionMonitor | None = None
 
     def _monitor(self) -> connmon.ConnectionMonitor:
@@ -125,6 +132,24 @@ class Api(WindowChromeMixin):
             return {"ok": True, "adapters": self._net.sample(bool(include_virtual))}
         except Exception as exc:  # noqa: BLE001
             return {"ok": False, "error": str(exc), "adapters": []}
+
+    def system_info(self) -> dict:
+        try:
+            return {"ok": True, **sysinfo.static_info()}
+        except Exception as exc:  # noqa: BLE001
+            return {"ok": False, "error": str(exc)}
+
+    def sys_stats(self, with_procs: bool = False) -> dict:
+        try:
+            plist = self._procs.sample()
+            res = {"ok": True, "cpu": self._cpu.sample(), "mem": self._mem.sample(plist)}
+            if with_procs:
+                keep = ("pid", "name", "cpu", "private_ws", "working_set", "threads", "handles")
+                res["top_cpu"] = [{k: p[k] for k in keep} for p in procs.top(plist, "cpu", 12)]
+                res["top_mem"] = [{k: p[k] for k in keep} for p in procs.top(plist, "private_ws", 12)]
+            return res
+        except Exception as exc:  # noqa: BLE001
+            return {"ok": False, "error": str(exc)}
 
     def conn_stats(self, resolve: bool = True) -> dict:
         try:

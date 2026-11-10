@@ -8,7 +8,7 @@
 
   const { $, api } = window.Dash;
   const PREF_TAB = "dashboard.tab";
-  const TABS = ["storage", "network", "connections"];
+  const TABS = ["cpu", "memory", "storage", "network", "connections"];
 
   function showTab(tab) {
     const key = TABS.includes(tab) ? tab : "storage";
@@ -23,10 +23,12 @@
     localStorage.setItem(PREF_TAB, key);
     window.Dash.network.setVisible(key === "network");
     window.Dash.connections.setVisible(key === "connections");
+    window.Dash.system.setTab(key);
   }
 
   function boot() {
     document.querySelectorAll(".mode-tab").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.tab)));
+    window.Dash.system.boot();
     window.Dash.storage.boot();
     window.Dash.network.boot();
     window.Dash.connections.boot();

@@ -1,0 +1,202 @@
+/**
+ * Copyright (c) 2026 Mr-Aurevo-X. All rights reserved.
+ * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+ */
+/* CPU tab: usage / frequency gauges, 60 s history, per-core grid, specs, top processes. */
+(function () {
+  "use strict";
+
+  const D = window.Dash;
+  const { $, esc, fmtBytes, fmtNum, fmtPct, fmtMHz, fmtDuration, colorAt, cssVar } = D;
+
+  const HISTORY = 60;
+  const MIN_GROUP_PX = 118;
+  const hist = { total: [], kernel: [] };
+  let info = null;
+  let peakMhz = 0;
+  let visible = false;
+  let setKpi = null;
+  let coreEls = new Map();
+  let last = null;
+
+  for (const id of ["cpuGauge", "cpuFreqGauge"]) $(id).innerHTML = D.gaugeMarkup();
+
+  function maxMhz(cur) {
+    peakMhz = Math.max(peakMhz, cur.mhz);
+    const smbios = info?.cpu.max_mhz || 0;
+    return Math.max(smbios, peakMhz, (cur.nominal_mhz || 1000) * 1.2);
+  }
+
+  function setInfo(res) {
+    info = res;
+    const c = res.cpu;
+    $("cpuName").textContent = c.name;
+    const cores = c.hybrid ? `${c.cores} cœurs (${c.p_cores} P + ${c.e_cores} E)` : `${c.cores} cœurs`;
+    $("cpuMeta").textContent = [cores, `${c.threads} threads`, c.socket && `Socket ${c.socket}`].filter(Boolean).join(" · ");
+    D.specList($("cpuSpecs"), [
+      ["Fabricant", c.vendor],
+      ["Identifiant", c.identifier.replace(/^AMD64 |^Intel64 /, "")],
+      ["Socket", c.socket],
+      ["Cœurs / threads", `${c.cores} / ${c.threads}`],
+      ["Fréquence de base", c.base_mhz ? fmtMHz(c.base_mhz) : ""],
+      ["Fréquence max (SMBIOS)", c.max_mhz ? fmtMHz(c.max_mhz) : ""],
+      ["Horloge bus", c.bus_mhz ? `${c.bus_mhz} MHz` : ""],
+      ["Processeurs / NUMA", `${c.packages} / ${c.numa}`],
+    ]);
+    D.specList($("cpuCaches"), c.caches.map((k) => [k.name, k.label]));
+    $("cpuFeatures").innerHTML = c.features
+      .map((f) => `<span class="feat${f.on ? " on" : ""}" title="${f.on ? "Pris en charge" : "Non pris en charge / désactivé"}">${esc(f.name)}</span>`)
+      .join("");
+    const b = res.board || {};
+    const bios = res.bios || {};
+    D.specList($("cpuBoard"), [
+      ["Carte mère", b.product],
+      ["Fabricant", b.manufacturer],
+      ["BIOS", [bios.vendor, bios.version].filter(Boolean).join(" · ")],
+      ["Date BIOS", bios.date],
+    ]);
+    buildCores();
+  }
+
+  function buildCores() {
+    const grid = $("cpuCores");
+    const logical = info?.cpu.logical || {};
+    const byCore = new Map();
+    for (const [id, l] of Object.entries(logical)) {
+      if (!byCore.has(l.core)) byCore.set(l.core, { kind: l.kind, ids: [] });
+      byCore.get(l.core).ids.push(Number(id));
+    }
+    if (!byCore.size) return;
+    grid.innerHTML = [...byCore.entries()]
+      .sort((a, b) => a[0] - b[0])
+      .map(([core, g]) =>
+        `<div class="core-group${g.kind ? ` kind-${g.kind.toLowerCase()}` : ""}">` +
+        `<div class="core-head">Cœur ${core}${g.kind ? ` <em>${g.kind}</em>` : ""}</div>` +
+        `<div class="core-threads">${g.ids.sort((a, b) => a - b).map((id) =>
+          `<div class="core" data-id="${id}"><div class="core-fill"></div><b>—</b><span>CPU ${id}</span><small></small></div>`
+        ).join("")}</div></div>`
+      )
+      .join("");
+    coreEls = new Map([...grid.querySelectorAll(".core")].map((el) => [Number(el.dataset.id), el]));
+    layoutCores();
+    const c = info.cpu;
+    $("cpuCoresMeta").textContent = c.hybrid ? `${c.p_cores} performance · ${c.e_cores} efficacité` : `${c.threads} threads logiques`;
+  }
+
+  /** Even rows: the widest divisor of the core-group count that fits at ≥ MIN_GROUP_PX per group. */
+  function layoutCores() {
+    const grid = $("cpuCores");
+    const groups = grid.querySelectorAll(".core-group").length;
+    const width = grid.clientWidth;
+    if (!groups || !width) return;
+    const fit = Math.max(1, Math.floor((width + 8) / (MIN_GROUP_PX + 8)));
+    let cols = 1;
+    for (let n = 1; n <= Math.min(groups, fit); n++) if (groups % n === 0) cols = n;
+    if (cols < Math.min(groups, fit) / 2) cols = Math.min(groups, fit);
+    grid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+  }
+
+  function renderCores(cores) {
+    if (!coreEls.size) {
+      $("cpuCores").innerHTML = cores
+        .map((k) => `<div class="core" data-id="${k.id}"><div class="core-fill"></div><b>—</b><span>CPU ${k.id}</span><small></small></div>`)
+        .join("");
+      coreEls = new Map([...$("cpuCores").querySelectorAll(".core")].map((el) => [Number(el.dataset.id), el]));
+    }
+    for (const k of cores) {
+      const el = coreEls.get(k.id);
+      if (!el) continue;
+      el.style.setProperty("--c", colorAt(k.usage / 100));
+      el.style.setProperty("--f", `${k.usage.toFixed(1)}%`);
+      el.querySelector("b").textContent = `${Math.round(k.usage)}%`;
+      el.querySelector("small").textContent = k.mhz ? fmtMHz(k.mhz) : "";
+      el.classList.toggle("is-hot", k.usage >= 85);
+    }
+  }
+
+  function renderProcs(list) {
+    $("cpuProcs").innerHTML = list
+      .map((p) =>
+        `<tr><td>${esc(p.name)}</td><td class="mono num">${p.pid}</td>` +
+        `<td class="bar-cell"><div class="mini-bar"><i style="width:${Math.min(100, p.cpu * 4).toFixed(1)}%;--c:${colorAt(p.cpu / 25)}"></i></div><span class="mono">${fmtPct(p.cpu, 1)}</span></td>` +
+        `<td class="mono num">${fmtBytes(p.private_ws)}</td><td class="mono num">${fmtNum(p.threads)}</td><td class="mono num">${fmtNum(p.handles)}</td></tr>`
+      )
+      .join("") || '<tr><td colspan="6" class="muted">—</td></tr>';
+  }
+
+  function ensureKpis() {
+    if (setKpi) return;
+    setKpi = D.kpiTiles($("cpuKpis"), [
+      { id: "procs", label: "Processus", color: "#7c6cff" },
+      { id: "threads", label: "Threads", color: "#3fb8ff" },
+      { id: "handles", label: "Handles", color: "#2fd6b5" },
+      { id: "ctx", label: "Commutations/s", color: "#f0b446" },
+      { id: "intr", label: "Interruptions/s", color: "#ff6e3c" },
+      { id: "sys", label: "Appels système/s", color: "#b06bff" },
+      { id: "queue", label: "File d'attente", color: "#6a9bb8" },
+      { id: "temp", label: "Zone thermique", color: "#ff2d55" },
+    ]);
+  }
+
+  function update(res) {
+    const c = res.cpu;
+    if (!c || !c.ok) return;
+    last = res;
+    hist.total.push(c.usage);
+    hist.kernel.push(Math.min(c.kernel, c.usage));
+    for (const k of Object.keys(hist)) if (hist[k].length > HISTORY) hist[k].shift();
+    const peak = Math.max(...hist.total);
+    const avg = hist.total.reduce((s, v) => s + v, 0) / hist.total.length;
+
+    $("cpuSideUsage").textContent = fmtPct(c.usage);
+    $("cpuSideFreq").textContent = c.mhz ? fmtMHz(c.mhz) : "—";
+    $("cpuSideKernel").textContent = fmtPct(Math.min(c.kernel, c.usage));
+    $("cpuSidePeak").textContent = fmtPct(peak);
+    $("cpuSideAvg").textContent = fmtPct(avg);
+    $("cpuSideProcs").textContent = fmtNum(c.processes);
+    $("cpuSideUptime").textContent = fmtDuration(c.uptime_s);
+    if (!visible) return;
+    render(res);
+  }
+
+  function render(res) {
+    const c = res.cpu;
+    ensureKpis();
+    const g = $("cpuGauge");
+    D.setSegments(g, c.usage / 100);
+    D.setReadout(g, Math.round(c.usage), "%", `noyau ${fmtPct(Math.min(c.kernel, c.usage))}`);
+    const fg = $("cpuFreqGauge");
+    const top = maxMhz(c);
+    D.setSegments(fg, c.mhz / top);
+    const ghz = (c.mhz / 1000).toFixed(2).replace(".", ",");
+    D.setReadout(fg, ghz, "GHz", `base ${fmtMHz(info?.cpu.base_mhz || c.nominal_mhz)}`);
+    D.drawChart($("cpuChart"), [
+      { data: hist.total, color: cssVar("--cpu-c") },
+      { data: hist.kernel, color: cssVar("--cpu-k") },
+    ], { history: HISTORY });
+    setKpi("procs", fmtNum(c.processes));
+    setKpi("threads", fmtNum(c.threads));
+    setKpi("handles", fmtNum(c.handles));
+    setKpi("ctx", fmtNum(c.ctx));
+    setKpi("intr", fmtNum(c.intr));
+    setKpi("sys", fmtNum(c.syscalls));
+    setKpi("queue", fmtNum(c.queue));
+    setKpi("temp", c.temp != null ? `${c.temp.toFixed(0)} °C` : "");
+    $("cpuKpis").querySelector('[data-k="temp"]').parentElement.hidden = c.temp == null;
+    renderCores(c.cores);
+    if (res.top_cpu) renderProcs(res.top_cpu);
+  }
+
+  function setVisible(on) {
+    visible = on;
+    if (on) layoutCores();
+    if (on && last) render(last);
+  }
+
+  window.addEventListener("resize", () => {
+    if (!visible) return;
+    layoutCores();
+    if (last) render(last);
+  });
+  D.cpu = { setInfo, update, setVisible };
+})();
