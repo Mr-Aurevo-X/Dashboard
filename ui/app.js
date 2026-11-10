@@ -37,6 +37,7 @@
     }
   }
 
+  window.Dash.bootPrivacy();
   if (api()) boot();
   else window.addEventListener("pywebviewready", boot, { once: true });
 })();

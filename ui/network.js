@@ -70,9 +70,9 @@
       '<div><dt>Reçu</dt><dd data-k="rx"></dd></div>' +
       '<div><dt>Envoyé</dt><dd data-k="tx"></dd></div>' +
       '<div><dt>Lien</dt><dd data-k="link"></dd></div>' +
-      '<div class="wide"><dt>IPv4</dt><dd data-k="ipv4"></dd></div>' +
-      '<div class="wide"><dt>MAC</dt><dd data-k="mac"></dd></div>' +
-      '<div class="full"><dt>IPv6</dt><dd data-k="ipv6"></dd></div>' +
+      '<div class="wide"><dt>IPv4</dt><dd><span class="sensitive" data-k="ipv4"></span></dd></div>' +
+      '<div class="wide"><dt>MAC</dt><dd><span class="sensitive" data-k="mac"></span></dd></div>' +
+      '<div class="full"><dt>IPv6</dt><dd><span class="sensitive" data-k="ipv6"></span></dd></div>' +
       "</dl>";
     return { el, rx: [], tx: [], peakRx: 0, peakTx: 0, connected: a.connected };
   }
@@ -115,7 +115,7 @@
     el.querySelector('[data-k="mac"]').textContent = a.mac || "—";
     const v6 = el.querySelector('[data-k="ipv6"]');
     v6.textContent = a.ipv6[0] || "—";
-    v6.title = a.ipv6.join("\n");
+    v6.title = window.Dash.isPrivate() ? "" : a.ipv6.join("\n");
     if (visible) drawSpark(card);
   }
 

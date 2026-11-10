@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const { $, api, fmtBytes, colorAt, toast } = window.Dash;
+  const { $, api, fmtBytes, colorAt, toast, isPrivate, priv } = window.Dash;
 
   const POLL_MS = 2000;
   const TOP_N = 6;
@@ -39,11 +39,14 @@
     return colorAt((h % 1000) / 1500);
   }
 
-  function pushAlert(level, text) {
-    alerts.unshift({ level, text, time: new Date().toLocaleTimeString("fr-BE") });
+  /** `{ip}` in text is replaced by the (maskable) IP. */
+  function pushAlert(level, text, ip = "") {
+    alerts.unshift({ level, text, ip, time: new Date().toLocaleTimeString("fr-BE") });
     if (alerts.length > MAX_ALERTS) alerts.pop();
-    if (level === "crit") toast(text, "remove");
+    if (level === "crit") toast(text.replace("{ip}", priv(ip)), "remove");
   }
+
+  const alertHtml = (a) => esc(a.text).replace("{ip}", `<span class="sensitive">${esc(a.ip)}</span>`);
 
   function evaluateAlerts(res) {
     polls++;
@@ -67,7 +70,7 @@
       const key = `${c.program}|${c.remote}`;
       if (flaggedSeen.has(key)) continue;
       flaggedSeen.add(key);
-      pushAlert("crit", `${c.program} → ${c.remote} (liste noire${c.asn ? ` · ${c.asn}` : ""})`);
+      pushAlert("crit", `${c.program} → {ip} (liste noire${c.asn ? ` · ${c.asn}` : ""})`, c.remote);
     }
   }
 
@@ -102,7 +105,7 @@
     const armed = armedKey === connKey(c) ? " is-armed" : "";
     return (
       `<button type="button" class="cx-kill${armed}" data-lport="${c.local_port}" data-remote="${esc(c.remote)}" data-rport="${c.rport}"` +
-      ` title="Couper ${esc(c.program)} → ${esc(c.remote)}:${c.rport}">${armed ? "Confirmer ?" : "Couper"}</button>`
+      ` title="Couper ${esc(c.program)} → ${esc(priv(c.remote))}:${c.rport}">${armed ? "Confirmer ?" : "Couper"}</button>`
     );
   }
 
@@ -124,8 +127,8 @@
     btn.disabled = true;
     const res = await api().close_connection(Number(btn.dataset.lport), btn.dataset.remote, Number(btn.dataset.rport));
     if (res && res.ok) {
-      toast(`Connexion coupée : ${btn.dataset.remote}:${btn.dataset.rport}`, "remove");
-      pushAlert("info", `Connexion coupée manuellement : ${btn.dataset.remote}:${btn.dataset.rport}`);
+      toast(`Connexion coupée : ${priv(btn.dataset.remote)}:${btn.dataset.rport}`, "remove");
+      pushAlert("info", `Connexion coupée manuellement : {ip}:${btn.dataset.rport}`, btn.dataset.remote);
       renderAlerts();
       refresh();
     } else {
@@ -145,8 +148,9 @@
           `<tr class="${c.flagged ? "is-flagged" : ""}${c.rx_bps + c.tx_bps > 16384 ? " is-active" : ""}">` +
           `<td><span class="prog-dot" style="--c:${hashColor(c.program)}"></span>${esc(c.program)}<small>${esc(c.pid)}</small></td>` +
           `<td><span class="proto ${c.proto}">${c.proto.toUpperCase()}</span></td>` +
-          `<td class="mono">${esc(c.remote)}<small>:${c.rport}</small></td>` +
-          `<td class="ellip" title="${esc([c.host, c.asn].filter(Boolean).join("\n"))}">${esc(c.host || c.asn || "—")}</td>` +
+          `<td class="mono"><span class="sensitive">${esc(c.remote)}</span><small>:${c.rport}</small></td>` +
+          `<td class="ellip" title="${esc(isPrivate() ? c.asn : [c.host, c.asn].filter(Boolean).join("\n"))}">` +
+          `${c.host && !isPrivate() ? `<span class="sensitive">${esc(c.host)}</span>` : esc(c.asn || "—")}</td>` +
           `<td>${c.country ? `<span class="cc" title="${esc(c.country_name)}">${esc(c.country)}</span>` : "—"}</td>` +
           `<td>${esc(c.service || "—")}</td>` +
           `<td><span class="state s-${(c.state || "").toLowerCase()}">${esc(c.state || "—")}</span></td>` +
@@ -160,7 +164,7 @@
 
   function renderAlerts() {
     $("cxAlerts").innerHTML =
-      alerts.map((a) => `<li class="al-${esc(a.level)}"><time>${esc(a.time)}</time><span>${esc(a.text)}</span></li>`).join("") ||
+      alerts.map((a) => `<li class="al-${esc(a.level)}"><time>${esc(a.time)}</time><span>${alertHtml(a)}</span></li>`).join("") ||
       '<li class="al-none"><span>Aucune alerte.</span></li>';
   }
 
@@ -267,6 +271,7 @@
         if (last) renderTable(last.connections);
       })
     );
+    document.addEventListener("dash:privacy", () => last && renderTable(last.connections));
     renderAlerts();
     refresh();
     setInterval(refresh, POLL_MS);

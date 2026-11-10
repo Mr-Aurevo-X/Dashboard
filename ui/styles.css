@@ -1068,6 +1068,54 @@
 .cx-alerts li.al-warn { border-left-color: #f0b446; }
 .cx-alerts li.al-info { border-left-color: #3fb8ff; }
 
+.privacy-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font: inherit;
+  cursor: pointer;
+  background: transparent;
+  color: var(--muted);
+  border-color: var(--border-strong);
+}
+
+.privacy-toggle .eye {
+  width: 10px;
+  height: 6px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+
+.privacy-toggle.is-active {
+  color: #fff;
+  border-color: var(--accent, #e03545);
+  box-shadow: 0 0 10px rgba(224, 53, 69, 0.45);
+}
+
+.privacy-toggle.is-active .eye {
+  height: 0;
+  border-radius: 0;
+  transform: rotate(-20deg);
+}
+
+.privacy-on .sensitive {
+  position: relative;
+  display: inline-block;
+  width: 7ch;
+  overflow: hidden;
+  white-space: nowrap;
+  vertical-align: bottom;
+  color: transparent;
+  user-select: none;
+}
+
+.privacy-on .sensitive::after {
+  content: "•••••••";
+  position: absolute;
+  inset: 0;
+  color: var(--muted);
+}
+
 .cx-kill {
   height: 22px;
   padding: 0 8px;

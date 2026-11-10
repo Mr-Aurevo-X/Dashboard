@@ -106,5 +106,34 @@
     setTimeout(() => t.remove(), 3700);
   }
 
-  window.Dash = { $, api, fmtBytes, fmtBits, colorAt, gaugeMarkup, setSegments, setReadout, toast };
+  const PREF_PRIVACY = "dashboard.privacy";
+  const MASK = "•••••••";
+
+  const isPrivate = () => document.documentElement.classList.contains("privacy-on");
+  /** Plain-text contexts (tooltips, toasts) where CSS masking cannot apply. */
+  const priv = (value) => (isPrivate() ? MASK : value);
+
+  function setPrivacy(on) {
+    document.documentElement.classList.toggle("privacy-on", on);
+    localStorage.setItem(PREF_PRIVACY, on ? "1" : "0");
+    const btn = $("privacyToggle");
+    if (btn) {
+      btn.setAttribute("aria-pressed", String(on));
+      btn.classList.toggle("is-active", on);
+    }
+    document.dispatchEvent(new CustomEvent("dash:privacy", { detail: on }));
+  }
+
+  function bootPrivacy() {
+    setPrivacy(localStorage.getItem(PREF_PRIVACY) === "1");
+    $("privacyToggle")?.addEventListener("click", () => setPrivacy(!isPrivate()));
+    document.addEventListener("keydown", (e) => {
+      if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "h") {
+        e.preventDefault();
+        setPrivacy(!isPrivate());
+      }
+    });
+  }
+
+  window.Dash = { $, api, fmtBytes, fmtBits, colorAt, gaugeMarkup, setSegments, setReadout, toast, isPrivate, priv, bootPrivacy };
 })();
