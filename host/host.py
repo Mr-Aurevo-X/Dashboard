@@ -5,6 +5,7 @@
 """Dashboard — jauges de stockage live (100 % local, aucune connexion réseau)."""
 from __future__ import annotations
 
+import ctypes
 import os
 import sys
 from pathlib import Path
@@ -15,8 +16,11 @@ _HOST_DIR = Path(__file__).resolve().parent
 if str(_HOST_DIR) not in sys.path:
     sys.path.insert(0, str(_HOST_DIR))
 
+import disk_sensors
 import drives
 from window_chrome import WindowChromeMixin, create_tool_window
+
+_TEMP_KINDS = frozenset({"fixed", "removable"})
 
 MIN_SIZE = (720, 520)
 
@@ -44,12 +48,52 @@ def read_version() -> str:
     return "0.0.0"
 
 
+def is_admin() -> bool:
+    try:
+        return bool(ctypes.windll.shell32.IsUserAnAdmin())
+    except (AttributeError, OSError):
+        return False
+
+
+def _elevated_command() -> tuple[str, str]:
+    if getattr(sys, "frozen", False):
+        return sys.executable, ""
+    exe = Path(sys.executable)
+    windowed = exe.with_name("pythonw.exe")
+    return str(windowed if windowed.is_file() else exe), f'"{Path(__file__).resolve()}"'
+
+
 class Api(WindowChromeMixin):
+    def __init__(self) -> None:
+        self._io = disk_sensors.IoSampler()
+
     def list_drives(self) -> dict:
         try:
-            return {"ok": True, "drives": drives.list_drives()}
+            items = drives.list_drives()
+            for d in items:
+                info = disk_sensors.device_info(d["letter"], d["serial"]) if d["kind"] in _TEMP_KINDS else {}
+                d["bus"] = info.get("bus", "")
+                d["model"] = info.get("model", "")
+                d["temp"] = disk_sensors.temperature(info.get("disk"))
+            return {"ok": True, "drives": items, "admin": is_admin()}
         except Exception as exc:  # noqa: BLE001
             return {"ok": False, "error": str(exc), "drives": []}
+
+    def disk_io(self) -> dict:
+        try:
+            return {"ok": True, "io": self._io.sample()}
+        except Exception as exc:  # noqa: BLE001
+            return {"ok": False, "error": str(exc), "io": {}}
+
+    def relaunch_admin(self) -> dict:
+        if is_admin():
+            return {"ok": True, "already": True}
+        exe, params = _elevated_command()
+        rc = ctypes.windll.shell32.ShellExecuteW(None, "runas", exe, params, str(app_dir()), 1)
+        if rc <= 32:
+            return {"ok": False, "error": "élévation refusée"}
+        self.window_close()
+        return {"ok": True}
 
     def open_drive(self, letter: str = "") -> dict:
         key = str(letter or "").strip().upper()[:1]

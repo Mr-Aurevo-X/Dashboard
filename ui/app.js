@@ -17,12 +17,17 @@
     ram: "RAM",
   };
   const PREF_KEY = "dashboard.refreshMs";
+  const IO_MS = 1000;
+  const IO_ACTIVE = 32 * 1024;
+  const TEMP_WARN = 55;
+  const TEMP_CRIT = 70;
 
   const $ = (id) => document.getElementById(id);
   const grid = $("driveGrid");
   const cards = new Map();
   let timer = 0;
   let inFlight = false;
+  let ioInFlight = false;
   let firstLoad = true;
 
   function fmtBytes(n) {
@@ -49,8 +54,37 @@
       `<circle class="track" cx="60" cy="60" r="${R}" stroke-dasharray="${ARC} 999"/>` +
       `<circle class="value" cx="60" cy="60" r="${R}" stroke-dasharray="0 999"/>` +
       "</svg>" +
-      '<div class="readout"><span class="pct">0<small>%</small></span><span class="sub"></span></div>'
+      '<div class="readout"><span class="pct">0<small>%</small></span><span class="sub"></span></div>' +
+      '<span class="temp" hidden></span>'
     );
+  }
+
+  function ioMarkup() {
+    return (
+      '<div class="io">' +
+      '<span class="io-r"><i aria-hidden="true"></i>Lecture <b>0 o/s</b></span>' +
+      '<span class="io-w"><i aria-hidden="true"></i>Écriture <b>0 o/s</b></span>' +
+      "</div>"
+    );
+  }
+
+  function setIo(root, io) {
+    const r = (io && io.read) || 0;
+    const w = (io && io.write) || 0;
+    root.querySelector(".io-r b").textContent = `${fmtBytes(r)}/s`;
+    root.querySelector(".io-w b").textContent = `${fmtBytes(w)}/s`;
+    root.classList.toggle("is-reading", r >= IO_ACTIVE);
+    root.classList.toggle("is-writing", w >= IO_ACTIVE);
+  }
+
+  function setTemp(el, t) {
+    el.hidden = !t;
+    if (!t) return;
+    const crit = t.critical ? Math.min(t.critical, t.warning || t.critical) : TEMP_CRIT;
+    const warn = t.warning ? Math.min(TEMP_WARN, t.warning - 10) : TEMP_WARN;
+    el.className = `temp ${t.celsius >= crit ? "lvl-crit" : t.celsius >= warn ? "lvl-warn" : "lvl-ok"}`;
+    el.textContent = `${t.celsius} °C`;
+    el.title = t.warning ? `Alerte constructeur : ${t.warning} °C` : "Température SMART";
   }
 
   function setGauge(el, percent, sub) {
@@ -75,6 +109,7 @@
       '<span class="chip"></span>' +
       "</div>" +
       `<div class="gauge">${gaugeMarkup()}</div>` +
+      ioMarkup() +
       '<dl class="stats">' +
       '<div><dt>Utilisé</dt><dd data-k="used"></dd></div>' +
       '<div><dt>Libre</dt><dd data-k="free"></dd></div>' +
@@ -90,13 +125,16 @@
   function updateCard(el, d) {
     const name = d.label || (d.kind === "fixed" ? "Disque local" : KIND_LABEL[d.kind] || "Volume");
     el.querySelector(".drive-name strong").textContent = name;
-    el.querySelector(".drive-name span").textContent = d.fs || "—";
+    const sub = el.querySelector(".drive-name span");
+    sub.textContent = [d.fs, d.model].filter(Boolean).join(" · ") || "—";
+    sub.title = sub.textContent;
     const chip = el.querySelector(".chip");
-    chip.className = `chip ${d.kind}`;
-    chip.textContent = KIND_LABEL[d.kind] || d.kind;
+    chip.className = `chip ${d.kind} bus-${(d.bus || "").toLowerCase()}`;
+    chip.textContent = d.bus || KIND_LABEL[d.kind] || d.kind;
     el.classList.remove("lvl-ok", "lvl-warn", "lvl-crit");
     el.classList.add(level(d.percent));
     setGauge(el.querySelector(".gauge"), d.percent, `${fmtBytes(d.free)} libres`);
+    setTemp(el.querySelector(".temp"), d.temp);
     el.querySelector('[data-k="used"]').textContent = fmtBytes(d.used);
     el.querySelector('[data-k="free"]').textContent = fmtBytes(d.free);
     el.querySelector('[data-k="total"]').textContent = fmtBytes(d.total);
@@ -164,11 +202,32 @@
     try {
       const res = await api.list_drives();
       $("liveBadge").classList.toggle("is-off", !res.ok);
-      if (res.ok) render(res.drives || []);
+      if (res.ok) {
+        render(res.drives || []);
+        const missingTemp = (res.drives || []).some((d) => d.bus && d.bus !== "USB" && !d.temp);
+        $("btnAdmin").hidden = res.admin || !missingTemp;
+      }
     } catch (_) {
       $("liveBadge").classList.add("is-off");
     } finally {
       inFlight = false;
+    }
+  }
+
+  async function refreshIo() {
+    if (ioInFlight || document.hidden) return;
+    const api = window.pywebview && window.pywebview.api;
+    if (!api || !api.disk_io) return;
+    ioInFlight = true;
+    try {
+      const res = await api.disk_io();
+      if (!res || !res.ok) return;
+      for (const el of cards.values()) setIo(el, res.io[el.dataset.letter]);
+      setIo($("totIo"), res.io.TOTAL);
+    } catch (_) {
+      /* bridge busy — next tick */
+    } finally {
+      ioInFlight = false;
     }
   }
 
@@ -186,6 +245,11 @@
       schedule();
       refresh();
     });
+    $("btnAdmin").addEventListener("click", async () => {
+      const res = await window.pywebview.api.relaunch_admin();
+      if (res && !res.ok) toast("Élévation annulée", "remove");
+    });
+    setInterval(refreshIo, IO_MS);
     document.addEventListener("visibilitychange", refresh);
     window.addEventListener("focus", refresh);
     const api = window.pywebview && window.pywebview.api;

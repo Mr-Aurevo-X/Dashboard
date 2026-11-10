@@ -59,7 +59,15 @@
           <div><dt>Capacité</dt><dd id="totSize">—</dd></div>
           <div><dt>Volumes</dt><dd id="totCount">—</dd></div>
         </dl>
+        <div class="io" id="totIo">
+          <span class="io-r"><i aria-hidden="true"></i>Lecture <b>0 o/s</b></span>
+          <span class="io-w"><i aria-hidden="true"></i>Écriture <b>0 o/s</b></span>
+        </div>
       </section>
+
+      <button type="button" class="btn admin-btn" id="btnAdmin" hidden title="Relance l'app en administrateur pour lire la température SMART (SATA). Les boîtiers USB ne la transmettent généralement pas.">
+        Activer T° disques (admin)
+      </button>
 
       <label class="field">
         <span class="kicker">Rafraîchissement</span>

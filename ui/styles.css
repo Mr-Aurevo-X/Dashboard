@@ -193,6 +193,121 @@
 .lvl-warn { --lvl: var(--lvl-warn); }
 .lvl-crit { --lvl: var(--lvl-crit); }
 
+.gauge .temp {
+  --lvl: var(--lvl-ok);
+  position: absolute;
+  left: 50%;
+  top: calc(var(--size) * 0.76);
+  transform: translateX(-50%);
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: calc(var(--size) * 0.08);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--lvl);
+  border: 1px solid color-mix(in srgb, var(--lvl) 45%, transparent);
+  background: color-mix(in srgb, var(--lvl) 10%, transparent);
+}
+
+.gauge .temp.lvl-ok { --lvl: var(--muted); }
+.gauge .temp[hidden] { display: none; }
+
+/* ===== Live I/O ===== */
+:root {
+  --io-read: var(--info);
+  --io-write: var(--ok);
+}
+
+.io {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-family: var(--mono);
+  font-size: 0.66rem;
+  color: var(--muted);
+}
+
+.io span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  transition: color 0.25s;
+}
+
+.io b {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  opacity: 0.55;
+  transition: opacity 0.25s;
+}
+
+.io i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  transition: background 0.2s, box-shadow 0.2s;
+}
+
+.is-reading .io-r { color: var(--io-read); }
+.is-writing .io-w { color: var(--io-write); }
+.is-reading .io-r b,
+.is-writing .io-w b { opacity: 1; }
+
+.is-reading .io-r i {
+  background: var(--io-read);
+  box-shadow: 0 0 8px var(--io-read);
+  animation: dash-pulse 0.8s ease-in-out infinite;
+}
+
+.is-writing .io-w i {
+  background: var(--io-write);
+  box-shadow: 0 0 8px var(--io-write);
+  animation: dash-pulse 0.8s ease-in-out infinite;
+}
+
+.drive.is-reading .gauge .track,
+.drive.is-writing .gauge .track {
+  animation: io-ring 1.2s ease-in-out infinite;
+}
+
+.drive.is-reading .gauge .track { --io: var(--io-read); }
+.drive.is-writing .gauge .track { --io: var(--io-write); }
+
+@keyframes io-ring {
+  50% {
+    stroke: color-mix(in srgb, var(--io) 30%, transparent);
+    filter: drop-shadow(0 0 6px color-mix(in srgb, var(--io) 60%, transparent));
+  }
+}
+
+.summary .io {
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--line);
+}
+
+.summary .io span {
+  justify-content: space-between;
+}
+
+.summary .io b {
+  margin-left: auto;
+}
+
+.admin-btn {
+  margin: 0 0.35rem;
+  height: 34px;
+  font-size: 0.78rem;
+}
+
+.admin-btn[hidden] { display: none; }
+
 /* ===== Drive grid ===== */
 .main {
   gap: 0;
@@ -306,7 +421,9 @@
 }
 
 .chip.removable { color: var(--ok); border-color: rgba(61, 214, 140, 0.35); }
-.chip.network { color: var(--info); border-color: rgba(106, 155, 184, 0.4); }
+.chip.network,
+.chip.bus-nvme { color: var(--info); border-color: rgba(106, 155, 184, 0.4); }
+.chip.bus-usb { color: var(--ok); border-color: rgba(61, 214, 140, 0.35); }
 
 .stats {
   width: 100%;
@@ -355,5 +472,5 @@
 .toast.is-out { opacity: 0; }
 
 @media (prefers-reduced-motion: reduce) {
-  .drive, .gauge .value, .toast { transition: none; animation: none !important; }
+  .drive, .gauge .value, .gauge .track, .toast, .io i { transition: none; animation: none !important; }
 }
