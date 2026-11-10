@@ -63,6 +63,13 @@ def _elevated_command() -> tuple[str, str]:
     return str(windowed if windowed.is_file() else exe), f'"{Path(__file__).resolve()}"'
 
 
+def relaunch_elevated() -> bool:
+    """Start an elevated copy (UAC). True if it started; False if refused, so we keep running unelevated."""
+    exe, params = _elevated_command()
+    rc = ctypes.windll.shell32.ShellExecuteW(None, "runas", exe, params, str(app_dir()), 1)
+    return rc > 32
+
+
 class Api(WindowChromeMixin):
     def __init__(self) -> None:
         self._io = disk_sensors.IoSampler()
@@ -75,7 +82,7 @@ class Api(WindowChromeMixin):
                 d["bus"] = info.get("bus", "")
                 d["model"] = info.get("model", "")
                 d["temp"] = disk_sensors.temperature(info.get("disk"))
-            return {"ok": True, "drives": items, "admin": is_admin()}
+            return {"ok": True, "drives": items}
         except Exception as exc:  # noqa: BLE001
             return {"ok": False, "error": str(exc), "drives": []}
 
@@ -84,16 +91,6 @@ class Api(WindowChromeMixin):
             return {"ok": True, "io": self._io.sample()}
         except Exception as exc:  # noqa: BLE001
             return {"ok": False, "error": str(exc), "io": {}}
-
-    def relaunch_admin(self) -> dict:
-        if is_admin():
-            return {"ok": True, "already": True}
-        exe, params = _elevated_command()
-        rc = ctypes.windll.shell32.ShellExecuteW(None, "runas", exe, params, str(app_dir()), 1)
-        if rc <= 32:
-            return {"ok": False, "error": "élévation refusée"}
-        self.window_close()
-        return {"ok": True}
 
     def open_drive(self, letter: str = "") -> dict:
         key = str(letter or "").strip().upper()[:1]
@@ -113,6 +110,8 @@ class Api(WindowChromeMixin):
 
 
 def main() -> None:
+    if not is_admin() and relaunch_elevated():
+        return
     index = ui_dir() / "index.html"
     if not index.is_file():
         raise SystemExit(f"UI missing: {index}")

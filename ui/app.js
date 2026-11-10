@@ -234,11 +234,7 @@
     try {
       const res = await api.list_drives();
       $("liveBadge").classList.toggle("is-off", !res.ok);
-      if (res.ok) {
-        render(res.drives || []);
-        const missingTemp = (res.drives || []).some((d) => d.bus && d.bus !== "USB" && !d.temp);
-        $("btnAdmin").hidden = res.admin || !missingTemp;
-      }
+      if (res.ok) render(res.drives || []);
     } catch (_) {
       $("liveBadge").classList.add("is-off");
     } finally {
@@ -276,10 +272,6 @@
       localStorage.setItem(PREF_KEY, $("refreshSel").value);
       schedule();
       refresh();
-    });
-    $("btnAdmin").addEventListener("click", async () => {
-      const res = await window.pywebview.api.relaunch_admin();
-      if (res && !res.ok) toast("Élévation annulée", "remove");
     });
     setInterval(refreshIo, IO_MS);
     document.addEventListener("visibilitychange", refresh);
