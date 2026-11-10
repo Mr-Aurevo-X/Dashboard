@@ -16,6 +16,7 @@ _HOST_DIR = Path(__file__).resolve().parent
 if str(_HOST_DIR) not in sys.path:
     sys.path.insert(0, str(_HOST_DIR))
 
+import connmon
 import disk_sensors
 import drives
 import net
@@ -39,6 +40,25 @@ def ui_dir() -> Path:
     if getattr(sys, "frozen", False):
         return Path(getattr(sys, "_MEIPASS", app_dir())) / "ui"
     return external
+
+
+def data_dir() -> Path:
+    for base in (app_dir(), Path(getattr(sys, "_MEIPASS", app_dir()))):
+        if (base / "data").is_dir():
+            return base / "data"
+    return app_dir() / "data"
+
+
+def user_dir() -> Path:
+    local = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
+    return Path(local) / "Mr-Aurevo-X" / "Dashboard"
+
+
+def k9_exe() -> Path | None:
+    env = os.environ.get("K9_EXE", "").strip()
+    candidates = [Path(env)] if env else []
+    candidates.append(app_dir().parents[2] / "<workspace>" / "K-9" / "target" / "release" / "k9.exe")
+    return next((p for p in candidates if p.is_file()), None)
 
 
 def read_version() -> str:
@@ -75,6 +95,12 @@ class Api(WindowChromeMixin):
     def __init__(self) -> None:
         self._io = disk_sensors.IoSampler()
         self._net = net.NetSampler()
+        self._conn: connmon.ConnectionMonitor | None = None
+
+    def _monitor(self) -> connmon.ConnectionMonitor:
+        if self._conn is None:
+            self._conn = connmon.ConnectionMonitor(data_dir() / "geo", user_dir() / "blacklist.txt")
+        return self._conn
 
     def list_drives(self) -> dict:
         try:
@@ -99,6 +125,40 @@ class Api(WindowChromeMixin):
             return {"ok": True, "adapters": self._net.sample(bool(include_virtual))}
         except Exception as exc:  # noqa: BLE001
             return {"ok": False, "error": str(exc), "adapters": []}
+
+    def conn_stats(self, resolve: bool = True) -> dict:
+        try:
+            res = self._monitor().stats(bool(resolve))
+            res["k9"] = k9_exe() is not None
+            return res
+        except Exception as exc:  # noqa: BLE001
+            return {"ok": False, "error": str(exc)}
+
+    def import_blacklist(self) -> dict:
+        picked = self._window.create_file_dialog(
+            webview.OPEN_DIALOG, file_types=("Liste d'IP (*.txt;*.list;*.csv)", "Tous les fichiers (*.*)")
+        ) if self._window else None
+        if not picked:
+            return {"ok": False, "cancelled": True}
+        try:
+            count = self._monitor().blacklist.import_file(Path(picked[0]))
+            return {"ok": True, "count": count}
+        except OSError as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def clear_blacklist(self) -> dict:
+        self._monitor().blacklist.clear()
+        return {"ok": True, "count": 0}
+
+    def open_k9(self) -> dict:
+        exe = k9_exe()
+        if exe is None:
+            return {"ok": False, "error": "k9.exe introuvable"}
+        try:
+            os.startfile(str(exe))  # type: ignore[attr-defined]
+            return {"ok": True}
+        except OSError as exc:
+            return {"ok": False, "error": str(exc)}
 
     def open_drive(self, letter: str = "") -> dict:
         key = str(letter or "").strip().upper()[:1]

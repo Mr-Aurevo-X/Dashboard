@@ -1,0 +1,203 @@
+# Copyright (c) 2026 Mr-Aurevo-X. All rights reserved.
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Author: Mr-Aurevo-X | https://github.com/Mr-Aurevo-X
+
+"""Npcap packet capture (wpcap.dll via ctypes) aggregated into per-flow byte counters."""
+from __future__ import annotations
+
+import ctypes
+import os
+import sys
+import threading
+import time
+from ctypes import wintypes
+from pathlib import Path
+
+_SNAPLEN = 96
+_TIMEOUT_MS = 200
+_DLT_EN10MB = 1
+_DLT_RAW = (12, 14, 101)
+_PROTO_TCP = 6
+_PROTO_UDP = 17
+_ETH_IPV4 = 0x0800
+_ETH_IPV6 = 0x86DD
+_ETH_VLAN = (0x8100, 0x88A8)
+FLOW_IDLE_S = 60.0
+
+
+class _PcapPkthdr(ctypes.Structure):
+    _fields_ = [("tv_sec", ctypes.c_long), ("tv_usec", ctypes.c_long), ("caplen", ctypes.c_uint32), ("len", ctypes.c_uint32)]
+
+
+def _load_wpcap():
+    if sys.platform != "win32":
+        return None
+    npcap_dir = Path(os.environ.get("WINDIR", r"C:\Windows")) / "System32" / "Npcap"
+    try:
+        if npcap_dir.is_dir():
+            os.add_dll_directory(str(npcap_dir))
+        lib = ctypes.CDLL(str(npcap_dir / "wpcap.dll")) if (npcap_dir / "wpcap.dll").is_file() else ctypes.CDLL("wpcap.dll")
+    except OSError:
+        return None
+    lib.pcap_open_live.argtypes = [ctypes.c_char_p, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_char_p]
+    lib.pcap_open_live.restype = ctypes.c_void_p
+    lib.pcap_next_ex.argtypes = [ctypes.c_void_p, ctypes.POINTER(ctypes.POINTER(_PcapPkthdr)), ctypes.POINTER(ctypes.POINTER(ctypes.c_ubyte))]
+    lib.pcap_next_ex.restype = ctypes.c_int
+    lib.pcap_datalink.argtypes = [ctypes.c_void_p]
+    lib.pcap_datalink.restype = ctypes.c_int
+    lib.pcap_close.argtypes = [ctypes.c_void_p]
+    lib.pcap_breakloop.argtypes = [ctypes.c_void_p]
+    return lib
+
+
+_wpcap = _load_wpcap()
+
+
+def npcap_available() -> bool:
+    return _wpcap is not None
+
+
+class _DeviceCapture(threading.Thread):
+    def __init__(self, guid: str, local_ips: set[bytes], sink: "FlowTable") -> None:
+        super().__init__(name=f"npcap-{guid}", daemon=True)
+        self.guid = guid
+        self.local_ips = local_ips
+        self._sink = sink
+        self._stop = threading.Event()
+        self.error = ""
+        self.packets = 0
+
+    def stop(self) -> None:
+        self._stop.set()
+
+    def run(self) -> None:
+        errbuf = ctypes.create_string_buffer(512)
+        dev = f"\\Device\\NPF_{self.guid}".encode()
+        handle = _wpcap.pcap_open_live(dev, _SNAPLEN, 0, _TIMEOUT_MS, errbuf)
+        if not handle:
+            self.error = errbuf.value.decode("utf-8", "replace") or "pcap_open_live failed"
+            return
+        try:
+            link = _wpcap.pcap_datalink(handle)
+            hdr = ctypes.POINTER(_PcapPkthdr)()
+            data = ctypes.POINTER(ctypes.c_ubyte)()
+            add = self._sink.add
+            while not self._stop.is_set():
+                rc = _wpcap.pcap_next_ex(handle, ctypes.byref(hdr), ctypes.byref(data))
+                if rc == 0:
+                    continue
+                if rc < 0:
+                    self.error = f"pcap_next_ex={rc}"
+                    break
+                h = hdr.contents
+                pkt = ctypes.string_at(data, h.caplen)
+                self.packets += 1
+                flow = _parse(pkt, link, self.local_ips)
+                if flow is not None:
+                    add(flow[0], flow[1], int(h.len))
+        finally:
+            _wpcap.pcap_close(handle)
+
+
+def _parse(pkt: bytes, link: int, local_ips: set[bytes]):
+    """Return ((proto, local_port, remote_ip, remote_port), outgoing) or None."""
+    if link == _DLT_EN10MB:
+        if len(pkt) < 14:
+            return None
+        eth = (pkt[12] << 8) | pkt[13]
+        off = 14
+        while eth in _ETH_VLAN and len(pkt) >= off + 4:
+            eth = (pkt[off + 2] << 8) | pkt[off + 3]
+            off += 4
+    elif link in _DLT_RAW:
+        off = 0
+        eth = _ETH_IPV4 if pkt and pkt[0] >> 4 == 4 else _ETH_IPV6
+    else:
+        return None
+    if eth == _ETH_IPV4:
+        if len(pkt) < off + 20:
+            return None
+        ihl = (pkt[off] & 0x0F) * 4
+        proto = pkt[off + 9]
+        src, dst = pkt[off + 12 : off + 16], pkt[off + 16 : off + 20]
+        t = off + ihl
+    elif eth == _ETH_IPV6:
+        if len(pkt) < off + 40:
+            return None
+        proto = pkt[off + 6]
+        src, dst = pkt[off + 8 : off + 24], pkt[off + 24 : off + 40]
+        t = off + 40
+    else:
+        return None
+    if proto not in (_PROTO_TCP, _PROTO_UDP) or len(pkt) < t + 4:
+        return None
+    sport = (pkt[t] << 8) | pkt[t + 1]
+    dport = (pkt[t + 2] << 8) | pkt[t + 3]
+    if src in local_ips:
+        return (proto, sport, dst, dport), True
+    if dst in local_ips:
+        return (proto, dport, src, sport), False
+    return None
+
+
+class FlowTable:
+    """Cumulative bytes per flow key (proto, local_port, remote_ip, remote_port): [rx, tx, last_seen]."""
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._flows: dict[tuple, list] = {}
+
+    def add(self, key: tuple, outgoing: bool, size: int) -> None:
+        now = time.monotonic()
+        with self._lock:
+            f = self._flows.get(key)
+            if f is None:
+                f = self._flows[key] = [0, 0, now]
+            f[1 if outgoing else 0] += size
+            f[2] = now
+
+    def snapshot(self) -> dict[tuple, tuple[int, int, float]]:
+        now = time.monotonic()
+        with self._lock:
+            for key in [k for k, f in self._flows.items() if now - f[2] > FLOW_IDLE_S]:
+                del self._flows[key]
+            return {k: (f[0], f[1], f[2]) for k, f in self._flows.items()}
+
+
+class CaptureManager:
+    """Keeps one capture thread per connected adapter GUID; restarts when adapters change."""
+
+    def __init__(self) -> None:
+        self.flows = FlowTable()
+        self._threads: dict[str, _DeviceCapture] = {}
+        self._lock = threading.Lock()
+
+    def sync(self, adapters: dict[str, set[bytes]]) -> None:
+        """adapters: GUID '{...}' -> local IPs (packed)."""
+        if _wpcap is None:
+            return
+        with self._lock:
+            for guid in list(self._threads):
+                t = self._threads[guid]
+                if guid not in adapters or not t.is_alive():
+                    t.stop()
+                    del self._threads[guid]
+            for guid, ips in adapters.items():
+                t = self._threads.get(guid)
+                if t is None:
+                    t = _DeviceCapture(guid, set(ips), self.flows)
+                    self._threads[guid] = t
+                    t.start()
+                else:
+                    t.local_ips = set(ips)
+
+    def status(self) -> dict:
+        with self._lock:
+            threads = list(self._threads.values())
+        errors = [t.error for t in threads if t.error]
+        return {
+            "available": _wpcap is not None,
+            "devices": len(threads),
+            "packets": sum(t.packets for t in threads),
+            "error": "; ".join(errors),
+        }

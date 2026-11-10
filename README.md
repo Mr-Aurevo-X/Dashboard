@@ -16,7 +16,19 @@ Tableau de bord léger des volumes de stockage, thème **Void Glow**.
 - Totaux reçus / envoyés (depuis le démarrage de l'adaptateur), vitesse du lien, IPv4, IPv6, MAC, type (Ethernet / Wi-Fi).
 - Barre latérale : débit total, volume de la session, unité Mo/s ou Mb/s, option adaptateurs virtuels (VPN, Hyper-V…).
 - Adaptatif : adaptateur ajouté, connecté ou déconnecté → notification.
-- 100 % local, aucune connexion réseau. Seule dépendance : `pywebview` (disques lus via kernel32).
+
+### Onglet Connexions (mécaniques de K-9)
+
+- Connexions TCP/UDP actives par programme (tables TCP/UDP de Windows) et débit par connexion via capture **Npcap** (en-têtes seulement, rien n'est stocké). Sans Npcap : liste disponible, débits absents.
+- Pays et opérateur (ASN) via les bases **GeoLite2** embarquées (`data/geo`), services reconnus par port, noms d'hôtes par DNS inverse (désactivable).
+- Top programmes / pays / services, tableau filtrable (TCP / UDP, recherche).
+- Alertes : IP présente dans la liste noire, nouveau programme réseau, programme au-dessus d'un seuil (Mo/s, 0 = désactivé).
+- Liste noire importable (`.txt`, une IP par ligne, `#` = commentaire), stockée dans `%LOCALAPPDATA%\Mr-Aurevo-X\Dashboard\blacklist.txt`.
+- Bouton « Ouvrir K-9 » si `k9.exe` est trouvé (variable `K9_EXE` ou build release du dépôt K-9).
+
+Aucune télémétrie ; seul le DNS inverse interroge le résolveur système. Seule dépendance : `pywebview` (tout le reste via ctypes : kernel32, pdh, iphlpapi, wpcap).
+
+This product includes GeoLite2 data created by MaxMind, available from <https://www.maxmind.com>.
 
 ## Lancer
 
