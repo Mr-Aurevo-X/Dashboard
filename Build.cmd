@@ -1,0 +1,15 @@
+@echo off
+REM (c) 2026 Mr-Aurevo-X - Dashboard - 100% local
+cd /d "%~dp0"
+if exist "%~dp0.venv\Scripts\python.exe" (
+  "%~dp0.venv\Scripts\python.exe" -m PyInstaller --noconfirm --clean Dashboard.spec
+) else (
+  python -m PyInstaller --noconfirm --clean Dashboard.spec
+)
+if exist "dist\Dashboard.exe" (
+  copy /Y "dist\Dashboard.exe" "Dashboard.exe" >nul
+  echo OK: Dashboard.exe
+) else (
+  echo Build failed.
+  exit /b 1
+)
