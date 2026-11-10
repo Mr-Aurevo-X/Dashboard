@@ -26,6 +26,8 @@ _MAX_ROWS = 400
 _PROTO_NUM = {"tcp": 6, "udp": 17}
 _PROTO_NAME = {6: "tcp", 17: "udp"}
 _SKIP_STATES = {"LISTEN", "CLOSED", "DELETE_TCB"}
+_CLOSED_STATES = {"TIME_WAIT", "CLOSED", "CLOSING", "LAST_ACK", "FIN_WAIT1", "FIN_WAIT2"}
+_CLOSED_TTL_S = 60.0
 
 
 def _guid_text(g) -> str:
@@ -134,6 +136,7 @@ class ConnectionMonitor:
         self._prev: dict[tuple, tuple[int, int]] = {}
         self._prev_t = 0.0
         self._pid_by_key: dict[tuple, int] = {}
+        self._closed_since: dict[tuple, float] = {}
 
     def _sync_adapters(self) -> None:
         now = time.monotonic()
@@ -192,6 +195,11 @@ class ConnectionMonitor:
             conns: list[dict] = []
             for key, meta in rows.items():
                 proto, lport, rip, rport = key
+                if meta["state"] in _CLOSED_STATES or not meta["pid"]:
+                    if now - self._closed_since.setdefault(key, now) > _CLOSED_TTL_S:
+                        continue
+                else:
+                    self._closed_since.pop(key, None)
                 rx_total, tx_total, _ = flows.get(key, (0, 0, 0.0))
                 cur[key] = (rx_total, tx_total)
                 p_rx, p_tx = prev.get(key, (rx_total, tx_total))
@@ -214,6 +222,7 @@ class ConnectionMonitor:
                 })
             self._prev, self._prev_t = cur, now
             self._pid_by_key = {k: v for k, v in self._pid_by_key.items() if k in rows}
+            self._closed_since = {k: v for k, v in self._closed_since.items() if k in rows}
 
         conns.sort(key=lambda c: (not c["flagged"], -(c["rx_bps"] + c["tx_bps"]), c["state"] != "ESTABLISHED", c["program"].lower()))
         return self._summarize(conns)
