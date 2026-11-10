@@ -5,10 +5,17 @@
 (function () {
   "use strict";
 
-  const WARN_AT = 75;
-  const CRIT_AT = 90;
-  const R = 52;
-  const ARC = 2 * Math.PI * R * 0.75;
+  const SEGMENTS = 36;
+  const SWEEP = 270;
+  const START_DEG = 135;
+  const SCALE = [
+    [0, [47, 214, 181]],
+    [0.4, [63, 184, 255]],
+    [0.68, [124, 108, 255]],
+    [0.75, [240, 180, 70]],
+    [0.88, [255, 110, 60]],
+    [1, [255, 45, 85]],
+  ];
   const KIND_LABEL = {
     fixed: "Interne",
     removable: "Amovible",
@@ -42,17 +49,40 @@
     return `${v.toFixed(digits).replace(".", ",")} ${units[i]}`;
   }
 
-  function level(p) {
-    if (p >= CRIT_AT) return "lvl-crit";
-    if (p >= WARN_AT) return "lvl-warn";
-    return "lvl-ok";
+  function colorAt(f) {
+    const t = Math.max(0, Math.min(1, f));
+    for (let i = 1; i < SCALE.length; i++) {
+      const [f1, c1] = SCALE[i];
+      const [f0, c0] = SCALE[i - 1];
+      if (t <= f1) {
+        const k = (t - f0) / (f1 - f0 || 1);
+        return `rgb(${c0.map((c, j) => Math.round(c + (c1[j] - c) * k)).join(",")})`;
+      }
+    }
+    return `rgb(${SCALE[SCALE.length - 1][1].join(",")})`;
   }
+
+  function polar(r, deg) {
+    const a = (deg * Math.PI) / 180;
+    return `${(60 + r * Math.cos(a)).toFixed(2)} ${(60 + r * Math.sin(a)).toFixed(2)}`;
+  }
+
+  const SEGMENTS_SVG = Array.from({ length: SEGMENTS }, (_, i) => {
+    const deg = START_DEG + ((i + 0.5) * SWEEP) / SEGMENTS;
+    const color = colorAt(i / (SEGMENTS - 1));
+    return (
+      `<path class="seg" d="M ${polar(45, deg)} L ${polar(56, deg)}" ` +
+      `style="--c:${color};transition-delay:${i * 14}ms"/>`
+    );
+  }).join("");
+
+  const INNER_ARC = `M ${polar(38, START_DEG)} A 38 38 0 1 1 ${polar(38, START_DEG + SWEEP)}`;
 
   function gaugeMarkup() {
     return (
       '<svg viewBox="0 0 120 120" aria-hidden="true">' +
-      `<circle class="track" cx="60" cy="60" r="${R}" stroke-dasharray="${ARC} 999"/>` +
-      `<circle class="value" cx="60" cy="60" r="${R}" stroke-dasharray="0 999"/>` +
+      `<path class="inner" d="${INNER_ARC}"/>` +
+      SEGMENTS_SVG +
       "</svg>" +
       '<div class="readout"><span class="pct">0<small>%</small></span><span class="sub"></span></div>' +
       '<span class="temp" hidden></span>'
@@ -62,8 +92,8 @@
   function ioMarkup() {
     return (
       '<div class="io">' +
-      '<span class="io-r"><i aria-hidden="true"></i>Lecture <b>0 o/s</b></span>' +
-      '<span class="io-w"><i aria-hidden="true"></i>Écriture <b>0 o/s</b></span>' +
+      '<span class="io-r"><i aria-hidden="true"></i>Lect. <b>0 o/s</b></span>' +
+      '<span class="io-w"><i aria-hidden="true"></i>Écr. <b>0 o/s</b></span>' +
       "</div>"
     );
   }
@@ -89,9 +119,12 @@
 
   function setGauge(el, percent, sub) {
     const p = Math.max(0, Math.min(100, percent));
-    el.classList.remove("lvl-ok", "lvl-warn", "lvl-crit");
-    el.classList.add(level(p));
-    el.querySelector(".value").setAttribute("stroke-dasharray", `${(ARC * p) / 100} 999`);
+    const lit = p > 0 ? Math.max(1, Math.round((p / 100) * SEGMENTS)) : 0;
+    el.style.setProperty("--lvl", colorAt(p / 100));
+    el.querySelectorAll(".seg").forEach((seg, i) => {
+      seg.classList.toggle("on", i < lit);
+      seg.classList.toggle("head", i === lit - 1);
+    });
     el.querySelector(".pct").innerHTML = `${Math.round(p)}<small>%</small>`;
     el.querySelector(".sub").textContent = sub;
   }
@@ -131,8 +164,7 @@
     const chip = el.querySelector(".chip");
     chip.className = `chip ${d.kind} bus-${(d.bus || "").toLowerCase()}`;
     chip.textContent = d.bus || KIND_LABEL[d.kind] || d.kind;
-    el.classList.remove("lvl-ok", "lvl-warn", "lvl-crit");
-    el.classList.add(level(d.percent));
+    el.style.setProperty("--lvl", colorAt(d.percent / 100));
     setGauge(el.querySelector(".gauge"), d.percent, `${fmtBytes(d.free)} libres`);
     setTemp(el.querySelector(".temp"), d.temp);
     el.querySelector('[data-k="used"]').textContent = fmtBytes(d.used);

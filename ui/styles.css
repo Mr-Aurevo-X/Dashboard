@@ -139,23 +139,31 @@
   overflow: visible;
 }
 
-.gauge .track,
-.gauge .value {
+.gauge .seg {
   fill: none;
-  stroke-width: 9;
+  stroke: var(--c);
+  stroke-width: 3.6;
   stroke-linecap: round;
-  transform: rotate(135deg);
-  transform-origin: 60px 60px;
+  opacity: 0.16;
+  transition: opacity 0.35s ease, filter 0.35s ease;
 }
 
-.gauge .track {
-  stroke: rgba(255, 255, 255, 0.06);
+.gauge .seg.on {
+  opacity: 1;
+  filter: drop-shadow(0 0 3px var(--c));
 }
 
-.gauge .value {
-  stroke: var(--lvl);
-  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--lvl) 70%, transparent));
-  transition: stroke-dasharray 0.9s var(--ease-void, ease), stroke 0.4s;
+.gauge .seg.head {
+  stroke-width: 4.6;
+  filter: drop-shadow(0 0 6px var(--c)) drop-shadow(0 0 2px #fff);
+}
+
+.gauge .inner {
+  fill: none;
+  stroke: color-mix(in srgb, var(--lvl) 35%, transparent);
+  stroke-width: 1.2;
+  stroke-dasharray: 1.5 3;
+  transition: stroke 0.4s;
 }
 
 .gauge .readout {
@@ -174,6 +182,9 @@
   letter-spacing: -0.04em;
   font-variant-numeric: tabular-nums;
   line-height: 1;
+  color: var(--lvl);
+  text-shadow: 0 0 18px color-mix(in srgb, var(--lvl) 55%, transparent);
+  transition: color 0.4s;
 }
 
 .gauge .pct small {
@@ -222,8 +233,9 @@
 .io {
   width: 100%;
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: 0.5rem;
+  gap: 0.25rem 0.5rem;
   font-family: var(--mono);
   font-size: 0.66rem;
   color: var(--muted);
@@ -270,19 +282,18 @@
   animation: dash-pulse 0.8s ease-in-out infinite;
 }
 
-.drive.is-reading .gauge .track,
-.drive.is-writing .gauge .track {
-  animation: io-ring 1.2s ease-in-out infinite;
+.drive.is-reading .gauge .inner,
+.drive.is-writing .gauge .inner {
+  stroke-width: 2;
+  stroke-dasharray: 4 5;
+  animation: io-ring 0.9s linear infinite;
 }
 
-.drive.is-reading .gauge .track { --io: var(--io-read); }
-.drive.is-writing .gauge .track { --io: var(--io-write); }
+.drive.is-reading .gauge .inner { stroke: var(--io-read); filter: drop-shadow(0 0 4px var(--io-read)); }
+.drive.is-writing .gauge .inner { stroke: var(--io-write); filter: drop-shadow(0 0 4px var(--io-write)); }
 
 @keyframes io-ring {
-  50% {
-    stroke: color-mix(in srgb, var(--io) 30%, transparent);
-    filter: drop-shadow(0 0 6px color-mix(in srgb, var(--io) 60%, transparent));
-  }
+  to { stroke-dashoffset: -18; }
 }
 
 .summary .io {
@@ -334,7 +345,36 @@
   font: inherit;
   text-align: left;
   cursor: pointer;
+  overflow: hidden;
   transition: border-color 0.25s, box-shadow 0.3s, opacity 0.35s, transform 0.35s;
+}
+
+.drive::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--lvl), transparent);
+  opacity: 0.8;
+}
+
+.drive::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 38%;
+  width: 70%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--lvl) 14%, transparent), transparent 65%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.drive > * {
+  position: relative;
+  z-index: 1;
 }
 
 .drive:hover,
@@ -401,6 +441,10 @@
 }
 
 .drive-name span {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-family: var(--mono);
   font-size: 0.65rem;
   letter-spacing: 0.08em;
@@ -472,5 +516,5 @@
 .toast.is-out { opacity: 0; }
 
 @media (prefers-reduced-motion: reduce) {
-  .drive, .gauge .value, .gauge .track, .toast, .io i { transition: none; animation: none !important; }
+  .drive, .gauge .seg, .gauge .inner, .toast, .io i { transition: none; animation: none !important; }
 }
