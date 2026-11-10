@@ -38,6 +38,11 @@ if _iphlp is not None:
     _k32.QueryFullProcessImageNameW.argtypes = [wintypes.HANDLE, wintypes.DWORD, wintypes.LPWSTR, ctypes.POINTER(wintypes.DWORD)]
     _k32.QueryFullProcessImageNameW.restype = wintypes.BOOL
     _k32.CloseHandle.argtypes = [wintypes.HANDLE]
+    _iphlp.SetTcpEntry.argtypes = [ctypes.c_void_p]
+    _iphlp.SetTcpEntry.restype = wintypes.DWORD
+
+_MIB_TCP_STATE_DELETE_TCB = 12
+CLOSABLE_STATES = frozenset({"ESTABLISHED", "SYN_SENT", "SYN_RCVD", "CLOSE_WAIT", "FIN_WAIT1", "FIN_WAIT2"})
 
 
 def _fetch(fn, family: int, table_class: int) -> bytes:
@@ -88,6 +93,27 @@ def tcp_rows() -> list[dict]:
                 "pid": pid,
             })
     return out
+
+
+def close_tcp(local_port: int, remote_ip: bytes, remote_port: int) -> int:
+    """Reset a live IPv4 TCP connection (admin). Returns 0 on success, a Win32 error code otherwise."""
+    if _iphlp is None:
+        return 50
+    match = next(
+        (r for r in tcp_rows()
+         if len(r["remote_ip"]) == 4 and r["local_port"] == local_port
+         and r["remote_ip"] == remote_ip and r["remote_port"] == remote_port and r["state"] in CLOSABLE_STATES),
+        None,
+    )
+    if match is None:
+        return 1168
+    row = (
+        struct.pack("<I", _MIB_TCP_STATE_DELETE_TCB)
+        + match["local_ip"] + struct.pack(">H2x", local_port)
+        + remote_ip + struct.pack(">H2x", remote_port)
+    )
+    buf = ctypes.create_string_buffer(row, len(row))
+    return int(_iphlp.SetTcpEntry(buf))
 
 
 def udp_ports() -> dict[int, int]:

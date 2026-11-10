@@ -134,6 +134,12 @@ class Api(WindowChromeMixin):
         except Exception as exc:  # noqa: BLE001
             return {"ok": False, "error": str(exc)}
 
+    def close_connection(self, local_port: int, remote: str, remote_port: int) -> dict:
+        try:
+            return self._monitor().close(local_port, str(remote), remote_port)
+        except (TypeError, ValueError) as exc:
+            return {"ok": False, "error": str(exc)}
+
     def import_blacklist(self) -> dict:
         picked = self._window.create_file_dialog(
             webview.OPEN_DIALOG, file_types=("Liste d'IP (*.txt;*.list;*.csv)", "Tous les fichiers (*.*)")

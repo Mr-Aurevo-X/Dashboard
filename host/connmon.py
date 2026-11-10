@@ -166,7 +166,8 @@ class ConnectionMonitor:
                 continue
             key = (6, r["local_port"], r["remote_ip"], r["remote_port"])
             pid = r["pid"] or self._pid_by_key.get(key)
-            rows[key] = {"state": r["state"], "pid": pid}
+            closable = len(r["remote_ip"]) == 4 and r["state"] in conntable.CLOSABLE_STATES
+            rows[key] = {"state": r["state"], "pid": pid, "closable": closable}
             if r["pid"]:
                 self._pid_by_key[key] = r["pid"]
         udp = conntable.udp_ports()
@@ -209,12 +210,24 @@ class ConnectionMonitor:
                     "service": service_for(proto_name, rport) or service_for(proto_name, lport),
                     "rx_bps": rx_bps, "tx_bps": tx_bps, "rx_total": rx_total, "tx_total": tx_total,
                     "flagged": self.blacklist.contains(remote),
+                    "closable": meta.get("closable", False),
                 })
             self._prev, self._prev_t = cur, now
             self._pid_by_key = {k: v for k, v in self._pid_by_key.items() if k in rows}
 
         conns.sort(key=lambda c: (not c["flagged"], -(c["rx_bps"] + c["tx_bps"]), c["state"] != "ESTABLISHED", c["program"].lower()))
         return self._summarize(conns)
+
+    def close(self, local_port: int, remote: str, remote_port: int) -> dict:
+        try:
+            packed = socket.inet_pton(socket.AF_INET, remote)
+        except OSError:
+            return {"ok": False, "error": "Seules les connexions TCP IPv4 peuvent être coupées."}
+        rc = conntable.close_tcp(int(local_port), packed, int(remote_port))
+        if rc == 0:
+            return {"ok": True}
+        reasons = {5: "Droits administrateur requis.", 317: "Droits administrateur requis.", 1168: "Connexion déjà fermée."}
+        return {"ok": False, "error": reasons.get(rc, f"Erreur Windows {rc}")}
 
     def _summarize(self, conns: list[dict]) -> dict:
         programs: dict[str, dict] = {}

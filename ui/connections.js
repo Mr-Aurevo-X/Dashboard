@@ -94,6 +94,46 @@
       .some((v) => String(v || "").toLowerCase().includes(q));
   }
 
+  function closeButton(c) {
+    if (!c.closable) {
+      const why = c.proto === "udp" ? "UDP : pas de connexion à couper" : c.remote.includes(":") ? "IPv6 : non supporté par Windows" : "Connexion déjà en fermeture";
+      return `<button type="button" class="cx-kill" disabled title="${esc(why)}">Couper</button>`;
+    }
+    const armed = armedKey === connKey(c) ? " is-armed" : "";
+    return (
+      `<button type="button" class="cx-kill${armed}" data-lport="${c.local_port}" data-remote="${esc(c.remote)}" data-rport="${c.rport}"` +
+      ` title="Couper ${esc(c.program)} → ${esc(c.remote)}:${c.rport}">${armed ? "Confirmer ?" : "Couper"}</button>`
+    );
+  }
+
+  const connKey = (c) => `${c.local_port}|${c.remote}|${c.rport}`;
+  let armedKey = "";
+  let armedTimer = 0;
+
+  async function onKillClick(btn) {
+    const key = `${btn.dataset.lport}|${btn.dataset.remote}|${btn.dataset.rport}`;
+    if (armedKey !== key) {
+      armedKey = key;
+      clearTimeout(armedTimer);
+      armedTimer = setTimeout(() => { armedKey = ""; if (last) renderTable(last.connections); }, 3000);
+      if (last) renderTable(last.connections);
+      return;
+    }
+    armedKey = "";
+    clearTimeout(armedTimer);
+    btn.disabled = true;
+    const res = await api().close_connection(Number(btn.dataset.lport), btn.dataset.remote, Number(btn.dataset.rport));
+    if (res && res.ok) {
+      toast(`Connexion coupée : ${btn.dataset.remote}:${btn.dataset.rport}`, "remove");
+      pushAlert("info", `Connexion coupée manuellement : ${btn.dataset.remote}:${btn.dataset.rport}`);
+      renderAlerts();
+      refresh();
+    } else {
+      toast(`Impossible de couper : ${res?.error || "erreur"}`, "remove");
+      btn.disabled = false;
+    }
+  }
+
   function renderTable(list) {
     const q = $("cxSearch").value.trim().toLowerCase();
     const rows = list.filter((c) => rowMatches(c, q));
@@ -112,6 +152,7 @@
           `<td><span class="state s-${(c.state || "").toLowerCase()}">${esc(c.state || "—")}</span></td>` +
           `<td class="mono num rx">${rate(c.rx_bps)}</td>` +
           `<td class="mono num tx">${rate(c.tx_bps)}</td>` +
+          `<td>${closeButton(c)}</td>` +
           "</tr>"
       )
       .join("");
@@ -215,6 +256,10 @@
       if (res && !res.ok) toast(`K-9 : ${res.error}`, "remove");
     });
     $("cxSearch").addEventListener("input", () => last && renderTable(last.connections));
+    $("cxRows").addEventListener("click", (e) => {
+      const btn = e.target.closest(".cx-kill");
+      if (btn && !btn.disabled) onKillClick(btn);
+    });
     document.querySelectorAll("#cxProto button").forEach((b) =>
       b.addEventListener("click", () => {
         proto = b.dataset.proto;
