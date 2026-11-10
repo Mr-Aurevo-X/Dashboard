@@ -42,7 +42,7 @@
         </svg>
         <div class="brand-text">
           <h1>Dashboard</h1>
-          <p>Stockage · live</p>
+          <p>Stockage · Réseau</p>
         </div>
       </div>
       <div class="badge-row">
@@ -50,7 +50,7 @@
         <span class="badge live" id="liveBadge">LIVE</span>
       </div>
 
-      <section class="summary" aria-label="Total">
+      <section class="summary" aria-label="Total stockage" data-tab-panel="storage">
         <span class="kicker">Total</span>
         <div class="gauge gauge-lg" id="totalGauge"></div>
         <dl class="summary-stats">
@@ -64,7 +64,7 @@
           <span class="io-w"><i aria-hidden="true"></i>Écriture <b>0 o/s</b></span>
         </div>
       </section>
-      <label class="field">
+      <label class="field" data-tab-panel="storage">
         <span class="kicker">Rafraîchissement</span>
         <select id="refreshSel">
           <option value="2000">2 s</option>
@@ -74,21 +74,62 @@
         </select>
       </label>
 
+      <section class="summary net-summary" id="netSummary" aria-label="Total réseau" data-tab-panel="network" hidden>
+        <span class="kicker">Débit total</span>
+        <div class="net-total rx"><i aria-hidden="true"></i><span>Réception</span><b id="netRx">—</b></div>
+        <div class="net-total tx"><i aria-hidden="true"></i><span>Envoi</span><b id="netTx">—</b></div>
+        <dl class="summary-stats">
+          <div><dt>Reçu (session)</dt><dd id="netSessRx">—</dd></div>
+          <div><dt>Envoyé (session)</dt><dd id="netSessTx">—</dd></div>
+          <div><dt>Connectés</dt><dd id="netCount">—</dd></div>
+        </dl>
+      </section>
+      <label class="field" data-tab-panel="network" hidden>
+        <span class="kicker">Unité</span>
+        <select id="netUnit">
+          <option value="bytes" selected>Octets (Mo/s)</option>
+          <option value="bits">Bits (Mb/s)</option>
+        </select>
+      </label>
+      <label class="check" data-tab-panel="network" hidden>
+        <input type="checkbox" id="netVirtual" />
+        <span>Adaptateurs virtuels (VPN, Hyper-V…)</span>
+      </label>
+
       <p class="copyright">Copyright © 2026 Mr-Aurevo-X<br /><span id="version">v—</span> · 100% local</p>
     </aside>
 
     <main class="main">
-      <header class="page-header">
-        <h2>Stockage</h2>
-        <p id="meta">Détection des volumes…</p>
-      </header>
-      <div class="drive-grid" id="driveGrid" aria-live="polite"></div>
-      <p class="empty" id="empty" hidden>Aucun volume monté.</p>
+      <div class="mode-tabs" role="tablist" aria-label="Sections">
+        <button type="button" class="mode-tab active" role="tab" data-tab="storage" aria-selected="true">Stockage</button>
+        <button type="button" class="mode-tab" role="tab" data-tab="network" aria-selected="false">Réseau</button>
+      </div>
+
+      <section data-tab-panel="storage">
+        <header class="page-header">
+          <h2>Stockage</h2>
+          <p id="storageMeta">Détection des volumes…</p>
+        </header>
+        <div class="drive-grid" id="driveGrid" aria-live="polite"></div>
+        <p class="empty" id="empty" hidden>Aucun volume monté.</p>
+      </section>
+
+      <section data-tab-panel="network" hidden>
+        <header class="page-header">
+          <h2>Réseau</h2>
+          <p id="netMeta">Détection des adaptateurs…</p>
+        </header>
+        <div class="net-grid" id="netGrid" aria-live="polite"></div>
+        <p class="empty" id="netEmpty" hidden>Aucun adaptateur réseau.</p>
+      </section>
     </main>
   </div>
   <div class="toast-stack" id="toasts" aria-live="polite"></div>
 
   <script src="hub-chrome.js"></script>
+  <script src="dash-core.js"></script>
+  <script src="storage.js"></script>
+  <script src="network.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

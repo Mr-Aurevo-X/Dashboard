@@ -18,6 +18,7 @@ if str(_HOST_DIR) not in sys.path:
 
 import disk_sensors
 import drives
+import net
 from window_chrome import WindowChromeMixin, create_tool_window
 
 _TEMP_KINDS = frozenset({"fixed", "removable"})
@@ -73,6 +74,7 @@ def relaunch_elevated() -> bool:
 class Api(WindowChromeMixin):
     def __init__(self) -> None:
         self._io = disk_sensors.IoSampler()
+        self._net = net.NetSampler()
 
     def list_drives(self) -> dict:
         try:
@@ -91,6 +93,12 @@ class Api(WindowChromeMixin):
             return {"ok": True, "io": self._io.sample()}
         except Exception as exc:  # noqa: BLE001
             return {"ok": False, "error": str(exc), "io": {}}
+
+    def net_stats(self, include_virtual: bool = False) -> dict:
+        try:
+            return {"ok": True, "adapters": self._net.sample(bool(include_virtual))}
+        except Exception as exc:  # noqa: BLE001
+            return {"ok": False, "error": str(exc), "adapters": []}
 
     def open_drive(self, letter: str = "") -> dict:
         key = str(letter or "").strip().upper()[:1]
