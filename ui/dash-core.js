@@ -114,6 +114,11 @@
   const fmtPct = (n, digits = 0) => `${(Number(n) || 0).toFixed(digits).replace(".", ",")} %`;
   const fmtMHz = (mhz) => (mhz >= 1000 ? `${(mhz / 1000).toFixed(2).replace(".", ",")} GHz` : `${Math.round(mhz || 0)} MHz`);
 
+  /** 30 °C → cool end of the scale, `hot` °C → red. */
+  const heatAt = (celsius, hot = 90) => colorAt((Number(celsius) - 30) / (hot - 30));
+  const fmtTemp = (c) => (c == null ? "—" : `${Math.round(c)} °C`);
+  const fmtVolt = (v, digits = 3) => (v == null ? "—" : `${v.toFixed(digits).replace(".", ",")} V`);
+
   function fmtDuration(seconds) {
     const s = Math.max(0, Math.floor(seconds));
     const d = Math.floor(s / 86400);
@@ -223,7 +228,7 @@
   }
 
   window.Dash = {
-    $, api, esc, fmtBytes, fmtBits, fmtNum, fmtPct, fmtMHz, fmtDuration, colorAt, cssVar,
+    $, api, esc, fmtBytes, fmtBits, fmtNum, fmtPct, fmtMHz, fmtDuration, fmtTemp, fmtVolt, colorAt, heatAt, cssVar,
     gaugeMarkup, setSegments, setReadout, drawChart, kpiTiles, specList, toast, isPrivate, priv, bootPrivacy,
   };
 })();

@@ -78,6 +78,7 @@
         `<div><dt>Rangs</dt><dd>${m.rank || "—"}</dd></div>` +
         `<div><dt>Tension</dt><dd>${m.voltage_mv ? `${(m.voltage_mv / 1000).toFixed(2).replace(".", ",")} V` : "—"}</dd></div>` +
         `<div><dt>Largeur</dt><dd>${m.data_width ? `${m.data_width} bits` : "—"}</dd></div>` +
+        '<div><dt>Température</dt><dd data-dimm-temp>—</dd></div>' +
         "</dl></article>"
       );
     });
@@ -154,7 +155,21 @@
     $("memSideLoad").textContent = fmtPct(m.load);
     $("memSideCommit").textContent = fmtBytes(m.commit);
     $("memSideCache").textContent = fmtBytes(cached(m));
+    renderTemps(res.sensors);
     if (visible) render(res);
+  }
+
+  /** DIMM thermal sensors (SPD TS) are optional: most consumer DDR4 sticks have none. */
+  function renderTemps(s) {
+    const temps = s?.memory?.temps || [];
+    const ready = s?.status === "ready" && s.memory?.dimms > 0;
+    const fallback = ready ? "sans capteur" : "—";
+    $("memSideTemp").textContent = temps.length ? D.fmtTemp(Math.max(...temps.map((t) => t.temp))) : fallback;
+    document.querySelectorAll("[data-dimm-temp]").forEach((el, i) => {
+      const t = temps[i]?.temp;
+      el.textContent = t != null ? D.fmtTemp(t) : fallback;
+      el.title = t == null && ready ? "Ces barrettes n'embarquent pas de sonde thermique (SPD sans TS)." : "";
+    });
   }
 
   function render(res) {

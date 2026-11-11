@@ -8,7 +8,7 @@
 
   const { $, api } = window.Dash;
   const PREF_TAB = "dashboard.tab";
-  const TABS = ["cpu", "memory", "storage", "network", "connections"];
+  const TABS = ["cpu", "gpu", "memory", "fans", "storage", "network", "connections"];
 
   function showTab(tab) {
     const key = TABS.includes(tab) ? tab : "storage";

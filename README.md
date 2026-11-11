@@ -1,12 +1,12 @@
 # Dashboard — Mr-Aurevo-X
 
-Tableau de bord système léger (CPU, RAM, stockage, réseau, connexions), thème **Void Glow**.
+Tableau de bord système léger (CPU, GPU, RAM, ventilateurs, stockage, réseau, connexions), thème **Void Glow**.
 
 ### Onglet CPU
 
-- Jauges utilisation (part noyau) et fréquence live, historique 60 s, pic / moyenne.
+- Jauges utilisation (part noyau), fréquence et température (Tctl/Tdie + CCD sur AMD, package sur Intel), historique 60 s, pic / moyenne.
 - Grille par cœur physique → threads logiques (charge + fréquence), distinction P / E sur CPU hybrides.
-- Processus, threads, handles, commutations de contexte, interruptions, appels système, file d'attente, zone thermique ACPI si exposée.
+- Processus, threads, handles, commutations de contexte, interruptions, appels système, puissance package, tension cœur.
 - Spécifications : modèle, socket, fréquences base / max, caches L1–L3, jeux d'instructions, carte mère, BIOS.
 - Top 12 des processus par CPU (mémoire, threads, handles).
 
@@ -17,6 +17,24 @@ Tableau de bord système léger (CPU, RAM, stockage, réseau, connexions), thèm
 - Disponible, cache, pools paginé / non paginé, compression mémoire, pages/s, défauts de page/s.
 - Barrettes (SMBIOS) : emplacement, capacité, type DDR, vitesse, marque, référence, rangs, tension. Alerte si le profil XMP / DOCP / EXPO semble désactivé.
 - Fichiers d'échange (taille, utilisation, pic) et top 12 des processus par mémoire privée.
+- Température des barrettes si elles ont une sonde (SPD TS) ; sinon « sans capteur » (cas de la plupart des DDR4 grand public).
+
+### Onglet GPU
+
+- Jauges utilisation, température (+ hotspot), VRAM et puissance (ou fréquence si la carte ne mesure pas sa puissance), historique 60 s.
+- Fréquence mémoire, contrôleur mémoire, ventilateur (tr/min + %), tension, débit PCIe ↓ / ↑, encodeur / décodeur vidéo.
+- Moteurs (3D, copie, encodage / décodage vidéo), limiteurs de fréquence actifs (puissance, thermique, repos…) expliqués.
+- Spécifications : VRAM, pilote, VBIOS, lien PCIe, fréquences max, limite de puissance, seuils thermiques.
+- Processus utilisant le GPU (charge + VRAM dédiée).
+- NVIDIA via NVML (`nvml.dll` du pilote) ; moteurs et processus via les compteurs Windows pour toutes les marques.
+
+### Onglet Ventilateurs
+
+- Une jauge par ventilateur (tr/min, échelle auto selon la commande PWM), commande en %, pic de session, historique 60 s.
+- Ventilateurs carte mère (puce Super I/O) et carte graphique (mode 0 dB signalé). Prises vides masquées (option pour les afficher).
+- Noms renommables (double-clic ou ✎, gardés localement).
+- Toutes les sondes de température (processeur, carte graphique, carte mère) et tensions (+12 V, +5 V, 3,3 V, pile CMOS…) avec écart au nominal.
+- **Lecture seule** : le Dashboard ne modifie jamais la vitesse des ventilateurs.
 
 ### Onglet Stockage
 
@@ -44,7 +62,9 @@ Tableau de bord système léger (CPU, RAM, stockage, réseau, connexions), thèm
 - Liste noire importable (`.txt`, une IP par ligne, `#` = commentaire), stockée dans `%LOCALAPPDATA%\Mr-Aurevo-X\Dashboard\blacklist.txt`.
 - Bouton « Ouvrir K-9 » si `k9.exe` est trouvé (variable `K9_EXE` ou build release du dépôt K-9).
 
-Aucune télémétrie ; seul le DNS inverse interroge le résolveur système. Seule dépendance : `pywebview` (tout le reste via ctypes : kernel32, ntdll, pdh, iphlpapi, wpcap).
+Aucune télémétrie ; seul le DNS inverse interroge le résolveur système. Dépendance Python : `pywebview` (tout le reste via ctypes : kernel32, ntdll, pdh, iphlpapi, wpcap, nvml).
+
+Capteurs matériels (températures CPU / carte mère, ventilateurs, tensions) : **LibreHardwareMonitorLib 0.9.6** (MPL-2.0) chargée via pythonnet depuis `bin/`, pilote signé **PawnIO** requis (installé avec LibreHardwareMonitor / FanControl). Récupérer les DLL : `tools\download_lhm.bat` (hash SHA-256 vérifié). Sans elles, ces sections indiquent simplement « capteurs indisponibles ».
 
 Mode **PRIVÉ** (barre latérale, `Ctrl+Shift+H`) : masque IP, MAC et noms d'hôtes sur tous les onglets.
 

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Author: Mr-Aurevo-X · https://github.com/Mr-Aurevo-X
 
-"""Dashboard — CPU, RAM, stockage, réseau et connexions en direct (100 % local)."""
+"""Dashboard — CPU, GPU, RAM, ventilateurs, stockage, réseau et connexions en direct (100 % local)."""
 from __future__ import annotations
 
 import ctypes
@@ -20,6 +20,8 @@ import connmon
 import cpu
 import disk_sensors
 import drives
+import gpu
+import lhm
 import memory
 import net
 import procs
@@ -51,6 +53,13 @@ def data_dir() -> Path:
         if (base / "data").is_dir():
             return base / "data"
     return app_dir() / "data"
+
+
+def lhm_dir() -> Path:
+    for base in (app_dir(), Path(getattr(sys, "_MEIPASS", app_dir()))):
+        if (base / "bin" / "LibreHardwareMonitorLib.dll").is_file():
+            return base / "bin"
+    return app_dir() / "bin"
 
 
 def user_dir() -> Path:
@@ -102,6 +111,9 @@ class Api(WindowChromeMixin):
         self._cpu = cpu.CpuSampler()
         self._mem = memory.MemSampler()
         self._procs = procs.ProcessSampler()
+        self._gpu = gpu.GpuSampler()
+        self._hw = lhm.HardwareMonitor(lhm_dir())
+        self._hw.start()
         self._conn: connmon.ConnectionMonitor | None = None
 
     def _monitor(self) -> connmon.ConnectionMonitor:
@@ -139,16 +151,34 @@ class Api(WindowChromeMixin):
         except Exception as exc:  # noqa: BLE001
             return {"ok": False, "error": str(exc)}
 
-    def sys_stats(self, with_procs: bool = False) -> dict:
+    def sys_stats(self, view: str = "") -> dict:
+        """One poll for every hardware tab; `view` adds the heavy per-process tables of the visible tab."""
         try:
             plist = self._procs.sample()
-            res = {"ok": True, "cpu": self._cpu.sample(), "mem": self._mem.sample(plist)}
-            if with_procs:
-                keep = ("pid", "name", "cpu", "private_ws", "working_set", "threads", "handles")
+            hw = self._hw
+            res = {
+                "ok": True,
+                "cpu": self._cpu.sample(),
+                "mem": self._mem.sample(plist),
+                "gpu": self._gpu.sample(view == "gpu", {p["pid"]: p["name"] for p in plist}),
+                "sensors": {
+                    **hw.status(),
+                    "cpu": hw.cpu(),
+                    "memory": hw.memory(),
+                    "gpu": hw.gpu(),
+                    "fans": hw.fans(),
+                    "temps": hw.temperatures(),
+                    "voltages": hw.voltages(),
+                },
+                "admin": is_admin(),
+            }
+            keep = ("pid", "name", "cpu", "private_ws", "working_set", "threads", "handles")
+            if view == "cpu":
                 res["top_cpu"] = [
                     {**{k: p[k] for k in keep}, "protected": procs.is_protected(p["pid"], p["name"], p["ppid"])}
                     for p in procs.top(plist, "cpu", 12)
                 ]
+            elif view == "memory":
                 res["top_mem"] = [{k: p[k] for k in keep} for p in procs.top(plist, "private_ws", 12)]
             return res
         except Exception as exc:  # noqa: BLE001

@@ -11,6 +11,7 @@
 
   const HISTORY = 60;
   const MIN_GROUP_PX = 118;
+  const CPU_TEMP_MAX = 95;
   const hist = { total: [], kernel: [] };
   let info = null;
   let peakMhz = 0;
@@ -22,7 +23,10 @@
   let armedPid = 0;
   let armedTimer = 0;
 
-  for (const id of ["cpuGauge", "cpuFreqGauge"]) $(id).innerHTML = D.gaugeMarkup();
+  for (const id of ["cpuGauge", "cpuFreqGauge", "cpuTempGauge"]) $(id).innerHTML = D.gaugeMarkup();
+
+  /** LibreHardwareMonitor Tctl/Tdie first, ACPI thermal zone as fallback. */
+  const cpuTemp = (res) => res.sensors?.cpu?.temp ?? res.cpu?.temp ?? null;
 
   function maxMhz(cur) {
     peakMhz = Math.max(peakMhz, cur.mhz);
@@ -177,8 +181,8 @@
       { id: "ctx", label: "Commutations/s", color: "#f0b446" },
       { id: "intr", label: "Interruptions/s", color: "#ff6e3c" },
       { id: "sys", label: "Appels système/s", color: "#b06bff" },
-      { id: "queue", label: "File d'attente", color: "#6a9bb8" },
-      { id: "temp", label: "Zone thermique", color: "#ff2d55" },
+      { id: "power", label: "Puissance (package)", color: "#ff2d55" },
+      { id: "vcore", label: "Tension cœur", color: "#6a9bb8" },
     ]);
   }
 
@@ -194,7 +198,7 @@
 
     $("cpuSideUsage").textContent = fmtPct(c.usage);
     $("cpuSideFreq").textContent = c.mhz ? fmtMHz(c.mhz) : "—";
-    $("cpuSideKernel").textContent = fmtPct(Math.min(c.kernel, c.usage));
+    $("cpuSideTemp").textContent = D.fmtTemp(cpuTemp(res));
     $("cpuSidePeak").textContent = fmtPct(peak);
     $("cpuSideAvg").textContent = fmtPct(avg);
     $("cpuSideProcs").textContent = fmtNum(c.processes);
@@ -224,11 +228,25 @@
     setKpi("ctx", fmtNum(c.ctx));
     setKpi("intr", fmtNum(c.intr));
     setKpi("sys", fmtNum(c.syscalls));
-    setKpi("queue", fmtNum(c.queue));
-    setKpi("temp", c.temp != null ? `${c.temp.toFixed(0)} °C` : "");
-    $("cpuKpis").querySelector('[data-k="temp"]').parentElement.hidden = c.temp == null;
+    const s = res.sensors?.cpu || {};
+    setKpi("power", s.power != null ? `${s.power.toFixed(1).replace(".", ",")} W` : "—");
+    setKpi("vcore", D.fmtVolt(s.vcore));
+    renderTemp(res);
     renderCores(c.cores);
     if (res.top_cpu) renderProcs(res.top_cpu);
+  }
+
+  function renderTemp(res) {
+    const temp = cpuTemp(res);
+    const s = res.sensors?.cpu || {};
+    $("cpuTempFig").hidden = temp == null;
+    $("cpuGauges").classList.toggle("is-trio", temp != null);
+    if (temp == null) return;
+    const tg = $("cpuTempGauge");
+    D.setSegments(tg, temp / CPU_TEMP_MAX);
+    tg.style.setProperty("--lvl", D.heatAt(temp, CPU_TEMP_MAX));
+    const ccds = (s.ccds || []).map((k) => `${k.name} ${D.fmtTemp(k.temp)}`).join(" · ");
+    D.setReadout(tg, Math.round(temp), "°C", ccds || (s.temp_max ? `max ${D.fmtTemp(s.temp_max)}` : ""));
   }
 
   function setVisible(on) {

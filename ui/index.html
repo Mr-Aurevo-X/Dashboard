@@ -42,7 +42,7 @@
         </svg>
         <div class="brand-text">
           <h1>Dashboard</h1>
-          <p>CPU · RAM · Stockage · Réseau</p>
+          <p>Matériel · Stockage · Réseau</p>
         </div>
       </div>
       <div class="badge-row">
@@ -58,7 +58,7 @@
         <div class="perf-side-big" style="--c: var(--cpu-c)"><b id="cpuSideUsage">—</b><span>utilisation</span></div>
         <dl class="summary-stats">
           <div><dt>Fréquence</dt><dd id="cpuSideFreq">—</dd></div>
-          <div><dt>Noyau</dt><dd id="cpuSideKernel">—</dd></div>
+          <div><dt>Température</dt><dd id="cpuSideTemp">—</dd></div>
           <div><dt>Pic 60 s</dt><dd id="cpuSidePeak">—</dd></div>
           <div><dt>Moyenne 60 s</dt><dd id="cpuSideAvg">—</dd></div>
           <div><dt>Processus</dt><dd id="cpuSideProcs">—</dd></div>
@@ -73,8 +73,35 @@
           <div><dt>Charge</dt><dd id="memSideLoad">—</dd></div>
           <div><dt>Validée</dt><dd id="memSideCommit">—</dd></div>
           <div><dt>En cache</dt><dd id="memSideCache">—</dd></div>
+          <div><dt>Température</dt><dd id="memSideTemp">—</dd></div>
         </dl>
       </section>
+      <section class="summary perf-side" aria-label="Résumé carte graphique" data-tab-panel="gpu" hidden>
+        <span class="kicker">Carte graphique</span>
+        <div class="perf-side-big" style="--c: var(--gpu-c)"><b id="gpuSideUsage">—</b><span>utilisation</span></div>
+        <dl class="summary-stats">
+          <div><dt>Température</dt><dd id="gpuSideTemp">—</dd></div>
+          <div><dt>Point chaud</dt><dd id="gpuSideHot">—</dd></div>
+          <div><dt>VRAM</dt><dd id="gpuSideVram">—</dd></div>
+          <div><dt>Fréquence</dt><dd id="gpuSideClock">—</dd></div>
+          <div><dt>Ventilateur</dt><dd id="gpuSideFan">—</dd></div>
+          <div><dt>État</dt><dd id="gpuSidePstate">—</dd></div>
+        </dl>
+      </section>
+      <section class="summary perf-side" aria-label="Résumé refroidissement" data-tab-panel="fans" hidden>
+        <span class="kicker">Refroidissement</span>
+        <div class="perf-side-big" style="--c: var(--fan-c)"><b id="fanSideActive">—</b><span id="fanSideOf">ventilateurs actifs</span></div>
+        <dl class="summary-stats">
+          <div><dt>Plus rapide</dt><dd id="fanSideTop">—</dd></div>
+          <div><dt>CPU</dt><dd id="fanSideCpu">—</dd></div>
+          <div><dt>GPU</dt><dd id="fanSideGpu">—</dd></div>
+          <div><dt>Carte mère</dt><dd id="fanSideBoard">—</dd></div>
+        </dl>
+      </section>
+      <label class="check" data-tab-panel="fans" hidden>
+        <input type="checkbox" id="fanShowEmpty" />
+        <span>Afficher les prises sans ventilateur</span>
+      </label>
 
       <section class="summary" aria-label="Total stockage" data-tab-panel="storage">
         <span class="kicker">Total</span>
@@ -150,7 +177,9 @@
     <main class="main">
       <div class="mode-tabs" role="tablist" aria-label="Sections">
         <button type="button" class="mode-tab" role="tab" data-tab="cpu" aria-selected="false">CPU</button>
+        <button type="button" class="mode-tab" role="tab" data-tab="gpu" aria-selected="false">GPU</button>
         <button type="button" class="mode-tab" role="tab" data-tab="memory" aria-selected="false">RAM</button>
+        <button type="button" class="mode-tab" role="tab" data-tab="fans" aria-selected="false">Ventilateurs</button>
         <button type="button" class="mode-tab active" role="tab" data-tab="storage" aria-selected="true">Stockage</button>
         <button type="button" class="mode-tab" role="tab" data-tab="network" aria-selected="false">Réseau</button>
         <button type="button" class="mode-tab" role="tab" data-tab="connections" aria-selected="false">Connexions</button>
@@ -162,9 +191,10 @@
           <p id="cpuMeta">Lecture des compteurs…</p>
         </header>
         <div class="perf-hero">
-          <div class="perf-card perf-gauges">
+          <div class="perf-card perf-gauges" id="cpuGauges">
             <figure><div class="gauge gauge-lg" id="cpuGauge"></div><figcaption>Utilisation</figcaption></figure>
             <figure><div class="gauge gauge-lg" id="cpuFreqGauge"></div><figcaption>Fréquence</figcaption></figure>
+            <figure id="cpuTempFig" hidden><div class="gauge gauge-lg" id="cpuTempGauge"></div><figcaption>Température</figcaption></figure>
           </div>
           <div class="perf-card perf-chart">
             <div class="perf-chart-head">
@@ -242,6 +272,72 @@
         </div>
       </section>
 
+      <section data-tab-panel="gpu" hidden>
+        <header class="page-header">
+          <h2 id="gpuName">Carte graphique</h2>
+          <p id="gpuMeta">Lecture des capteurs…</p>
+        </header>
+        <div class="cx-banner" id="gpuHint" hidden role="status"></div>
+        <div class="perf-hero is-stacked">
+          <div class="perf-card perf-gauges" id="gpuGauges">
+            <figure><div class="gauge gauge-lg" id="gpuGauge"></div><figcaption>Utilisation</figcaption></figure>
+            <figure><div class="gauge gauge-lg" id="gpuTempGauge"></div><figcaption>Température</figcaption></figure>
+            <figure><div class="gauge gauge-lg" id="gpuVramGauge"></div><figcaption>VRAM</figcaption></figure>
+            <figure><div class="gauge gauge-lg" id="gpuClockGauge"></div><figcaption id="gpuFourthCap">Fréquence</figcaption></figure>
+          </div>
+          <div class="perf-card perf-chart">
+            <div class="perf-chart-head">
+              <h3>Historique 60 s</h3>
+              <span class="legend"><i style="--c: var(--gpu-c)"></i>GPU <i style="--c: var(--gpu-k)"></i>VRAM <i style="--c: var(--temp-c)"></i>°C</span>
+            </div>
+            <canvas id="gpuChart" aria-label="Utilisation GPU sur 60 secondes"></canvas>
+          </div>
+        </div>
+        <div class="cx-kpis perf-kpis" id="gpuKpis"></div>
+        <div class="cx-tops">
+          <section class="cx-panel"><h3>Moteurs</h3><div id="gpuEngines"></div></section>
+          <section class="cx-panel">
+            <h3>Limiteurs de fréquence</h3>
+            <div class="feat-chips limiters" id="gpuThrottle"></div>
+            <p class="muted small-note" id="gpuThrottleNote"></p>
+          </section>
+          <section class="cx-panel"><h3>Spécifications</h3><dl class="spec-list" id="gpuSpecs"></dl></section>
+        </div>
+        <section class="cx-panel perf-block">
+          <h3>Processus utilisant le GPU</h3>
+          <div class="cx-scroll proc-scroll">
+            <table class="cx-table proc-table">
+              <thead><tr><th>Programme</th><th class="num">PID</th><th>GPU</th><th class="num">VRAM dédiée</th></tr></thead>
+              <tbody id="gpuProcs"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <section data-tab-panel="fans" hidden>
+        <header class="page-header">
+          <h2>Ventilateurs</h2>
+          <p id="fanMeta">Lecture des capteurs…</p>
+        </header>
+        <div class="cx-banner" id="fanHint" hidden role="status"></div>
+        <div class="fan-grid" id="fanGrid" aria-live="polite"></div>
+        <section class="cx-panel perf-block">
+          <div class="perf-chart-head">
+            <h3>Vitesse — 60 s</h3>
+            <span class="legend" id="fanLegend"></span>
+          </div>
+          <canvas id="fanChart" class="fan-chart" aria-label="Vitesse des ventilateurs sur 60 secondes"></canvas>
+        </section>
+        <div class="cx-tops mem-tops">
+          <section class="cx-panel">
+            <h3>Températures</h3>
+            <div id="fanTemps"></div>
+            <p class="muted small-note">Sondes carte mère telles que remontées par le contrôleur ; l'étiquetage peut varier selon le modèle.</p>
+          </section>
+          <section class="cx-panel"><h3>Tensions</h3><div id="fanVolts"></div></section>
+        </div>
+      </section>
+
       <section data-tab-panel="storage">
         <header class="page-header">
           <h2>Stockage</h2>
@@ -307,6 +403,8 @@
   <script src="dash-core.js"></script>
   <script src="cpu.js"></script>
   <script src="memory.js"></script>
+  <script src="gpu.js"></script>
+  <script src="fans.js"></script>
   <script src="system.js"></script>
   <script src="storage.js"></script>
   <script src="network.js"></script>

@@ -6,4 +6,6 @@ build/
 dist/
 *.log
 *.exe
+/bin/
+ui/_preview*.json
 Thumbs.db
