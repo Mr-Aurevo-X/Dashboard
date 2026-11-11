@@ -22,6 +22,7 @@
 
   const meta = new Map();
   const hist = new Map();
+  const tempHist = new Map();
   const names = loadNames();
   let visible = false;
   let last = null;
@@ -107,6 +108,33 @@
     }
   }
 
+  /** Reliable sensors only: the greyed-out generic ones would draw a meaningless hot line. */
+  function trackTemps(temps) {
+    const keep = (temps || []).filter((t) => !t.unreliable);
+    const ids = new Set(keep.map((t) => t.id));
+    for (const id of [...tempHist.keys()]) if (!ids.has(id)) tempHist.delete(id);
+    for (const t of keep) {
+      const h = tempHist.get(t.id) || [];
+      h.push(t.value);
+      if (h.length > HISTORY) h.shift();
+      tempHist.set(t.id, h);
+    }
+    return keep;
+  }
+
+  function renderTempChart() {
+    const temps = (last?.sensors?.temps || []).filter((t) => !t.unreliable && tempHist.has(t.id));
+    const top = Math.max(100, ...temps.map((t) => Math.max(...(tempHist.get(t.id) || [0]))));
+    D.drawChart(
+      $("fanTempChart"),
+      temps.map((t, i) => ({ data: tempHist.get(t.id) || [], color: PALETTE[i % PALETTE.length] })),
+      { history: HISTORY, max: top },
+    );
+    $("fanTempLegend").innerHTML = temps
+      .map((t, i) => `<i style="--c:${PALETTE[i % PALETTE.length]}"></i>${esc(t.name)}`)
+      .join(" ");
+  }
+
   function renderChart(list) {
     const top = Math.max(1000, ...list.map((f) => meta.get(f.id).scale));
     D.drawChart(
@@ -176,6 +204,7 @@
     last = res;
     const fans = s?.fans || [];
     for (const f of fans) track(f);
+    trackTemps(s?.temps);
     const list = shown(fans);
     const active = fans.filter((f) => f.rpm > 0);
     const fastest = active.reduce((a, f) => (!a || f.rpm > a.rpm ? f : a), null);
@@ -201,6 +230,7 @@
       : hint ? "Lecture des capteurs…" : "Aucun contrôleur de ventilateurs détecté.";
     renderCards(list || shown(fans));
     renderChart(list || shown(fans));
+    renderTempChart();
     renderTemps(s?.temps || []);
     renderVolts(s?.voltages || []);
   }

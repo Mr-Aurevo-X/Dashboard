@@ -12,7 +12,7 @@
   const HISTORY = 60;
   const MIN_GROUP_PX = 118;
   const CPU_TEMP_MAX = 95;
-  const hist = { total: [], kernel: [] };
+  const hist = { total: [], kernel: [], temp: [] };
   let info = null;
   let peakMhz = 0;
   let visible = false;
@@ -116,7 +116,7 @@
       el.style.setProperty("--c", colorAt(k.usage / 100));
       el.style.setProperty("--f", `${k.usage.toFixed(1)}%`);
       el.querySelector("b").textContent = `${Math.round(k.usage)}%`;
-      el.querySelector("small").textContent = k.mhz ? fmtMHz(k.mhz) : "";
+      el.querySelector("small").textContent = [k.mhz ? fmtMHz(k.mhz) : "", k.temp != null ? `${Math.round(k.temp)} °C` : ""].filter(Boolean).join(" · ");
       el.classList.toggle("is-hot", k.usage >= 85);
     }
   }
@@ -192,6 +192,7 @@
     last = res;
     hist.total.push(c.usage);
     hist.kernel.push(Math.min(c.kernel, c.usage));
+    hist.temp.push(cpuTemp(res));
     for (const k of Object.keys(hist)) if (hist[k].length > HISTORY) hist[k].shift();
     const peak = Math.max(...hist.total);
     const avg = hist.total.reduce((s, v) => s + v, 0) / hist.total.length;
@@ -221,6 +222,7 @@
     D.drawChart($("cpuChart"), [
       { data: hist.total, color: cssVar("--cpu-c") },
       { data: hist.kernel, color: cssVar("--cpu-k") },
+      { data: hist.temp, color: cssVar("--temp-c") },
     ], { history: HISTORY });
     setKpi("procs", fmtNum(c.processes));
     setKpi("threads", fmtNum(c.threads));
@@ -232,7 +234,9 @@
     setKpi("power", s.power != null ? `${s.power.toFixed(1).replace(".", ",")} W` : "—");
     setKpi("vcore", D.fmtVolt(s.vcore));
     renderTemp(res);
-    renderCores(c.cores);
+    const coreTemps = new Map((res.sensors?.cpu?.cores || []).map((k) => [k.n, k.temp]));
+    const logical = info?.cpu.logical || {};
+    renderCores(c.cores.map((k) => ({ ...k, temp: coreTemps.get((logical[k.id]?.core ?? -2) + 1) })));
     if (res.top_cpu) renderProcs(res.top_cpu);
   }
 

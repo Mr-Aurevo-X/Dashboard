@@ -18,6 +18,7 @@ from pathlib import Path
 
 _INTERVAL_S = 1.0
 _CCD_RE = re.compile(r"^CCD\s*\d+", re.IGNORECASE)
+_CORE_RE = re.compile(r"core #(\d+)", re.IGNORECASE)
 _CPU_TEMP_NAMES = ("core (tctl/tdie)", "cpu package", "core (tctl)", "tdie", "core max", "core average")
 _CPU_POWER_NAMES = ("package", "cpu package")
 _CPU_VCORE_NAMES = ("core (svi2 tfn)", "core (svi3 tfn)", "cpu core")
@@ -167,6 +168,7 @@ class HardwareMonitor:
             "temp": _val(main),
             "temp_max": None if main is None else main["max"],
             "ccds": [{"name": s["name"].split(" ")[0], "temp": s["value"]} for s in temps if _CCD_RE.match(s["name"]) and s["value"]],
+            "cores": [{"n": int(m.group(1)), "temp": s["value"]} for s in temps if (m := _CORE_RE.search(s["name"]))],
             "power": _val(_pick([s for s in cpu if s["type"] == "Power"], _CPU_POWER_NAMES)),
             "vcore": _svi(_pick(volts, _CPU_VCORE_NAMES)),
             "soc": _svi(_pick(volts, _CPU_SOC_NAMES)),

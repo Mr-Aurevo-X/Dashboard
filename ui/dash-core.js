@@ -152,29 +152,41 @@
       ctx.stroke();
     }
     const step = w / (history - 1);
+    const fill = (color) => {
+      const g = ctx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, `${color}40`);
+      g.addColorStop(1, `${color}00`);
+      return g;
+    };
     for (const { data, color } of series) {
       if (data.length < 2) continue;
       const x0 = w - (data.length - 1) * step;
-      ctx.beginPath();
+      const yOf = (v) => h - (Math.min(v, max) / max) * (h - 4) - 2;
+      let run = [];
+      const runs = [];
       data.forEach((v, i) => {
-        const y = h - (Math.min(v, max) / max) * (h - 4) - 2;
-        if (i === 0) ctx.moveTo(x0, y);
-        else ctx.lineTo(x0 + i * step, y);
+        if (v == null || Number.isNaN(v)) { if (run.length) runs.push(run); run = []; return; }
+        run.push([x0 + i * step, yOf(v)]);
       });
+      if (run.length) runs.push(run);
       ctx.lineWidth = 1.8;
       ctx.strokeStyle = color;
       ctx.shadowColor = color;
       ctx.shadowBlur = 8;
-      ctx.stroke();
+      for (const pts of runs) {
+        if (pts.length < 2) continue;
+        ctx.beginPath();
+        pts.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
+        ctx.stroke();
+        ctx.lineTo(pts[pts.length - 1][0], h);
+        ctx.lineTo(pts[0][0], h);
+        ctx.closePath();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = fill(color);
+        ctx.fill();
+        ctx.shadowBlur = 8;
+      }
       ctx.shadowBlur = 0;
-      ctx.lineTo(w, h);
-      ctx.lineTo(x0, h);
-      ctx.closePath();
-      const fill = ctx.createLinearGradient(0, 0, 0, h);
-      fill.addColorStop(0, `${color}40`);
-      fill.addColorStop(1, `${color}00`);
-      ctx.fillStyle = fill;
-      ctx.fill();
     }
   }
 

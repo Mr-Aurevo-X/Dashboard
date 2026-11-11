@@ -102,6 +102,14 @@
         <input type="checkbox" id="fanShowEmpty" />
         <span>Afficher les prises sans ventilateur</span>
       </label>
+      <section class="summary perf-side" aria-label="Résumé batterie" data-tab-panel="battery" hidden>
+        <span class="kicker">Batterie</span>
+        <div class="perf-side-big" style="--c: var(--bat-c)"><b id="batSideCharge">—</b><span id="batSideState">charge</span></div>
+        <dl class="summary-stats">
+          <div><dt>Puissance</dt><dd id="batSidePower">—</dd></div>
+          <div><dt>Autonomie</dt><dd id="batSideTime">—</dd></div>
+        </dl>
+      </section>
 
       <section class="summary" aria-label="Total stockage" data-tab-panel="storage">
         <span class="kicker">Total</span>
@@ -181,6 +189,7 @@
         <button type="button" class="mode-tab" role="tab" data-tab="memory" aria-selected="false">RAM</button>
         <button type="button" class="mode-tab" role="tab" data-tab="fans" aria-selected="false">Ventilateurs</button>
         <button type="button" class="mode-tab active" role="tab" data-tab="storage" aria-selected="true">Stockage</button>
+        <button type="button" class="mode-tab" role="tab" data-tab="battery" aria-selected="false" hidden>Batterie</button>
         <button type="button" class="mode-tab" role="tab" data-tab="network" aria-selected="false">Réseau</button>
         <button type="button" class="mode-tab" role="tab" data-tab="connections" aria-selected="false">Connexions</button>
       </div>
@@ -199,7 +208,7 @@
           <div class="perf-card perf-chart">
             <div class="perf-chart-head">
               <h3>Historique 60 s</h3>
-              <span class="legend"><i style="--c: var(--cpu-c)"></i>Total <i style="--c: var(--cpu-k)"></i>Noyau</span>
+              <span class="legend"><i style="--c: var(--cpu-c)"></i>Total <i style="--c: var(--cpu-k)"></i>Noyau <i style="--c: var(--temp-c)"></i>°C</span>
             </div>
             <canvas id="cpuChart" aria-label="Utilisation CPU sur 60 secondes"></canvas>
           </div>
@@ -327,6 +336,11 @@
             <span class="legend" id="fanLegend"></span>
           </div>
           <canvas id="fanChart" class="fan-chart" aria-label="Vitesse des ventilateurs sur 60 secondes"></canvas>
+          <div class="perf-chart-head fan-temp-head">
+            <h3>Températures — 60 s</h3>
+            <span class="legend" id="fanTempLegend"></span>
+          </div>
+          <canvas id="fanTempChart" class="fan-chart" aria-label="Températures sur 60 secondes"></canvas>
         </section>
         <div class="cx-tops mem-tops">
           <section class="cx-panel">
@@ -345,6 +359,27 @@
         </header>
         <div class="drive-grid" id="driveGrid" aria-live="polite"></div>
         <p class="empty" id="empty" hidden>Aucun volume monté.</p>
+      </section>
+
+      <section data-tab-panel="battery" hidden>
+        <header class="page-header">
+          <h2>Batterie</h2>
+          <p id="batMeta">Lecture de la batterie…</p>
+        </header>
+        <div class="perf-hero">
+          <div class="perf-card perf-gauges">
+            <figure><div class="gauge gauge-lg" id="batGauge"></div><figcaption>Charge</figcaption></figure>
+            <figure><div class="gauge gauge-lg" id="batHealthGauge"></div><figcaption>Santé</figcaption></figure>
+          </div>
+          <div class="perf-card perf-chart">
+            <div class="perf-chart-head">
+              <h3>Charge — 60 s</h3>
+              <span class="legend"><i style="--c: var(--bat-c)"></i>Charge</span>
+            </div>
+            <canvas id="batChart" aria-label="Charge de la batterie sur 60 secondes"></canvas>
+          </div>
+        </div>
+        <div class="cx-kpis perf-kpis" id="batKpis"></div>
       </section>
 
       <section data-tab-panel="network" hidden>
@@ -405,6 +440,7 @@
   <script src="memory.js"></script>
   <script src="gpu.js"></script>
   <script src="fans.js"></script>
+  <script src="battery.js"></script>
   <script src="system.js"></script>
   <script src="storage.js"></script>
   <script src="network.js"></script>

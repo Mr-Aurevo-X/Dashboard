@@ -78,6 +78,14 @@ class _Nvml:
             return None
         return out.value
 
+    def _energy(self, handle) -> int | None:
+        """Total energy consumed since driver load, in millijoules (unsupported on some GeForce cards)."""
+        out = ctypes.c_ulonglong(0)
+        func = getattr(self.lib, "nvmlDeviceGetTotalEnergyConsumption", None)
+        if func is None or func(handle, ctypes.byref(out)) != _NVML_SUCCESS or not out.value:
+            return None
+        return out.value
+
     def text(self, fn: str, handle=None, size: int = 96) -> str:
         buf = ctypes.create_string_buffer(size)
         func = getattr(self.lib, fn, None)
@@ -134,6 +142,7 @@ class _Nvml:
             "pcie_width": self.uint("nvmlDeviceGetCurrPcieLinkWidth", h) or 0,
             "encoder": enc.value if has_enc else None,
             "decoder": dec.value if has_dec else None,
+            "energy_mj": self._energy(h),
             "throttle": [
                 {"id": key, "label": label, "on": bool(reasons.value & bit)}
                 for bit, key, label in _THROTTLE
@@ -146,6 +155,7 @@ class GpuSampler:
         self._lock = threading.Lock()
         self._nvml = _Nvml()
         self._static = [self._nvml.static(h) for h in self._nvml.handles] if self._nvml.ok else []
+        self._energy_base: dict[int, int] = {}
         self._pdh = PdhQuery({
             "engine": r"\GPU Engine(*)\Utilization Percentage",
             "proc_mem": r"\GPU Process Memory(*)\Dedicated Usage",
@@ -192,8 +202,13 @@ class GpuSampler:
         with self._lock:
             gpus = []
             if self.nvml:
-                for handle, static in zip(self._nvml.handles, self._static):
-                    gpus.append({**static, **self._nvml.live(handle), "vendor": "NVIDIA"})
+                for index, (handle, static) in enumerate(zip(self._nvml.handles, self._static)):
+                    live = self._nvml.live(handle)
+                    energy = live.pop("energy_mj")
+                    if energy:
+                        self._energy_base.setdefault(index, energy)
+                        live["energy_wh"] = (energy - self._energy_base[index]) / 3_600_000
+                    gpus.append({**static, **live, "vendor": "NVIDIA"})
         out: dict = {"ok": True, "nvml": self.nvml, "gpus": gpus}
         if detailed:
             vram_cap = max((g["vram_total"] for g in gpus), default=0) or 1 << 40

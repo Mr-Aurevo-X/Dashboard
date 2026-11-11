@@ -4,8 +4,8 @@ Tableau de bord système léger (CPU, GPU, RAM, ventilateurs, stockage, réseau,
 
 ### Onglet CPU
 
-- Jauges utilisation (part noyau), fréquence et température (Tctl/Tdie + CCD sur AMD, package sur Intel), historique 60 s, pic / moyenne.
-- Grille par cœur physique → threads logiques (charge + fréquence), distinction P / E sur CPU hybrides.
+- Jauges utilisation (part noyau), fréquence et température (Tctl/Tdie + CCD sur AMD, package sur Intel), historique 60 s (charge et température), pic / moyenne.
+- Grille par cœur physique → threads logiques (charge, fréquence, température par cœur quand le CPU l'expose — les Ryzen n'ont que Tctl/CCD), distinction P / E sur CPU hybrides.
 - Processus, threads, handles, commutations de contexte, interruptions, appels système, puissance package, tension cœur.
 - Spécifications : modèle, socket, fréquences base / max, caches L1–L3, jeux d'instructions, carte mère, BIOS.
 - Top 12 des processus par CPU (mémoire, threads, handles).
@@ -22,7 +22,7 @@ Tableau de bord système léger (CPU, GPU, RAM, ventilateurs, stockage, réseau,
 ### Onglet GPU
 
 - Jauges utilisation, température (+ hotspot), VRAM et puissance (ou fréquence si la carte ne mesure pas sa puissance), historique 60 s.
-- Fréquence mémoire, contrôleur mémoire, ventilateur (tr/min + %), tension, débit PCIe ↓ / ↑, encodeur / décodeur vidéo.
+- Fréquence mémoire, contrôleur mémoire, ventilateur (tr/min + %), tension, température mémoire, débit PCIe ↓ / ↑, encodeur / décodeur vidéo, énergie consommée depuis l'ouverture (si le pilote l'expose).
 - Moteurs (3D, copie, encodage / décodage vidéo), limiteurs de fréquence actifs (puissance, thermique, repos…) expliqués.
 - Spécifications : VRAM, pilote, VBIOS, lien PCIe, fréquences max, limite de puissance, seuils thermiques.
 - Processus utilisant le GPU (charge + VRAM dédiée).
@@ -33,7 +33,7 @@ Tableau de bord système léger (CPU, GPU, RAM, ventilateurs, stockage, réseau,
 - Une jauge par ventilateur (tr/min, échelle auto selon la commande PWM), commande en %, pic de session, historique 60 s.
 - Ventilateurs carte mère (puce Super I/O) et carte graphique (mode 0 dB signalé). Prises vides masquées (option pour les afficher).
 - Noms renommables (double-clic ou ✎, gardés localement).
-- Toutes les sondes de température (processeur, carte graphique, carte mère) et tensions (+12 V, +5 V, 3,3 V, pile CMOS…) avec écart au nominal.
+- Toutes les sondes de température (processeur, carte graphique, carte mère) avec leur historique 60 s, et tensions (+12 V, +5 V, 3,3 V, pile CMOS…) avec écart au nominal. Les sondes génériques non fiables (PCH, VRM MOS, PCIe x1 sur NCT6687D) sont grisées.
 - **Lecture seule** : le Dashboard ne modifie jamais la vitesse des ventilateurs.
 
 ### Onglet Stockage
@@ -45,6 +45,13 @@ Tableau de bord système léger (CPU, GPU, RAM, ventilateurs, stockage, réseau,
 - Débit lecture / écriture live par volume (compteurs PDH, rafraîchi chaque seconde) ; l'anneau pulse pendant l'activité.
 - Bus (NVMe / SATA / USB) et modèle du disque.
 - Clic sur une carte = ouvre le lecteur dans l'Explorateur.
+- Santé SMART : badge Bon / Attention / Critique, vie restante et volume écrit (SSD), heures de fonctionnement, secteurs réalloués et en attente (HDD). NVMe via le journal SMART, SATA via SMART READ, USB si le boîtier laisse passer la commande. Lecture admin.
+
+### Onglet Batterie
+
+- Affiché seulement si une batterie est présente.
+- Jauges charge et santé (capacité actuelle / capacité d'usine), historique de charge 60 s.
+- Puissance, autonomie restante, tension, cycles, technologie.
 
 ### Onglet Réseau
 

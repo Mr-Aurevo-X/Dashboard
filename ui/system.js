@@ -9,7 +9,7 @@
   const D = window.Dash;
   const POLL_MS = 1000;
   const DETAIL_VIEWS = ["cpu", "gpu", "memory", "fans"];
-  const VIEWS = [D.cpu, D.gpu, D.memory, D.fans];
+  const VIEWS = [D.cpu, D.gpu, D.memory, D.fans, D.battery];
   let inFlight = false;
   let view = "";
 
@@ -43,6 +43,7 @@
     D.gpu.setVisible(tab === "gpu");
     D.memory.setVisible(tab === "memory");
     D.fans.setVisible(tab === "fans");
+    D.battery.setVisible(tab === "battery");
     if (view) tick();
   }
 

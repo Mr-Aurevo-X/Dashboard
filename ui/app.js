@@ -8,10 +8,11 @@
 
   const { $, api } = window.Dash;
   const PREF_TAB = "dashboard.tab";
-  const TABS = ["cpu", "gpu", "memory", "fans", "storage", "network", "connections"];
+  const TABS = ["cpu", "gpu", "memory", "fans", "storage", "battery", "network", "connections"];
 
   function showTab(tab) {
-    const key = TABS.includes(tab) ? tab : "storage";
+    let key = TABS.includes(tab) ? tab : "storage";
+    if (document.querySelector(`.mode-tab[data-tab="${key}"]`)?.hidden) key = "storage";
     document.querySelectorAll(".mode-tab").forEach((b) => {
       const on = b.dataset.tab === key;
       b.classList.toggle("active", on);

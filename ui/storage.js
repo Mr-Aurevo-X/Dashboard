@@ -80,12 +80,37 @@
       '<div><dt>Utilisé</dt><dd data-k="used"></dd></div>' +
       '<div><dt>Libre</dt><dd data-k="free"></dd></div>' +
       '<div><dt>Total</dt><dd data-k="total"></dd></div>' +
-      "</dl>";
+      "</dl>" +
+      '<div class="drive-health" hidden><span class="health-badge"></span><span class="health-detail"></span></div>';
     el.addEventListener("click", () => {
       const a = api();
       if (a) a.open_drive(d.letter);
     });
     return el;
+  }
+
+  const HEALTH_LABEL = { good: "Bon", warn: "Attention", crit: "Critique" };
+
+  /** SMART summary: remaining life, bytes written and hours; HDD adds reallocated / pending sectors. */
+  function healthText(h, media) {
+    const parts = [];
+    if (h.life != null) parts.push(`vie ${h.life} %`);
+    if (h.written) parts.push(`${fmtBytes(h.written)} écrits`);
+    if (h.hours) parts.push(`${fmtNum(h.hours)} h`);
+    if (media === "HDD" && h.reallocated != null) parts.push(`${fmtNum(h.reallocated)} réalloué${h.reallocated > 1 ? "s" : ""}`);
+    if (media === "HDD" && h.pending) parts.push(`${fmtNum(h.pending)} en attente`);
+    return parts.join(" · ");
+  }
+
+  function setHealth(el, h, media) {
+    const row = el.querySelector(".drive-health");
+    row.hidden = !h;
+    if (!h) return;
+    const badge = row.querySelector(".health-badge");
+    badge.className = `health-badge lvl-${h.level}`;
+    badge.textContent = HEALTH_LABEL[h.level] || "";
+    row.querySelector(".health-detail").textContent = healthText(h, media);
+    row.title = "Santé SMART du disque : vie restante, volume écrit, heures de fonctionnement";
   }
 
   function updateCard(el, d) {
@@ -105,6 +130,7 @@
     el.querySelector('[data-k="used"]').textContent = fmtBytes(d.used);
     el.querySelector('[data-k="free"]').textContent = fmtBytes(d.free);
     el.querySelector('[data-k="total"]').textContent = fmtBytes(d.total);
+    setHealth(el, d.health, d.media);
   }
 
   function render(list) {

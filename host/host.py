@@ -16,6 +16,7 @@ _HOST_DIR = Path(__file__).resolve().parent
 if str(_HOST_DIR) not in sys.path:
     sys.path.insert(0, str(_HOST_DIR))
 
+import battery
 import connmon
 import cpu
 import disk_sensors
@@ -130,6 +131,7 @@ class Api(WindowChromeMixin):
                 d["media"] = info.get("media", "")
                 d["rpm"] = info.get("rpm")
                 d["temp"] = disk_sensors.temperature(info.get("disk"))
+                d["health"] = disk_sensors.health(info.get("disk"), info.get("bus", ""))
             return {"ok": True, "drives": items}
         except Exception as exc:  # noqa: BLE001
             return {"ok": False, "error": str(exc), "drives": []}
@@ -164,6 +166,7 @@ class Api(WindowChromeMixin):
                 "cpu": self._cpu.sample(),
                 "mem": self._mem.sample(plist),
                 "gpu": self._gpu.sample(view == "gpu", {p["pid"]: p["name"] for p in plist}),
+                "battery": battery.sample(),
                 "sensors": {
                     **hw.status(),
                     "cpu": hw.cpu(),

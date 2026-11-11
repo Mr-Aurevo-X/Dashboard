@@ -21,6 +21,7 @@
   const pcieLabel = (gen, width) => (gen ? `PCIe ${gen}.0 x${width}` : "");
   const fmtW = (w) => `${Math.round(w)} W`;
   const fmtRate = (bytesPerSec) => `${fmtBytes(bytesPerSec)}/s`;
+  const fmtWh = (wh) => (wh == null ? "—" : `${wh.toFixed(wh < 10 ? 2 : 1).replace(".", ",")} Wh`);
 
   function vramPair(used, total) {
     const [nu, uu] = fmtBytes(used).split(" ");
@@ -79,6 +80,8 @@
       { id: "tx", label: "PCIe ↑", color: "#b06bff" },
       { id: "enc", label: "Encodeur", color: "#ff6e3c" },
       { id: "dec", label: "Décodeur", color: "#ff2d55" },
+      { id: "memtemp", label: "Temp. mémoire", color: "#8be04e" },
+      { id: "energy", label: "Énergie (session)", color: "#f0b446" },
     ]);
   }
 
@@ -194,6 +197,8 @@
       setKpi("tx", s.pcie_tx != null ? fmtRate(s.pcie_tx) : "—");
       setKpi("enc", g.encoder != null ? fmtPct(g.encoder) : "—");
       setKpi("dec", g.decoder != null ? fmtPct(g.decoder) : "—");
+      setKpi("memtemp", fmtTemp(s.mem_junction));
+      setKpi("energy", fmtWh(g.energy_wh));
       renderThrottle(g.throttle || []);
     }
     if (res.gpu?.engines) renderEngines(res.gpu.engines);
