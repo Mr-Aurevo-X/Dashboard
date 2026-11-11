@@ -21,7 +21,19 @@ _SMART_RCV_DRIVE_DATA = 0x7C088
 _GENERIC_RW = 0x80000000 | 0x40000000
 _SMART_TEMP_IDS = (194, 190)
 _STORAGE_DEVICE_PROPERTY = 0
+_STORAGE_DEVICE_SEEK_PENALTY_PROPERTY = 7
 _STORAGE_DEVICE_TEMPERATURE_PROPERTY = 52
+_ATA_IDENTIFY = 0xEC
+_IDENTIFY_ROTATION_WORD = 217
+_ROTATION_NON_ROTATING = 1
+_IOCTL_SCSI_PASS_THROUGH = 0x4D004
+_SPT_SIZE = 56
+_SENSE_LEN = 32
+_SCSI_DATA_IN = 1
+_SAT_TIMEOUT_S = 3
+# ATA PASS-THROUGH: protocol PIO data-in, T_DIR in, BYT_BLOK, T_LENGTH = sector count; command IDENTIFY DEVICE.
+_SAT_CDB12 = bytes((0xA1, 0x08, 0x0E, 0, 1, 0, 0, 0, 0, _ATA_IDENTIFY, 0, 0))
+_SAT_CDB16 = bytes((0x85, 0x08, 0x0E, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, _ATA_IDENTIFY, 0))
 _BUS_NAMES = {1: "SCSI", 3: "ATA", 7: "USB", 8: "RAID", 10: "SAS", 11: "SATA", 12: "SD", 13: "MMC", 17: "NVMe"}
 _PROPERTY_STANDARD_QUERY = 0
 _FILE_SHARE_RW = 0x1 | 0x2
@@ -94,7 +106,62 @@ def device_info(letter: str, volume_serial: str = "") -> dict:
     if disk is None:
         return {"disk": None, "bus": "", "model": ""}
     bus, model = _device_info(disk)
-    return {"disk": disk, "bus": bus, "model": model}
+    if bus == "NVMe":
+        return {"disk": disk, "bus": bus, "model": model, "media": "SSD", "rpm": None}
+    media = _media(disk)
+    rate = None
+    if media != "SSD":
+        identify = _sat_identify(disk) if bus == "USB" else _ata_identify(disk)
+        rate = _rotation_word(identify)
+    if rate == _ROTATION_NON_ROTATING:
+        media = "SSD"
+    elif rate:
+        media = "HDD"
+    return {"disk": disk, "bus": bus, "model": model, "media": media, "rpm": rate if media == "HDD" else None}
+
+
+def _media(disk: int) -> str:
+    """Seek penalty = spinning platters. No admin needed; USB bridges may not answer."""
+    query = struct.pack("<II4x", _STORAGE_DEVICE_SEEK_PENALTY_PROPERTY, _PROPERTY_STANDARD_QUERY)
+    raw = _ioctl(rf"\\.\PhysicalDrive{disk}", _IOCTL_STORAGE_QUERY_PROPERTY, query, 12)
+    if not raw or len(raw) < 9:
+        return ""
+    return "HDD" if raw[8] else "SSD"
+
+
+def _ata_identify(disk: int) -> bytes | None:
+    """ATA IDENTIFY DEVICE through the SMART IOCTL (internal SATA). Elevated only."""
+    regs = bytes((0, 1, 1, 0, 0, 0xA0 | ((disk & 1) << 4), _ATA_IDENTIFY, 0))
+    inbuf = struct.pack("<I", 512) + regs + bytes((disk & 0xFF, 0, 0, 0)) + bytes(16) + b"\0"
+    raw = _ioctl(rf"\\.\PhysicalDrive{disk}", _SMART_RCV_DRIVE_DATA, inbuf, 16 + 512, _GENERIC_RW)
+    return raw[16 : 16 + 512] if raw and len(raw) >= 16 + 512 else None
+
+
+def _sat_identify(disk: int) -> bytes | None:
+    """ATA IDENTIFY wrapped in a SCSI ATA PASS-THROUGH CDB (SAT) for USB-SATA bridges. Elevated only."""
+    for cdb in (_SAT_CDB12, _SAT_CDB16):
+        spt = struct.pack(
+            "<HBBBBBBB3xII4xQI16s4x",
+            _SPT_SIZE, 0, 0, 0, 0, len(cdb), _SENSE_LEN, _SCSI_DATA_IN,
+            512, _SAT_TIMEOUT_S, _SPT_SIZE + _SENSE_LEN, _SPT_SIZE, cdb,
+        )
+        inbuf = spt + bytes(_SENSE_LEN + 512)
+        raw = _ioctl(rf"\\.\PhysicalDrive{disk}", _IOCTL_SCSI_PASS_THROUGH, inbuf, len(inbuf), _GENERIC_RW)
+        if raw and len(raw) >= len(inbuf) and raw[2] == 0:
+            data = raw[_SPT_SIZE + _SENSE_LEN :]
+            if any(data[54:94].strip(b"\0 ")):
+                return data
+    return None
+
+
+def _rotation_word(identify: bytes | None) -> int | None:
+    """IDENTIFY word 217: 1 = solid state, 0x0401–0xFFFE = nominal RPM (drives never report live spindle speed)."""
+    if not identify or len(identify) < 512:
+        return None
+    rate = struct.unpack_from("<H", identify, _IDENTIFY_ROTATION_WORD * 2)[0]
+    if rate == _ROTATION_NON_ROTATING or 0x0401 <= rate < 0xFFFF:
+        return rate
+    return None
 
 
 def _smart_temperature(disk: int) -> dict | None:

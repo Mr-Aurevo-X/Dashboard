@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const { $, api, fmtBytes, colorAt, gaugeMarkup, setSegments, setReadout, toast } = window.Dash;
+  const { $, api, fmtBytes, fmtNum, colorAt, gaugeMarkup, setSegments, setReadout, toast } = window.Dash;
 
   const KIND_LABEL = {
     fixed: "Interne",
@@ -92,11 +92,13 @@
     const name = d.label || (d.kind === "fixed" ? "Disque local" : KIND_LABEL[d.kind] || "Volume");
     el.querySelector(".drive-name strong").textContent = name;
     const sub = el.querySelector(".drive-name span");
-    sub.textContent = [d.fs, d.model].filter(Boolean).join(" · ") || "—";
-    sub.title = sub.textContent;
+    const rpm = d.rpm ? `${fmtNum(d.rpm)} tr/min` : "";
+    sub.textContent = [d.fs, d.model, rpm].filter(Boolean).join(" · ") || "—";
+    sub.title = sub.textContent + (rpm ? " (vitesse de rotation nominale)" : "");
     const chip = el.querySelector(".chip");
-    chip.className = `chip ${d.kind} bus-${(d.bus || "").toLowerCase()}`;
-    chip.textContent = d.bus || KIND_LABEL[d.kind] || d.kind;
+    chip.className = `chip ${d.kind} bus-${(d.bus || "").toLowerCase()}${d.media ? ` media-${d.media.toLowerCase()}` : ""}`;
+    const media = d.media && d.bus !== "NVMe" ? d.media : "";
+    chip.textContent = [d.bus || KIND_LABEL[d.kind] || d.kind, media].filter(Boolean).join(" · ");
     el.style.setProperty("--lvl", colorAt(d.percent / 100));
     setGauge(el.querySelector(".gauge"), d.percent, `${fmtBytes(d.free)} libres`);
     setTemp(el.querySelector(".temp"), d.temp);

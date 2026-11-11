@@ -127,6 +127,8 @@ class Api(WindowChromeMixin):
                 info = disk_sensors.device_info(d["letter"], d["serial"]) if d["kind"] in _TEMP_KINDS else {}
                 d["bus"] = info.get("bus", "")
                 d["model"] = info.get("model", "")
+                d["media"] = info.get("media", "")
+                d["rpm"] = info.get("rpm")
                 d["temp"] = disk_sensors.temperature(info.get("disk"))
             return {"ok": True, "drives": items}
         except Exception as exc:  # noqa: BLE001
