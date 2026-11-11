@@ -1747,6 +1747,28 @@
   background: rgba(255, 110, 60, 0.1);
 }
 
+.sensor-row.is-unreliable {
+  opacity: 0.45;
+}
+
+.sensor-row.is-unreliable .top-bar i {
+  box-shadow: none;
+}
+
+.sensor-flag {
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 4px;
+  font-family: var(--mono);
+  font-size: 0.56rem;
+  font-style: normal;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  border: 1px dashed var(--line);
+  cursor: help;
+}
+
 .sensor-group {
   margin: 14px 0 8px;
   font-family: var(--mono);

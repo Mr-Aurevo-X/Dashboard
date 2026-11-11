@@ -16,6 +16,9 @@
   const GROUPS = { cpu: "Processeur", gpu: "Carte graphique", board: "Carte mère", memory: "Mémoire", other: "Autres" };
   const RAIL_TOLERANCE = 0.05;
   const CMOS_LOW_V = 2.8;
+  const UNRELIABLE_HINT =
+    "Étiquette générique du contrôleur pour cette carte : la valeur ne correspond pas à une vraie mesure " +
+    "(le radiateur reste tiède). Affichée à titre indicatif.";
 
   const meta = new Map();
   const hist = new Map();
@@ -125,10 +128,14 @@
         rows
           .map((t) => {
             const f = Math.min(1, t.value / 100);
+            const flag = t.unreliable
+              ? ` <em class="sensor-flag" title="${esc(UNRELIABLE_HINT)}">non fiable</em>`
+              : "";
             return (
-              `<div class="sensor-row"><div class="top-row"><span class="top-label"><b>${esc(t.name)}</b></span>` +
+              `<div class="sensor-row${t.unreliable ? " is-unreliable" : ""}"${t.unreliable ? ` title="${esc(UNRELIABLE_HINT)}"` : ""}>` +
+              `<div class="top-row"><span class="top-label"><b>${esc(t.name)}</b>${flag}</span>` +
               `<span class="top-meta mono">${fmtTemp(t.value)}${t.max ? ` <small>max ${fmtTemp(t.max)}</small>` : ""}</span></div>` +
-              `<div class="top-bar"><i style="width:${(f * 100).toFixed(1)}%;--c:${heatAt(t.value)}"></i></div></div>`
+              `<div class="top-bar"><i style="width:${(f * 100).toFixed(1)}%;--c:${t.unreliable ? "#5a5f6b" : heatAt(t.value)}"></i></div></div>`
             );
           })
           .join("")

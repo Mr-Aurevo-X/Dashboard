@@ -28,6 +28,8 @@ _BOARD_VOLTAGES = {
     "vsb": 3.3, "3vsb": 3.3, "cmos battery": 3.0, "vbat": 3.0, "vcore": None,
 }
 _GPU_KINDS = ("GpuNvidia", "GpuAmd", "GpuIntel")
+# Generic NCT6687D map (MSI boards): these labels are guesses and read ~40 °C too high on e.g. B450M-A PRO MAX II.
+_UNRELIABLE_TEMPS = {"/lpc/nct6687d": frozenset({"vrm mos", "pch", "pcie x1"})}
 _GROUPS = {"Cpu": "cpu", "Memory": "memory", "Motherboard": "board", "SuperIO": "board", "EmbeddedController": "board"}
 
 
@@ -44,6 +46,11 @@ def _pick(sensors: list[dict], names: tuple[str, ...]) -> dict | None:
 
 def _val(sensor: dict | None) -> float | None:
     return None if sensor is None else sensor["value"]
+
+
+def _unreliable(sensor: dict) -> bool:
+    name = sensor["name"].lower()
+    return any(sensor["id"].startswith(prefix) and name in names for prefix, names in _UNRELIABLE_TEMPS.items())
 
 
 def _svi(sensor: dict | None) -> float | None:
@@ -205,7 +212,7 @@ class HardwareMonitor:
     def temperatures(self) -> list[dict]:
         return [
             {"id": s["id"], "name": s["name"], "hw": s["hw"], "group": s["group"],
-             "value": s["value"], "min": s["min"], "max": s["max"]}
+             "value": s["value"], "min": s["min"], "max": s["max"], "unreliable": _unreliable(s)}
             for s in self.sensors()
             if s["type"] == "Temperature" and s["value"] and s["value"] > 0
         ]
