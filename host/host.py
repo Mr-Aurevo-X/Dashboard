@@ -113,7 +113,6 @@ class Api(WindowChromeMixin):
         self._procs = procs.ProcessSampler()
         self._gpu = gpu.GpuSampler()
         self._hw = lhm.HardwareMonitor(lhm_dir())
-        self._hw.start()
         self._conn: connmon.ConnectionMonitor | None = None
 
     def _monitor(self) -> connmon.ConnectionMonitor:
@@ -154,8 +153,10 @@ class Api(WindowChromeMixin):
     def sys_stats(self, view: str = "") -> dict:
         """One poll for every hardware tab; `view` adds the heavy per-process tables of the visible tab."""
         try:
-            plist = self._procs.sample()
             hw = self._hw
+            # pywebview imports pythonnet while the GUI starts; loading it concurrently from the sensor thread breaks `clr`.
+            hw.start()
+            plist = self._procs.sample()
             res = {
                 "ok": True,
                 "cpu": self._cpu.sample(),
