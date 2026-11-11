@@ -18,6 +18,9 @@
   let setKpi = null;
   let coreEls = new Map();
   let last = null;
+  let lastProcs = [];
+  let armedPid = 0;
+  let armedTimer = 0;
 
   for (const id of ["cpuGauge", "cpuFreqGauge"]) $(id).innerHTML = D.gaugeMarkup();
 
@@ -114,15 +117,56 @@
     }
   }
 
+  function killButton(p) {
+    if (p.protected) {
+      return '<button type="button" class="cx-kill" disabled title="Processus système ou Dashboard : protégé">Terminer</button>';
+    }
+    const armed = armedPid === p.pid;
+    return (
+      `<button type="button" class="cx-kill${armed ? " is-armed" : ""}" data-pid="${p.pid}" data-name="${esc(p.name)}"` +
+      ` title="Terminer ${esc(p.name)} (PID ${p.pid}) — les données non enregistrées seront perdues">${armed ? "Confirmer ?" : "Terminer"}</button>`
+    );
+  }
+
   function renderProcs(list) {
+    lastProcs = list;
     $("cpuProcs").innerHTML = list
       .map((p) =>
         `<tr><td>${esc(p.name)}</td><td class="mono num">${p.pid}</td>` +
         `<td class="bar-cell"><div class="mini-bar"><i style="width:${Math.min(100, p.cpu * 4).toFixed(1)}%;--c:${colorAt(p.cpu / 25)}"></i></div><span class="mono">${fmtPct(p.cpu, 1)}</span></td>` +
-        `<td class="mono num">${fmtBytes(p.private_ws)}</td><td class="mono num">${fmtNum(p.threads)}</td><td class="mono num">${fmtNum(p.handles)}</td></tr>`
+        `<td class="mono num">${fmtBytes(p.private_ws)}</td><td class="mono num">${fmtNum(p.threads)}</td><td class="mono num">${fmtNum(p.handles)}</td>` +
+        `<td>${killButton(p)}</td></tr>`
       )
-      .join("") || '<tr><td colspan="6" class="muted">—</td></tr>';
+      .join("") || '<tr><td colspan="7" class="muted">—</td></tr>';
   }
+
+  async function onKillClick(btn) {
+    const pid = Number(btn.dataset.pid);
+    if (armedPid !== pid) {
+      armedPid = pid;
+      clearTimeout(armedTimer);
+      armedTimer = setTimeout(() => { armedPid = 0; renderProcs(lastProcs); }, 3000);
+      renderProcs(lastProcs);
+      return;
+    }
+    armedPid = 0;
+    clearTimeout(armedTimer);
+    btn.disabled = true;
+    const res = await D.api().kill_process(pid, btn.dataset.name);
+    if (res && res.ok) {
+      D.toast(`${btn.dataset.name} (PID ${pid}) terminé`, "remove");
+      lastProcs = lastProcs.filter((p) => p.pid !== pid);
+      renderProcs(lastProcs);
+    } else {
+      D.toast(`Impossible de terminer : ${res?.error || "erreur"}`, "remove");
+      btn.disabled = false;
+    }
+  }
+
+  $("cpuProcs").addEventListener("click", (e) => {
+    const btn = e.target.closest(".cx-kill");
+    if (btn && !btn.disabled) onKillClick(btn);
+  });
 
   function ensureKpis() {
     if (setKpi) return;

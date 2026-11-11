@@ -145,10 +145,19 @@ class Api(WindowChromeMixin):
             res = {"ok": True, "cpu": self._cpu.sample(), "mem": self._mem.sample(plist)}
             if with_procs:
                 keep = ("pid", "name", "cpu", "private_ws", "working_set", "threads", "handles")
-                res["top_cpu"] = [{k: p[k] for k in keep} for p in procs.top(plist, "cpu", 12)]
+                res["top_cpu"] = [
+                    {**{k: p[k] for k in keep}, "protected": procs.is_protected(p["pid"], p["name"], p["ppid"])}
+                    for p in procs.top(plist, "cpu", 12)
+                ]
                 res["top_mem"] = [{k: p[k] for k in keep} for p in procs.top(plist, "private_ws", 12)]
             return res
         except Exception as exc:  # noqa: BLE001
+            return {"ok": False, "error": str(exc)}
+
+    def kill_process(self, pid: int, name: str) -> dict:
+        try:
+            return procs.terminate(int(pid), str(name))
+        except (TypeError, ValueError) as exc:
             return {"ok": False, "error": str(exc)}
 
     def conn_stats(self, resolve: bool = True) -> dict:
