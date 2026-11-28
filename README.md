@@ -77,16 +77,25 @@ Mode **PRIVÉ** (barre latérale, `Ctrl+Shift+H`) : masque IP, MAC et noms d'hô
 
 This product includes GeoLite2 data created by MaxMind, available from <https://www.maxmind.com>.
 
-## Lancer
+## Exe (autre PC)
+
+Release publique : [Dashboard-Releases](https://github.com/Mr-Aurevo-X/Dashboard-Releases) (`Dashboard.zip`).  
+Prérequis machine (WebView2, PawnIO, Npcap) : voir ce README / `INSTALL.txt` partie A.
+
+## Lancer (dev)
 
 ```bat
 pip install -r requirements.txt
+tools\download_lhm.bat
 Lancer.bat
 ```
+
+Guide détaillé : `INSTALL.txt`.
 
 ## Build
 
 ```bat
+tools\download_lhm.bat
 Build.cmd
 ```
 

@@ -1,0 +1,68 @@
+Dashboard — à installer sur un autre PC
+=======================================
+
+Windows 10 ou 11, 64 bits.
+Ouvre PowerShell, copie les commandes. Accepte l'admin quand Lancer.bat le demande.
+
+Deux cas. Le fichier Dashboard.exe est déjà compilé : suis seulement la partie A.
+Tu lances le code Python : suis A puis B.
+
+
+A. Pour que le Dashboard marche (exe ou Python)
+-----------------------------------------------
+
+WebView2 (souvent déjà là sur Windows 11) :
+
+    winget install -e --id Microsoft.EdgeWebView2Runtime
+
+Pilote PawnIO, pour les températures, les ventilateurs et les tensions :
+
+    winget install -e --id namazso.PawnIO
+
+Npcap, pour les débits de l'onglet Connexions.
+Il n'est pas dans winget. Télécharge l'installeur, lance-le, coche
+« WinPcap API-compatible Mode » :
+
+    curl.exe -L -o "$env:TEMP\npcap-1.90.exe" https://npcap.com/dist/npcap-1.90.exe
+    Start-Process "$env:TEMP\npcap-1.90.exe"
+
+Sans PawnIO : le Dashboard s'ouvre, mais l'onglet Ventilateurs et les
+températures CPU / carte mère disent « capteurs indisponibles ».
+Sans Npcap : la liste des connexions s'affiche, les débits restent vides.
+Sans le pilote NVIDIA : l'onglet GPU n'a pas les jauges NVML (moteurs et
+processus Windows restent là).
+
+
+B. En plus, seulement si tu n'utilises pas Dashboard.exe
+--------------------------------------------------------
+
+Python, puis les paquets, puis les DLL capteurs. À lancer dans le dossier
+du projet :
+
+    winget install -e --id Python.Python.3.13
+    py -3 -m pip install -r requirements.txt
+    tools\download_lhm.bat
+
+pip installe pywebview. pythonnet vient avec.
+download_lhm.bat remplit bin\ et vérifie le fichier.
+
+
+Lancer
+------
+
+    Lancer.bat
+
+S'il y a un Dashboard.exe à côté, c'est lui qui démarre.
+Sinon c'est Python. Accepte l'invite admin : sans ça, pas de température
+disque SATA, pas de santé SMART, pas de ventilateurs carte mère.
+
+
+Déjà dans le dossier — ne pas supprimer
+---------------------------------------
+
+- data\geo\   pays et opérateur (onglet Connexions)
+- ui\         l'interface
+- host\       le programme, si tu lances en Python
+
+Inutile d'installer K-9, HWiNFO ou Afterburner.
+L'onglet Batterie n'apparaît que sur un portable.
