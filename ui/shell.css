@@ -148,8 +148,21 @@ svg.brand-mark {
   opacity: 0.85;
 }
 
+.sidebar-foot {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.sidebar-foot .btn {
+  align-self: stretch;
+  margin: 0 8px;
+}
+
 .copyright {
-  margin: auto 8px 0;
+  margin: 0 8px;
   padding-top: 10px;
   border-top: 1px solid var(--border);
   color: var(--muted);

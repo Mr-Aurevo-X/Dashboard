@@ -2,7 +2,9 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Author: Mr-Aurevo-X · https://github.com/Mr-Aurevo-X
 
-"""Dashboard — CPU, GPU, RAM, ventilateurs, stockage, réseau et connexions en direct (100 % local)."""
+"""Dashboard — CPU, GPU, RAM, ventilateurs, stockage, réseau et connexions en direct.
+
+Local, plus une lecture GitHub Latest optionnelle (pas de téléchargement)."""
 from __future__ import annotations
 
 import ctypes
@@ -16,6 +18,7 @@ _HOST_DIR = Path(__file__).resolve().parent
 if str(_HOST_DIR) not in sys.path:
     sys.path.insert(0, str(_HOST_DIR))
 
+import about_info
 import battery
 import connmon
 import cpu
@@ -27,6 +30,7 @@ import lhm
 import memory
 import net
 import procs
+import release_notice
 import sysinfo
 from webview_guard import apply_webview_settings, install_ui_guard
 from window_chrome import WindowChromeMixin, create_tool_window
@@ -105,11 +109,7 @@ def k9_exe() -> Path | None:
 
 
 def read_version() -> str:
-    for base in (app_dir(), Path(getattr(sys, "_MEIPASS", app_dir()))):
-        path = base / "VERSION"
-        if path.is_file():
-            return path.read_text(encoding="utf-8").strip()
-    return "0.0.0"
+    return release_notice.read_local_version(app_dir())
 
 
 def is_admin() -> bool:
@@ -328,6 +328,68 @@ class Api(WindowChromeMixin):
 
     def get_version(self) -> dict:
         return {"ok": True, "version": read_version()}
+
+    def get_update_check_pref(self) -> dict:
+        return {
+            "ok": True,
+            "checkGithubUpdates": release_notice.is_github_update_check_enabled(),
+            "path": str(release_notice.user_settings_path()),
+            "repoUrl": release_notice.REPO_URL,
+            "language": release_notice.suite_language(),
+        }
+
+    def set_update_check_pref(self, enabled: bool = True) -> dict:
+        try:
+            flag = guard.as_bool(enabled)
+        except ValueError as exc:
+            return {"ok": False, "error": str(exc)}
+        return release_notice.set_github_update_check(flag)
+
+    def get_suite_language(self) -> dict:
+        return {"ok": True, "language": release_notice.suite_language()}
+
+    def set_suite_language(self, language: str = "fr") -> dict:
+        if not isinstance(language, str):
+            return {"ok": False, "error": "language must be fr or en"}
+        return release_notice.set_suite_language(language)
+
+    def check_latest_release(self) -> dict:
+        return release_notice.check_latest(app_dir())
+
+    def open_release_page(self, url: str = "") -> dict:
+        if not isinstance(url, str):
+            return {"ok": False, "error": "release URL rejected"}
+        return release_notice.open_release_url(url)
+
+    def get_about_local_paths(self) -> dict:
+        return about_info.about_local_paths(app_dir())
+
+    def get_legal_document(self, name: str = "", lang: str = "") -> dict:
+        if not isinstance(name, str) or not isinstance(lang, str):
+            return {"ok": False, "error": "document inconnu"}
+        language = lang or release_notice.suite_language()
+        return about_info.read_legal(ui_dir(), name, language)
+
+    def open_support_url(self, kind: str = "") -> dict:
+        if not isinstance(kind, str):
+            return {"ok": False, "error": "unknown support kind"}
+        return about_info.open_support_url(kind)
+
+    def list_crypto_donations(self) -> dict:
+        return about_info.list_crypto_donations()
+
+    def copy_crypto_address(self, asset_id: str = "") -> dict:
+        if not isinstance(asset_id, str):
+            return {"ok": False, "error": "unknown asset"}
+        return about_info.copy_crypto_address(asset_id)
+
+    def copy_repo_url(self) -> dict:
+        return about_info.copy_repo_url()
+
+    def copy_about_path(self, path_id: str = "") -> dict:
+        if not isinstance(path_id, str):
+            return {"ok": False, "error": "unknown path"}
+        return about_info.copy_about_path(path_id)
 
 
 def main() -> None:

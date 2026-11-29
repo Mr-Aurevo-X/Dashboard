@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="void-glow-app.css" />
   <link rel="stylesheet" href="hub-chrome.css" />
   <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="support-crypto.css" />
 </head>
 <body class="theme-void-glow">
   <header class="pcd-nav" id="hubTitlebar">
@@ -181,10 +182,26 @@
         <span>Adaptateurs virtuels (VPN, Hyper-V…)</span>
       </label>
 
-      <p class="copyright">Copyright © 2026 Mr-Aurevo-X<br /><span id="version">v—</span> · 100% local</p>
+      <div class="sidebar-foot">
+        <p class="privacy-note">Local. La case ci-dessous est le seul appel GitHub (lecture, pas de téléchargement). Le DNS inverse de l’onglet Connexions part vers le résolveur Windows s’il est activé.</p>
+        <div class="hub-support">
+          <p class="hub-support-note">Si le boulot te plaît, un café — sinon profite.</p>
+          <div class="hub-support-links">
+            <button type="button" class="hub-support-btn" data-support="discord">Discord</button>
+            <button type="button" class="hub-support-btn" data-support="crypto">Dons crypto</button>
+          </div>
+        </div>
+        <button type="button" class="btn small ghost" id="btnAbout">À propos</button>
+        <label class="check update-check">
+          <input type="checkbox" id="chkGithubUpdates" checked />
+          <span>Vérifier les mises à jour</span>
+        </label>
+        <p class="copyright">Copyright © 2026 Mr-Aurevo-X<br /><span id="version">v—</span></p>
+      </div>
     </aside>
 
     <main class="main">
+      <div id="releaseBanner" class="release-banner" hidden></div>
       <div class="mode-tabs" role="tablist" aria-label="Sections">
         <button type="button" class="mode-tab" role="tab" data-tab="cpu" aria-selected="false">CPU</button>
         <button type="button" class="mode-tab" role="tab" data-tab="gpu" aria-selected="false">GPU</button>
@@ -439,6 +456,52 @@
   </div>
   <div class="toast-stack" id="toasts" aria-live="polite"></div>
 
+  <dialog class="about-dialog" id="aboutDialog">
+    <form method="dialog" class="about-card">
+      <h3>À propos — Dashboard</h3>
+      <p class="about-intro">Tableau de bord local : CPU, GPU, RAM, ventilateurs, stockage, batterie, réseau, connexions. Gratuit, sans compte.</p>
+      <ul class="legal-strip">
+        <li>Pas de télémétrie vers Mr-Aurevo-X.</li>
+        <li>Case cochée : une lecture GitHub Latest au démarrage, sans téléchargement.</li>
+        <li>Case décochée : cet appel n’a pas lieu. Le DNS inverse des Connexions, s’il est activé, utilise le résolveur Windows.</li>
+      </ul>
+      <label class="about-toggle">
+        <input type="checkbox" id="aboutChkUpdates" checked />
+        <span>Vérifier les nouvelles versions sur GitHub</span>
+      </label>
+      <p class="about-note" id="aboutUpdateHint">Quand c’est activé : un appel API GitHub au démarrage (lecture seule). La préférence est partagée avec les autres apps Mr-Aurevo-X.</p>
+      <div class="about-repo" aria-label="Dépôt GitHub">
+        <label class="about-repo-label" for="aboutRepoUrl">Repo GitHub (releases)</label>
+        <div class="about-repo-row">
+          <input type="text" id="aboutRepoUrl" class="about-repo-input" readonly value="https://github.com/Mr-Aurevo-X/Dashboard-Releases" spellcheck="false" />
+          <button type="button" class="btn small" id="btnCopyRepo">Copier</button>
+        </div>
+        <p class="about-note" id="aboutCopyHint" hidden>Lien copié.</p>
+      </div>
+      <div class="about-paths" aria-label="Chemins locaux">
+        <p class="about-repo-label">Chemins locaux (désinstall / ménage)</p>
+        <p class="about-note">Chaque ligne dit quoi supprimer. Les préférences Mr-Aurevo-X sont partagées entre apps.</p>
+        <div class="about-paths-list" id="aboutPathsList"></div>
+        <p class="about-note" id="aboutPathCopyHint" hidden>Chemin copié.</p>
+      </div>
+      <p class="muted" id="aboutVersion"></p>
+      <p class="about-note">Langue des documents. Préférence partagée avec les autres apps.</p>
+      <div class="legal-lang" id="legalLang" role="group" aria-label="Langue des documents">
+        <button type="button" data-lang="fr">FR</button>
+        <button type="button" data-lang="en">EN</button>
+      </div>
+      <div class="about-legal-links" role="group" aria-label="Documents légaux">
+        <button type="button" class="btn small ghost" data-doc="terms">CGU</button>
+        <button type="button" class="btn small ghost" data-doc="privacy">Confidentialité</button>
+        <button type="button" class="btn small ghost" data-doc="mentions">Mentions</button>
+        <button type="button" class="btn small ghost" data-doc="notices">Notices</button>
+      </div>
+      <pre class="about-legal-body" id="aboutLegalBody" hidden></pre>
+      <p class="copyright">© 2026 Mr-Aurevo-X</p>
+      <button type="submit" class="btn small">Fermer</button>
+    </form>
+  </dialog>
+
   <script src="hub-chrome.js"></script>
   <script src="dash-core.js"></script>
   <script src="cpu.js"></script>
@@ -450,6 +513,7 @@
   <script src="storage.js"></script>
   <script src="network.js"></script>
   <script src="connections.js"></script>
+  <script src="support-crypto.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
