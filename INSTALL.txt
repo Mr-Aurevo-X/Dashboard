@@ -1,5 +1,5 @@
-Dashboard — à installer sur un autre PC
-=======================================
+Dashboard — à installer sur un autre PC (v0.7.0)
+================================================
 
 Windows 10 ou 11, 64 bits.
 Ouvre PowerShell, copie les commandes. Accepte l'admin quand Lancer.bat le demande.
