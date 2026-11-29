@@ -159,6 +159,13 @@ class ConnectionMonitor:
                 targets[_guid_text(row.InterfaceGuid)] = packed
         self.capture.sync(targets)
 
+    def set_capture(self, on: bool) -> None:
+        """Packet capture follows the Connections tab. The endpoint table does not need it."""
+        with self._lock:
+            self.capture.set_enabled(on)
+            if not on:
+                self._adapters_at = 0.0
+
     def _rows(self) -> dict[tuple, dict]:
         rows: dict[tuple, dict] = {}
         for r in conntable.tcp_rows():
@@ -186,7 +193,8 @@ class ConnectionMonitor:
 
     def stats(self, resolve: bool = True) -> dict:
         with self._lock:
-            self._sync_adapters()
+            if self.capture.enabled:
+                self._sync_adapters()
             now = time.monotonic()
             dt = now - self._prev_t if self._prev_t else 0.0
             flows = self.capture.flows.snapshot()

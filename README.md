@@ -41,7 +41,7 @@ Tableau de bord système léger (CPU, GPU, RAM, ventilateurs, stockage, réseau,
 - Une jauge par volume (interne, amovible, réseau, optique) + jauge totale.
 - Adaptatif : un volume branché / retiré apparaît ou disparaît automatiquement (notification).
 - Seuils : bleu < 75 %, ambre ≥ 75 %, rouge ≥ 90 %.
-- Lancement en administrateur (UAC) pour lire la température SMART des disques SATA ; NVMe aussi. Les boîtiers USB ne la transmettent généralement pas. Si l'UAC est refusé, l'app démarre quand même sans les T° SATA.
+- Lancement en administrateur (UAC) pour lire la température SMART des disques SATA ; NVMe aussi. Les boîtiers USB ne la transmettent généralement pas. Si l'UAC est refusé, ou si on lance `Lancer-standard.bat` / `Dashboard.exe --standard`, l'app démarre sans élévation : un badge **STANDARD** s'affiche, et les lectures qui exigent l'admin (T° SATA, ventilateurs carte mère, couper une connexion) manquent ou échouent proprement. `Lancer.bat` reste le mode administrateur.
 - Débit lecture / écriture live par volume (compteurs PDH, rafraîchi chaque seconde) ; l'anneau pulse pendant l'activité.
 - Bus (NVMe / SATA / USB) et modèle du disque.
 - Clic sur une carte = ouvre le lecteur dans l'Explorateur.
@@ -62,7 +62,7 @@ Tableau de bord système léger (CPU, GPU, RAM, ventilateurs, stockage, réseau,
 
 ### Onglet Connexions (mécaniques de K-9)
 
-- Connexions TCP/UDP actives par programme (tables TCP/UDP de Windows) et débit par connexion via capture **Npcap** (en-têtes seulement, rien n'est stocké). Sans Npcap : liste disponible, débits absents.
+- Connexions TCP/UDP actives par programme (tables TCP/UDP de Windows) et débit par connexion via capture **Npcap** (en-têtes seulement, rien n'est stocké). La capture démarre à l'ouverture de l'onglet et s'arrête quand on le quitte ou quand la fenêtre est masquée. Sans Npcap : liste disponible, débits absents.
 - Pays et opérateur (ASN) via les bases **GeoLite2** embarquées (`data/geo`, incluses dans l'exe). Sans elles, l'onglet reste utilisable : pays et ASN vides. Services reconnus par port, noms d'hôtes par DNS inverse (désactivable).
 - Top programmes / pays / services, tableau filtrable (TCP / UDP, recherche).
 - Alertes : IP présente dans la liste noire, nouveau programme réseau, programme au-dessus d'un seuil (Mo/s, 0 = désactivé).
@@ -71,7 +71,7 @@ Tableau de bord système léger (CPU, GPU, RAM, ventilateurs, stockage, réseau,
 
 Aucune télémétrie ; seul le DNS inverse interroge le résolveur système. Dépendance Python : `pywebview` (tout le reste via ctypes : kernel32, ntdll, pdh, iphlpapi, wpcap, nvml).
 
-Capteurs matériels (températures CPU / carte mère, ventilateurs, tensions) : **LibreHardwareMonitorLib 0.9.6** (MPL-2.0) chargée via pythonnet depuis `bin/`, pilote signé **PawnIO** requis (installé avec LibreHardwareMonitor / FanControl). Récupérer les DLL : `tools\download_lhm.bat` (hash SHA-256 vérifié). Sans elles, ces sections indiquent simplement « capteurs indisponibles ».
+Capteurs matériels (températures CPU / carte mère, ventilateurs, tensions) : **LibreHardwareMonitorLib 0.9.6** (MPL-2.0) chargée via pythonnet depuis `bin/`, pilote signé **PawnIO** requis (installé avec LibreHardwareMonitor / FanControl). Récupérer les DLL : `tools\download_lhm.bat` (SHA-256 de chaque DLL, revérifié à chaque lancement du script, y compris si `bin\` existe déjà). Sans elles, ces sections indiquent simplement « capteurs indisponibles ».
 
 Mode **PRIVÉ** (barre latérale, `Ctrl+Shift+H`) : masque IP, MAC et noms d'hôtes sur tous les onglets.
 
@@ -93,6 +93,8 @@ Lancer.bat
 ```
 
 `Lancer.bat` lance `Dashboard.exe` seulement s'il est au moins aussi récent que les sources `host\` et `ui\`. Un fichier Python, HTML, JS ou CSS plus récent relance l'interpréteur. Sans Python, l'exe reste le repli.
+
+Mode standard (sans UAC) : `Lancer-standard.bat`, ou `Dashboard.exe --standard`. Ce lanceur reprend le même choix exe / Python.
 
 `tools\download_geo.bat` est facultatif : il écrase les bases GeoLite2 de `data\geo`.
 

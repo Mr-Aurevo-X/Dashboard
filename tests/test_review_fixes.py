@@ -258,6 +258,14 @@ class LauncherTests(unittest.TestCase):
         self.assertNotIn('if exist "%~dp0Dashboard.exe"', text)
         self.assertIn(":run_python", text)
         self.assertIn(":run_exe", text)
+        self.assertIn("set DASHBOARD_STANDARD=", text)
+        self.assertNotIn("--standard", text)
+        standard = (ROOT / "Lancer-standard.bat").read_text(encoding="utf-8")
+        self.assertIn("prefer_sources.py", standard)
+        self.assertIn("--standard", standard)
+        self.assertIn("set DASHBOARD_STANDARD=1", standard)
+        self.assertIn(":run_python", standard)
+        self.assertIn(":run_exe", standard)
 
 
 if __name__ == "__main__":

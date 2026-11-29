@@ -5,6 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="author" content="Mr-Aurevo-X" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' 'unsafe-inline' file:; font-src 'self' file:; img-src 'self' data: file:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; frame-ancestors 'none'; worker-src 'none'" />
   <title>Dashboard — Mr-Aurevo-X</title>
   <link rel="stylesheet" href="fonts/fonts.css" />
   <link rel="stylesheet" href="tokens.css" />
@@ -48,6 +49,7 @@
       <div class="badge-row">
         <span class="badge">LOCAL</span>
         <span class="badge live" id="liveBadge">LIVE</span>
+        <span class="badge warn" id="privBadge" hidden title="Mode standard : températures SATA, ventilateurs carte mère et coupure de connexion demandent un lancement administrateur (Lancer.bat).">STANDARD</span>
         <button type="button" class="badge privacy-toggle" id="privacyToggle" aria-pressed="false" title="Masquer IP, MAC et noms d'hôtes (Ctrl+Shift+H)">
           <span class="eye" aria-hidden="true"></span>PRIVÉ
         </button>
@@ -169,7 +171,7 @@
           <span class="kicker">Liste noire <b id="cxBlCount">0</b> IP</span>
           <div class="btn-pair">
             <button type="button" class="btn small" id="cxBlImport">Importer .txt</button>
-            <button type="button" class="btn small ghost" id="cxBlClear">Vider</button>
+            <button type="button" class="btn small ghost" id="cxBlClear" title="Vider la liste noire — un second clic confirme">Vider</button>
           </div>
         </div>
         <button type="button" class="btn small k9-btn" id="cxOpenK9" hidden>Ouvrir K-9 (analyse complète)</button>
@@ -357,6 +359,7 @@
           <h2>Stockage</h2>
           <p id="storageMeta">Détection des volumes…</p>
         </header>
+        <div class="cx-banner" id="storageAdmin" hidden role="status"></div>
         <div class="drive-grid" id="driveGrid" aria-live="polite"></div>
         <p class="empty" id="empty" hidden>Aucun volume monté.</p>
       </section>

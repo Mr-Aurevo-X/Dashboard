@@ -29,7 +29,11 @@
     inFlight = true;
     try {
       const res = await a.sys_stats(view);
-      if (res && res.ok) for (const v of VIEWS) v.update(res);
+      if (res && res.ok) {
+        const badge = D.$("privBadge");
+        if (badge) badge.hidden = res.admin !== false;
+        for (const v of VIEWS) v.update(res);
+      }
     } catch (_) {
       /* bridge busy — next tick */
     } finally {

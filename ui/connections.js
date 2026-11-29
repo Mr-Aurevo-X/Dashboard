@@ -174,6 +174,10 @@
     if (!cap.available) text = "Npcap absent : liste des connexions disponible, mais pas les débits (installe Npcap).";
     else if (cap.error) text = `Capture Npcap en erreur : ${cap.error}`;
     else if (!res.geo) text = "Bases GeoLite2 absentes (data/geo) : pays et ASN indisponibles.";
+    if (res.admin === false) {
+      const note = "Mode standard : couper une connexion demande un lancement administrateur (Lancer.bat).";
+      text = text ? `${text} ${note}` : note;
+    }
     $("cxBanner").hidden = !text;
     $("cxBanner").textContent = text;
   }
@@ -208,9 +212,15 @@
       `${res.connections.length} connexions · ${res.capture?.packets ?? 0} paquets analysés · ${new Date().toLocaleTimeString("fr-BE")}`;
   }
 
-  async function refresh() {
+  let refreshQueued = false;
+
+  async function refresh(followUp) {
     const a = api();
-    if (inFlight || document.hidden || !a || !a.conn_stats) return;
+    if (document.hidden || !a || !a.conn_stats) return;
+    if (inFlight) {
+      if (followUp) refreshQueued = true;
+      return;
+    }
     inFlight = true;
     try {
       const res = await a.conn_stats($("cxRdns").checked);
@@ -225,18 +235,48 @@
       /* bridge busy — next tick */
     } finally {
       inFlight = false;
+      if (refreshQueued) {
+        refreshQueued = false;
+        refresh(true);
+      }
     }
   }
 
-  function setVisible(on) {
+  let captureChain = Promise.resolve();
+
+  function captureWanted() {
+    return visible && !document.hidden;
+  }
+
+  function syncCapture() {
+    const want = captureWanted();
+    captureChain = captureChain.then(async () => {
+      const a = api();
+      if (!a || typeof a.conn_watch !== "function") return;
+      try {
+        await a.conn_watch(want);
+      } catch (_) {
+        /* bridge busy — the next tab change retries */
+      }
+    });
+    return captureChain;
+  }
+
+  async function setVisible(on) {
     visible = on;
-    if (on && last) render(last);
+    await syncCapture();
+    if (!captureWanted()) return;
+    if (last) render(last);
+    refresh(true);
   }
 
   async function blacklistAction(method) {
     const a = api();
     if (!a) return;
-    const res = await a[method]();
+    let res = null;
+    if (method === "import_blacklist") res = await a.import_blacklist();
+    else if (method === "clear_blacklist") res = await a.clear_blacklist(true);
+    else return;
     if (res && res.ok) {
       $("cxBlCount").textContent = res.count;
       flaggedSeen.clear();
@@ -254,7 +294,29 @@
     $("cxThreshold").addEventListener("change", () => localStorage.setItem(PREF_THRESHOLD, $("cxThreshold").value));
     $("cxRdns").addEventListener("change", () => localStorage.setItem(PREF_RDNS, $("cxRdns").checked ? "1" : "0"));
     $("cxBlImport").addEventListener("click", () => blacklistAction("import_blacklist"));
-    $("cxBlClear").addEventListener("click", () => blacklistAction("clear_blacklist"));
+    let blArmed = false;
+    let blTimer = 0;
+    const clearBtn = $("cxBlClear");
+    const disarmClear = () => {
+      blArmed = false;
+      clearTimeout(blTimer);
+      clearBtn.classList.remove("is-armed");
+      clearBtn.textContent = "Vider";
+      clearBtn.title = "Vider la liste noire — un second clic confirme";
+    };
+    clearBtn.addEventListener("click", () => {
+      if (!blArmed) {
+        blArmed = true;
+        clearBtn.classList.add("is-armed");
+        clearBtn.textContent = "Confirmer ?";
+        clearBtn.title = "Cliquer encore pour vider la liste noire";
+        clearTimeout(blTimer);
+        blTimer = setTimeout(disarmClear, 3000);
+        return;
+      }
+      disarmClear();
+      blacklistAction("clear_blacklist");
+    });
     $("cxOpenK9").addEventListener("click", async () => {
       const res = await api().open_k9();
       if (res && !res.ok) toast(`K-9 : ${res.error}`, "remove");
@@ -272,6 +334,16 @@
       })
     );
     document.addEventListener("dash:privacy", () => last && renderTable(last.connections));
+    document.addEventListener("visibilitychange", () => {
+      if (!visible) return;
+      syncCapture().then(() => {
+        if (!document.hidden) refresh(true);
+      });
+    });
+    window.addEventListener("pagehide", () => {
+      visible = false;
+      syncCapture();
+    });
     renderAlerts();
     refresh();
     setInterval(refresh, POLL_MS);

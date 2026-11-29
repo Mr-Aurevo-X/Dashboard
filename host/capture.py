@@ -19,6 +19,7 @@ _DLT_EN10MB = 1
 _DLT_RAW = (12, 14, 101)
 _PROTO_TCP = 6
 _PROTO_UDP = 17
+_PCAP_ERROR_BREAK = -2
 _ETH_IPV4 = 0x0800
 _ETH_IPV6 = 0x86DD
 _ETH_VLAN = (0x8100, 0x88A8)
@@ -69,19 +70,36 @@ class _DeviceCapture(threading.Thread):
         self.local_ips = local_ips
         self._sink = sink
         self._stop = threading.Event()
+        self._handle_lock = threading.Lock()
+        self._handle = None
         self.error = ""
         self.packets = 0
 
     def stop(self) -> None:
         self._stop.set()
+        lib = _wpcap
+        with self._handle_lock:
+            handle = self._handle
+            if handle and lib is not None:
+                try:
+                    lib.pcap_breakloop(handle)
+                except (AttributeError, OSError):
+                    pass
 
     def run(self) -> None:
+        if _wpcap is None:
+            return
         errbuf = ctypes.create_string_buffer(512)
         dev = f"\\Device\\NPF_{self.guid}".encode()
         handle = _wpcap.pcap_open_live(dev, _SNAPLEN, 0, _TIMEOUT_MS, errbuf)
         if not handle:
             self.error = errbuf.value.decode("utf-8", "replace") or "pcap_open_live failed"
             return
+        with self._handle_lock:
+            if self._stop.is_set():
+                _wpcap.pcap_close(handle)
+                return
+            self._handle = handle
         try:
             link = _wpcap.pcap_datalink(handle)
             hdr = ctypes.POINTER(_PcapPkthdr)()
@@ -91,6 +109,8 @@ class _DeviceCapture(threading.Thread):
                 rc = _wpcap.pcap_next_ex(handle, ctypes.byref(hdr), ctypes.byref(data))
                 if rc == 0:
                     continue
+                if rc == _PCAP_ERROR_BREAK:
+                    break
                 if rc < 0:
                     self.error = f"pcap_next_ex={rc}"
                     break
@@ -101,6 +121,8 @@ class _DeviceCapture(threading.Thread):
                 if flow is not None:
                     add(flow[0], flow[1], int(h.len))
         finally:
+            with self._handle_lock:
+                self._handle = None
             _wpcap.pcap_close(handle)
 
 
@@ -204,18 +226,42 @@ class FlowTable:
 
 
 class CaptureManager:
-    """Keeps one capture thread per connected adapter GUID; restarts when adapters change."""
+    """One capture thread per connected adapter. Idle until the Connections tab asks for it."""
 
     def __init__(self) -> None:
         self.flows = FlowTable()
         self._threads: dict[str, _DeviceCapture] = {}
         self._lock = threading.Lock()
+        self._enabled = False
+
+    @property
+    def enabled(self) -> bool:
+        with self._lock:
+            return self._enabled
+
+    def set_enabled(self, on: bool) -> None:
+        """Start is deferred to sync(); disabling stops every device thread."""
+        if on:
+            with self._lock:
+                self._enabled = True
+            return
+        with self._lock:
+            self._enabled = False
+            threads = list(self._threads.values())
+            self._threads.clear()
+        for thread in threads:
+            thread.stop()
+
+    def stop(self) -> None:
+        self.set_enabled(False)
 
     def sync(self, adapters: dict[str, set[bytes]]) -> None:
-        """adapters: GUID '{...}' -> local IPs (packed)."""
+        """adapters: GUID '{...}' -> local IPs (packed). No-op until set_enabled(True)."""
         if _wpcap is None:
             return
         with self._lock:
+            if not self._enabled:
+                return
             for guid in list(self._threads):
                 t = self._threads[guid]
                 if guid not in adapters or not t.is_alive():

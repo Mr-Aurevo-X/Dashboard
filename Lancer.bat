@@ -1,9 +1,11 @@
 @echo off
 REM (c) 2026 Mr-Aurevo-X - Dashboard - 100% local
+REM Mode administrateur (defaut). Mode standard : Lancer-standard.bat
 REM Dashboard.exe starts only when it is at least as new as host\ and ui\ sources.
 REM Newer sources start Python. If Python is missing, the exe is the fallback.
 cd /d "%~dp0"
 setlocal
+set DASHBOARD_STANDARD=
 
 set "ROOT=%~dp0"
 set "EXE=%ROOT%Dashboard.exe"

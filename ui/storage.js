@@ -133,7 +133,15 @@
     setHealth(el, d.health, d.media);
   }
 
-  function render(list) {
+  function render(list, admin) {
+    const note = $("storageAdmin");
+    if (note) {
+      const standard = admin === false;
+      note.hidden = !standard;
+      note.textContent = standard
+        ? "Mode standard : température et santé SMART des disques SATA demandent un lancement administrateur (Lancer.bat)."
+        : "";
+    }
     const seen = new Set();
     list.forEach((d, idx) => {
       const key = `${d.letter}:${d.serial}`;
@@ -181,7 +189,7 @@
     try {
       const res = await a.list_drives();
       $("liveBadge").classList.toggle("is-off", !res.ok);
-      if (res.ok) render(res.drives || []);
+      if (res.ok) render(res.drives || [], res.admin);
     } catch (_) {
       $("liveBadge").classList.add("is-off");
     } finally {

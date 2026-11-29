@@ -1155,6 +1155,13 @@
   cursor: not-allowed;
 }
 
+.btn.is-armed {
+  background: rgba(255, 45, 85, 0.16);
+  border-color: #ff2d55;
+  color: #fff;
+  box-shadow: 0 0 10px rgba(255, 45, 85, 0.35);
+}
+
 .sr-only {
   position: absolute;
   width: 1px;

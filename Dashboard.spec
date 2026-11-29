@@ -35,5 +35,9 @@ exe = EXE(
     codesign_identity=None,
     entitlements_file=None,
     icon=['brand-icon.ico'],
-    uac_admin=True,
+    # Elevation is requested at runtime (host.relaunch_elevated) so the same exe
+    # can start in standard mode with --standard. Double-click and Lancer.bat
+    # still prompt for admin. uac_admin would force the prompt before Python
+    # sees --standard, which makes that mode impossible.
+    uac_admin=False,
 )

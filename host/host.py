@@ -22,11 +22,13 @@ import cpu
 import disk_sensors
 import drives
 import gpu
+import guard
 import lhm
 import memory
 import net
 import procs
 import sysinfo
+from webview_guard import apply_webview_settings, install_ui_guard
 from window_chrome import WindowChromeMixin, create_tool_window
 
 _TEMP_KINDS = frozenset({"fixed", "removable"})
@@ -128,8 +130,11 @@ def _elevated_command() -> tuple[str, str]:
 def relaunch_elevated() -> bool:
     """Start an elevated copy (UAC). True if it started; False if refused, so we keep running unelevated."""
     exe, params = _elevated_command()
-    rc = ctypes.windll.shell32.ShellExecuteW(None, "runas", exe, params, str(app_dir()), 1)
-    return rc > 32
+    shell32 = ctypes.windll.shell32
+    shell32.ShellExecuteW.restype = ctypes.c_void_p
+    rc = shell32.ShellExecuteW(None, "runas", exe, params, str(app_dir()), 1)
+    code = 0 if rc is None else int(rc)
+    return guard.elevation_accepted(code)
 
 
 class Api(WindowChromeMixin):
@@ -159,9 +164,9 @@ class Api(WindowChromeMixin):
                 d["rpm"] = info.get("rpm")
                 d["temp"] = disk_sensors.temperature(info.get("disk"))
                 d["health"] = disk_sensors.health(info.get("disk"), info.get("bus", ""), info.get("model", ""), info.get("media", ""))
-            return {"ok": True, "drives": items}
+            return {"ok": True, "drives": items, "admin": is_admin()}
         except Exception as exc:  # noqa: BLE001
-            return {"ok": False, "error": str(exc), "drives": []}
+            return {"ok": False, "error": str(exc), "drives": [], "admin": is_admin()}
 
     def disk_io(self) -> dict:
         try:
@@ -171,7 +176,11 @@ class Api(WindowChromeMixin):
 
     def net_stats(self, include_virtual: bool = False) -> dict:
         try:
-            return {"ok": True, "adapters": self._net.sample(bool(include_virtual))}
+            virtual = guard.as_bool(include_virtual)
+        except ValueError as exc:
+            return {"ok": False, "error": str(exc), "adapters": []}
+        try:
+            return {"ok": True, "adapters": self._net.sample(virtual)}
         except Exception as exc:  # noqa: BLE001
             return {"ok": False, "error": str(exc), "adapters": []}
 
@@ -183,6 +192,10 @@ class Api(WindowChromeMixin):
 
     def sys_stats(self, view: str = "") -> dict:
         """One poll for every hardware tab; `view` adds the heavy per-process tables of the visible tab."""
+        try:
+            view = guard.as_view(view)
+        except ValueError as exc:
+            return {"ok": False, "error": str(exc)}
         try:
             hw = self._hw
             # pywebview imports pythonnet while the GUI starts; loading it concurrently from the sensor thread breaks `clr`.
@@ -219,21 +232,48 @@ class Api(WindowChromeMixin):
 
     def kill_process(self, pid: int, name: str) -> dict:
         try:
-            return procs.terminate(int(pid), str(name))
+            pid_i = guard.as_pid(pid)
+            proc_name = guard.as_process_name(name)
+        except ValueError as exc:
+            return {"ok": False, "error": str(exc)}
+        try:
+            return procs.terminate(pid_i, proc_name)
         except (TypeError, ValueError) as exc:
             return {"ok": False, "error": str(exc)}
 
     def conn_stats(self, resolve: bool = True) -> dict:
         try:
-            res = self._monitor().stats(bool(resolve))
-            res["k9"] = k9_exe() is not None
+            do_resolve = guard.as_bool(resolve)
+        except ValueError as exc:
+            return {"ok": False, "error": str(exc)}
+        try:
+            res = self._monitor().stats(do_resolve)
+            res["k9"] = guard.as_k9_exe(k9_exe()) is not None
+            res["admin"] = is_admin()
             return res
         except Exception as exc:  # noqa: BLE001
             return {"ok": False, "error": str(exc)}
 
+    def conn_watch(self, on: bool = False) -> dict:
+        """Arm or stop Npcap. The Connections tab calls this; boot does not."""
+        try:
+            enabled = guard.as_bool(on)
+        except ValueError as exc:
+            return {"ok": False, "error": str(exc)}
+        if not enabled and self._conn is None:
+            return {"ok": True, "capture": False}
+        self._monitor().set_capture(enabled)
+        return {"ok": True, "capture": enabled}
+
     def close_connection(self, local_port: int, remote: str, remote_port: int) -> dict:
         try:
-            return self._monitor().close(local_port, str(remote), remote_port)
+            local = guard.as_port(local_port)
+            address = guard.as_ipv4(remote)
+            remote_p = guard.as_port(remote_port)
+        except ValueError as exc:
+            return {"ok": False, "error": str(exc)}
+        try:
+            return self._monitor().close(local, address, remote_p)
         except (TypeError, ValueError) as exc:
             return {"ok": False, "error": str(exc)}
 
@@ -244,17 +284,25 @@ class Api(WindowChromeMixin):
         if not picked:
             return {"ok": False, "cancelled": True}
         try:
-            count = self._monitor().blacklist.import_file(Path(picked[0]))
+            path = guard.as_blacklist_import(picked)
+            count = self._monitor().blacklist.import_file(path)
             return {"ok": True, "count": count}
+        except ValueError as exc:
+            return {"ok": False, "error": str(exc)}
         except OSError as exc:
             return {"ok": False, "error": str(exc)}
 
-    def clear_blacklist(self) -> dict:
+    def clear_blacklist(self, confirm: bool = False) -> dict:
+        try:
+            if not guard.as_bool(confirm):
+                return {"ok": False, "error": "Confirmation requise."}
+        except ValueError as exc:
+            return {"ok": False, "error": str(exc)}
         self._monitor().blacklist.clear()
         return {"ok": True, "count": 0}
 
     def open_k9(self) -> dict:
-        exe = k9_exe()
+        exe = guard.as_k9_exe(k9_exe())
         if exe is None:
             return {"ok": False, "error": "k9.exe introuvable (K9_EXE ou k9.path)"}
         try:
@@ -264,9 +312,10 @@ class Api(WindowChromeMixin):
             return {"ok": False, "error": str(exc)}
 
     def open_drive(self, letter: str = "") -> dict:
-        key = str(letter or "").strip().upper()[:1]
-        if not key.isalpha():
-            return {"ok": False, "error": "bad drive letter"}
+        try:
+            key = guard.as_drive_letter(letter)
+        except ValueError as exc:
+            return {"ok": False, "error": str(exc)}
         root = f"{key}:\\"
         if not any(d["letter"] == key for d in drives.list_drives()):
             return {"ok": False, "error": "drive not mounted"}
@@ -281,12 +330,16 @@ class Api(WindowChromeMixin):
 
 
 def main() -> None:
-    if not is_admin() and relaunch_elevated():
+    # Default launch still asks for admin. --standard / DASHBOARD_STANDARD skips that
+    # relaunch so the same program can run with the features that need elevation hidden.
+    standard = guard.standard_requested(sys.argv[1:], os.environ.get("DASHBOARD_STANDARD"))
+    if not is_admin() and not standard and relaunch_elevated():
         return
+    apply_webview_settings(getattr(webview, "settings", None))
     index = ui_dir() / "index.html"
     if not index.is_file():
         raise SystemExit(f"UI missing: {index}")
-    create_tool_window(
+    window = create_tool_window(
         title="Dashboard — Mr-Aurevo-X",
         url=index.as_uri(),
         js_api=Api(),
@@ -295,6 +348,7 @@ def main() -> None:
         min_size=MIN_SIZE,
         background_color="#030304",
     )
+    install_ui_guard(window, ui_dir())
     webview.start()
 
 
