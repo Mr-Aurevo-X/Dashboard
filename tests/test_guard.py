@@ -74,11 +74,27 @@ class GuardTests(unittest.TestCase):
 
     def test_view_allowlist(self) -> None:
         self.assertEqual(guard.as_view("CPU"), "cpu")
+        self.assertEqual(guard.as_view("gpu"), "gpu")
         self.assertEqual(guard.as_view(None), "")
         with self.assertRaises(ValueError):
             guard.as_view("connections")
         with self.assertRaises(ValueError):
             guard.as_view(1)
+        with self.assertRaises(ValueError):
+            guard.as_view("../gpu")
+
+    def test_gpu_tab_stays_inside_csp_and_view_guard(self) -> None:
+        root = Path(__file__).resolve().parents[1]
+        html = (root / "ui" / "index.html").read_text(encoding="utf-8")
+        js = (root / "ui" / "gpu.js").read_text(encoding="utf-8")
+        bridge = (root / "host" / "host.py").read_text(encoding="utf-8")
+        self.assertIn("script-src 'self' file:", html)
+        self.assertIn('src="gpu.js"', html)
+        self.assertNotIn("<script>", html)
+        for banned in ("eval(", "new Function", "fetch(", "XMLHttpRequest", "WebSocket"):
+            self.assertNotIn(banned, js)
+        self.assertIn("Mode standard", js)
+        self.assertLess(bridge.index("guard.as_view(view)"), bridge.index('view == "gpu"'))
 
     def test_blacklist_import(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

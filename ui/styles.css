@@ -223,6 +223,22 @@
   filter: drop-shadow(0 0 6px var(--c)) drop-shadow(0 0 2px #fff);
 }
 
+.gauge.is-missing .seg,
+.gauge.is-missing .seg.on,
+.gauge.is-missing .seg.head {
+  opacity: 0.14;
+  filter: none;
+}
+
+.gauge.is-missing .pct {
+  color: var(--muted);
+  text-shadow: none;
+}
+
+.gauge.is-missing .inner {
+  stroke: rgba(255, 255, 255, 0.08);
+}
+
 .gauge .inner {
   fill: none;
   stroke: color-mix(in srgb, var(--lvl) 35%, transparent);
@@ -796,8 +812,58 @@
   text-shadow: none;
 }
 
+.cx-kpi.is-missing {
+  border-color: rgba(255, 255, 255, 0.06);
+  background: rgba(10, 10, 12, 0.45);
+}
+
+.cx-kpi.is-missing b {
+  color: var(--muted);
+  text-shadow: none;
+}
+
 .cx-kpi.is-alert {
   animation: kpi-alert 1.6s ease-in-out infinite;
+}
+
+.gpu-switch {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+  padding: 4px;
+  width: fit-content;
+  max-width: 100%;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.gpu-switch[hidden] {
+  display: none;
+}
+
+.gpu-tab {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 6px 14px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.gpu-tab:hover {
+  color: var(--text);
+}
+
+.gpu-tab.active {
+  color: #fff;
+  background: linear-gradient(145deg, rgba(255, 77, 92, 0.22), rgba(196, 31, 50, 0.12));
+  border-color: rgba(224, 53, 69, 0.55);
 }
 
 @keyframes kpi-alert {

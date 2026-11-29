@@ -288,25 +288,26 @@
           <h2 id="gpuName">Carte graphique</h2>
           <p id="gpuMeta">Lecture des capteurs…</p>
         </header>
+        <div class="gpu-switch" id="gpuSwitch" role="tablist" aria-label="Choisir la carte graphique" hidden></div>
         <div class="cx-banner" id="gpuHint" hidden role="status"></div>
         <div class="perf-hero is-stacked">
           <div class="perf-card perf-gauges" id="gpuGauges">
             <figure><div class="gauge gauge-lg" id="gpuGauge"></div><figcaption>Utilisation</figcaption></figure>
             <figure><div class="gauge gauge-lg" id="gpuTempGauge"></div><figcaption>Température</figcaption></figure>
-            <figure><div class="gauge gauge-lg" id="gpuVramGauge"></div><figcaption>VRAM</figcaption></figure>
+            <figure><div class="gauge gauge-lg" id="gpuVramGauge"></div><figcaption id="gpuVramCap">VRAM</figcaption></figure>
             <figure><div class="gauge gauge-lg" id="gpuClockGauge"></div><figcaption id="gpuFourthCap">Fréquence</figcaption></figure>
           </div>
           <div class="perf-card perf-chart">
             <div class="perf-chart-head">
               <h3>Historique 60 s</h3>
-              <span class="legend"><i style="--c: var(--gpu-c)"></i>GPU <i style="--c: var(--gpu-k)"></i>VRAM <i style="--c: var(--temp-c)"></i>°C</span>
+              <span class="legend"><i style="--c: var(--gpu-c)"></i>GPU <i style="--c: var(--gpu-k)"></i><span id="gpuChartMem">VRAM</span> <i style="--c: var(--temp-c)"></i>°C</span>
             </div>
             <canvas id="gpuChart" aria-label="Utilisation GPU sur 60 secondes"></canvas>
           </div>
         </div>
         <div class="cx-kpis perf-kpis" id="gpuKpis"></div>
         <div class="cx-tops">
-          <section class="cx-panel"><h3>Moteurs</h3><div id="gpuEngines"></div></section>
+          <section class="cx-panel"><h3>Moteurs</h3><p class="muted small-note" id="gpuSharedNote" hidden>Compteurs Windows communs à toutes les cartes (identifiant DXGI indisponible).</p><div id="gpuEngines"></div></section>
           <section class="cx-panel">
             <h3>Limiteurs de fréquence</h3>
             <div class="feat-chips limiters" id="gpuThrottle"></div>

@@ -29,8 +29,9 @@ Il n'est pas dans winget. Télécharge l'installeur, lance-le, coche
 Sans PawnIO : le Dashboard s'ouvre, mais l'onglet Ventilateurs et les
 températures CPU / carte mère disent « capteurs indisponibles ».
 Sans Npcap : la liste des connexions s'affiche, les débits restent vides.
-Sans le pilote NVIDIA : l'onglet GPU n'a pas les jauges NVML (moteurs et
-processus Windows restent là).
+Sans le pilote NVIDIA : l'onglet GPU lit quand même AMD et Intel via
+LibreHardwareMonitor (jauges grisées pour les compteurs absents). Les
+moteurs et processus Windows restent là.
 
 
 Pays et ASN

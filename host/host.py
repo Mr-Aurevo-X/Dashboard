@@ -201,17 +201,18 @@ class Api(WindowChromeMixin):
             # pywebview imports pythonnet while the GUI starts; loading it concurrently from the sensor thread breaks `clr`.
             hw.start()
             plist = self._procs.sample()
+            gpu_list = hw.gpus()
             res = {
                 "ok": True,
                 "cpu": self._cpu.sample(),
                 "mem": self._mem.sample(plist),
-                "gpu": self._gpu.sample(view == "gpu", {p["pid"]: p["name"] for p in plist}),
+                "gpu": self._gpu.sample(view == "gpu", {p["pid"]: p["name"] for p in plist}, gpu_list),
                 "battery": battery.sample(),
                 "sensors": {
                     **hw.status(),
                     "cpu": hw.cpu(),
                     "memory": hw.memory(),
-                    "gpu": hw.gpu(),
+                    "gpu": lhm.legacy_gpu(gpu_list),
                     "fans": hw.fans(),
                     "temps": hw.temperatures(),
                     "voltages": hw.voltages(),

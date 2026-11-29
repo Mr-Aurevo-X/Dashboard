@@ -26,7 +26,10 @@ Tableau de bord système léger (CPU, GPU, RAM, ventilateurs, stockage, réseau,
 - Moteurs (3D, copie, encodage / décodage vidéo), limiteurs de fréquence actifs (puissance, thermique, repos…) expliqués.
 - Spécifications : VRAM, pilote, VBIOS, lien PCIe, fréquences max, limite de puissance, seuils thermiques.
 - Processus utilisant le GPU (charge + VRAM dédiée).
-- NVIDIA via NVML (`nvml.dll` du pilote) ; moteurs et processus via les compteurs Windows pour toutes les marques.
+- NVIDIA via NVML (`nvml.dll` du pilote), complété par LibreHardwareMonitor quand NVML n'a pas le compteur (point chaud, tension, ventilateur en tr/min, débit PCIe). AMD et Intel via LibreHardwareMonitor (température, charge, puissance, ventilateur, fréquences, mémoire quand la carte l'expose). Un compteur absent est grisé, pas une erreur.
+- Plusieurs GPU (iGPU + carte dédiée) : sélecteur sous le titre. La carte dédiée est affichée en premier.
+- Moteurs et processus via les compteurs Windows, rattachés à la carte choisie quand DXGI fournit son identifiant.
+- Mode standard (`Lancer-standard.bat`) : NVML et les compteurs Windows restent disponibles. Si LibreHardwareMonitor ne lit rien sans administrateur, les jauges manquantes sont grisées et un bandeau renvoie vers `Lancer.bat`.
 
 ### Onglet Ventilateurs
 

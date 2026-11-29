@@ -29,6 +29,23 @@ _BOARD_VOLTAGES = {
     "vsb": 3.3, "3vsb": 3.3, "cmos battery": 3.0, "vbat": 3.0, "vcore": None,
 }
 _GPU_KINDS = ("GpuNvidia", "GpuAmd", "GpuIntel")
+_GPU_VENDOR = {"GpuNvidia": "NVIDIA", "GpuAmd": "AMD", "GpuIntel": "Intel"}
+# Discrete names that must not be tagged as an iGPU. "Radeon Graphics" (no RX / HD) is the APU.
+_DISCRETE_GPU = re.compile(
+    r"\b(RX|Radeon\s+Pro|Radeon\s+HD|Radeon\s+R[579]|Radeon\s+VII|Arc|GeForce|Quadro|RTX|GTX|Tesla|Titan|FirePro|Instinct)\b",
+    re.IGNORECASE,
+)
+_POWER_AS_LOAD = frozenset({"gpu power", "gpu board power"})
+_ENGINE_LOADS = (
+    ("3d", "3D", frozenset({"3d"})),
+    ("copy", "Copie", frozenset({"copy"})),
+    ("videodecode", "Décodage vidéo", frozenset({"video decode"})),
+    ("videoencode", "Encodage vidéo", frozenset({"video encode"})),
+    ("compute", "Calcul", frozenset({"compute", "render/compute"})),
+    ("overlay", "Overlay", frozenset({"overlay"})),
+    ("videoprocessing", "Traitement vidéo", frozenset({"video processing", "media"})),
+)
+_MIB = 1024 * 1024
 # Generic NCT6687D map (MSI boards): these labels are guesses and read ~40 °C too high on e.g. B450M-A PRO MAX II.
 _UNRELIABLE_TEMPS = {"/lpc/nct6687d": frozenset({"vrm mos", "pch", "pcie x1"})}
 _GROUPS = {"Cpu": "cpu", "Memory": "memory", "Motherboard": "board", "SuperIO": "board", "EmbeddedController": "board"}
@@ -58,6 +75,172 @@ def _svi(sensor: dict | None) -> float | None:
     """AMD SVI2/SVI3 reports VID code 0 (= 1.55 V) on a torn read: treat it as missing."""
     value = _val(sensor)
     return None if not value or value >= _SVI_INVALID_V else value
+
+
+def _pos(sensor: dict | None) -> float | None:
+    """Drop 0: without its driver LHM still lists the sensor and reports 0."""
+    value = _val(sensor)
+    return None if value is None or value <= 0 else value
+
+
+def _device_key(sensor_id: str) -> str:
+    parts = [p for p in sensor_id.split("/") if p]
+    if len(parts) >= 2:
+        return f"/{parts[0]}/{parts[1]}"
+    return sensor_id
+
+
+def _load_key(name: str) -> str:
+    return re.sub(r"\s+", " ", name.lower().replace("d3d", " ").replace("gpu", " ")).strip()
+
+
+def _mb(sensor: dict | None) -> int:
+    value = _val(sensor)
+    if value is None or value <= 0:
+        return 0
+    return int(value * _MIB)
+
+
+def _integrated_gpu(vendor: str, name: str, device_id: str) -> bool:
+    if "integrated" in device_id.lower():
+        return True
+    if vendor == "NVIDIA" or _DISCRETE_GPU.search(name):
+        return False
+    return vendor in ("AMD", "Intel")
+
+
+def _engine_loads(loads: list[dict]) -> list[dict]:
+    by_key: dict[str, float] = {}
+    for sensor in loads:
+        if sensor["value"] is None:
+            continue
+        key = _load_key(sensor["name"])
+        by_key[key] = max(by_key.get(key, 0.0), min(100.0, sensor["value"]))
+    rows = []
+    for eng_id, label, keys in _ENGINE_LOADS:
+        hits = [by_key[k] for k in keys if k in by_key]
+        if hits:
+            rows.append({"id": eng_id, "label": label, "usage": max(hits)})
+    return rows
+
+
+def gpu_devices(sensors: list[dict]) -> list[dict]:
+    """One snapshot per GPU LibreHardwareMonitor enumerated (NVIDIA, AMD or Intel)."""
+    groups: dict[str, list[dict]] = {}
+    for sensor in sensors:
+        if sensor.get("group") != "gpu" and sensor.get("kind") not in _GPU_KINDS:
+            continue
+        groups.setdefault(_device_key(sensor.get("id", "")), []).append(sensor)
+    devices = []
+    for key, rows in groups.items():
+        kind = rows[0].get("kind", "")
+        vendor = _GPU_VENDOR.get(kind, "")
+        name = rows[0].get("hw") or vendor or "GPU"
+        loads = [s for s in rows if s["type"] == "Load" and s["name"].lower() not in _POWER_AS_LOAD]
+        temps = [s for s in rows if s["type"] == "Temperature"]
+        clocks = [s for s in rows if s["type"] == "Clock"]
+        powers = [s for s in rows if s["type"] == "Power"]
+        volts = [s for s in rows if s["type"] == "Voltage"]
+        small = [s for s in rows if s["type"] == "SmallData"]
+        throughput = [s for s in rows if s["type"] == "Throughput"]
+        core = _pick(temps, ("gpu core",))
+        if core is not None:
+            temp = _pos(core)
+        else:
+            temp = next((
+                _pos(s) for s in temps
+                if _pos(s) is not None and not s["name"].lower().startswith(("gpu vr", "gpu plx", "gpu hot spot"))
+            ), None) or _pos(_pick(temps, ("gpu hot spot",)))
+        mem_total = _pick(small, ("gpu memory total",)) or _pick(small, ("d3d dedicated memory total",))
+        mem_used = _pick(small, ("gpu memory used",)) or _pick(small, ("d3d dedicated memory used",))
+        shared_total = _pick(small, ("d3d shared memory total",))
+        shared_used = _pick(small, ("d3d shared memory used",))
+        usage = _val(_pick(loads, ("gpu core",)))
+        if usage is None:
+            usage = next((s["value"] for s in loads if s["value"] is not None and _load_key(s["name"]) == "3d"), None)
+        if usage is None:
+            usage = next((s["value"] for s in loads if s["value"] is not None and _load_key(s["name"]) == "render/compute"), None)
+        mem_ctrl = _val(_pick(loads, ("gpu memory controller",)))
+        if mem_ctrl is None and vendor != "NVIDIA":
+            mem_ctrl = _val(_pick(loads, ("gpu memory",)))
+        encoder = next((s["value"] for s in loads if s["value"] is not None and "video encode" in _load_key(s["name"])), None)
+        decoder = next((s["value"] for s in loads if s["value"] is not None and "video decode" in _load_key(s["name"])), None)
+        devices.append({
+            "id": key,
+            "name": name,
+            "vendor": vendor,
+            "integrated": _integrated_gpu(vendor, name, key),
+            "source": "lhm",
+            "driver": "",
+            "vbios": "",
+            "usage": None if usage is None else min(100.0, max(0.0, usage)),
+            "mem_ctrl": None if mem_ctrl is None else min(100.0, max(0.0, mem_ctrl)),
+            "vram_total": _mb(mem_total),
+            "vram_used": None if mem_used is None else _mb(mem_used),
+            "vram_shared_total": _mb(shared_total),
+            "vram_shared_used": None if shared_used is None else _mb(shared_used),
+            "temp": temp,
+            "hotspot": _pos(_pick(temps, ("gpu hot spot",))),
+            "mem_junction": _pos(_pick(temps, ("gpu memory junction",))) or _pos(_pick(temps, ("gpu memory",))),
+            "power_w": _pos(_pick(powers, ("gpu package", "gpu ppt", "gpu power", "gpu total", "gpu core"))),
+            "power_limit_w": None,
+            "power_default_w": 0,
+            "power_min_w": 0,
+            "power_max_w": 0,
+            "clocks": {
+                "graphics": _pos(_pick(clocks, ("gpu core",))) or _pos(_pick(clocks, ("gpu shader",))),
+                "memory": _pos(_pick(clocks, ("gpu memory",))),
+                "soc": _pos(_pick(clocks, ("gpu soc",))),
+                "shader": _pos(_pick(clocks, ("gpu shader",))),
+                "sm": _pos(_pick(clocks, ("gpu shader",))),
+                "video": _pos(_pick(clocks, ("gpu video",))),
+            },
+            "max_clocks": {},
+            "fans_pct": [
+                s["value"] for s in rows
+                if s["type"] == "Control" and s["value"] is not None and (
+                    s["name"].lower().startswith("gpu fan") or s["name"].lower() == "gpu"
+                )
+            ],
+            "fan_rpm": [s["value"] for s in rows if s["type"] == "Fan" and s["value"] is not None],
+            "pstate": -1,
+            "pcie_gen": 0,
+            "pcie_width": 0,
+            "pcie_max_gen": 0,
+            "pcie_max_width": 0,
+            "encoder": None if encoder is None else min(100.0, max(0.0, encoder)),
+            "decoder": None if decoder is None else min(100.0, max(0.0, decoder)),
+            "voltage": _pos(_pick(volts, ("gpu core voltage", "gpu core"))),
+            "pcie_rx": _val(_pick(throughput, ("gpu pcie rx",))),
+            "pcie_tx": _val(_pick(throughput, ("gpu pcie tx",))),
+            "energy_wh": None,
+            "thresholds": {},
+            "throttle": [],
+            "luid": "",
+            "lhm_engines": _engine_loads(loads),
+        })
+    return devices
+
+
+def primary_gpu(devices: list[dict]) -> dict | None:
+    """Discrete card when one is present, otherwise the only (integrated) GPU."""
+    return next((d for d in devices if not d.get("integrated")), devices[0] if devices else None)
+
+
+def legacy_gpu(devices: list[dict]) -> dict:
+    """Shape historically published as sensors.gpu (one card, supplemental fields)."""
+    primary = primary_gpu(devices)
+    if primary is None:
+        return {"hotspot": None, "mem_junction": None, "voltage": None, "power": None, "fan_rpm": [], "pcie_rx": None, "pcie_tx": None}
+    return {
+        "hotspot": primary["hotspot"],
+        "mem_junction": primary["mem_junction"],
+        "voltage": primary["voltage"],
+        "power": primary["power_w"],
+        "fan_rpm": primary["fan_rpm"],
+        "pcie_rx": primary["pcie_rx"],
+        "pcie_tx": primary["pcie_tx"],
+    }
 
 
 class HardwareMonitor:
@@ -180,19 +363,11 @@ class HardwareMonitor:
         temps = [{"hw": s["hw"], "temp": s["value"]} for s in mem if s["type"] == "Temperature" and s["value"]]
         return {"dimms": len(dimms), "temps": temps}
 
+    def gpus(self) -> list[dict]:
+        return gpu_devices(self.sensors())
+
     def gpu(self) -> dict:
-        gpu = [s for s in self.sensors() if s["group"] == "gpu"]
-        temps = [s for s in gpu if s["type"] == "Temperature" and s["value"]]
-        throughput = [s for s in gpu if s["type"] == "Throughput"]
-        return {
-            "hotspot": _val(_pick(temps, ("gpu hot spot",))),
-            "mem_junction": _val(_pick(temps, ("gpu memory junction",))),
-            "voltage": _val(_pick([s for s in gpu if s["type"] == "Voltage"], ("gpu core voltage",))),
-            "power": _val(_pick([s for s in gpu if s["type"] == "Power"], ("gpu package", "gpu power", "gpu core"))),
-            "fan_rpm": [s["value"] for s in gpu if s["type"] == "Fan" and s["value"] is not None],
-            "pcie_rx": _val(_pick(throughput, ("gpu pcie rx",))),
-            "pcie_tx": _val(_pick(throughput, ("gpu pcie tx",))),
-        }
+        return legacy_gpu(self.gpus())
 
     def fans(self) -> list[dict]:
         sensors = self.sensors()
@@ -221,6 +396,7 @@ class HardwareMonitor:
 
     def voltages(self) -> list[dict]:
         out = []
+        gpu_cores = []
         for s in self.sensors():
             if s["type"] != "Voltage" or s["value"] is None:
                 continue
@@ -229,6 +405,10 @@ class HardwareMonitor:
                 out.append({"id": s["id"], "name": s["name"], "group": "board", "value": s["value"], "nominal": _BOARD_VOLTAGES[key]})
             elif s["group"] == "cpu" and key in _CPU_VCORE_NAMES[:2] + _CPU_SOC_NAMES and _svi(s) is not None:
                 out.append({"id": s["id"], "name": "CPU " + s["name"].split(" ")[0], "group": "cpu", "value": s["value"], "nominal": None})
-            elif s["group"] == "gpu" and key == "gpu core voltage":
-                out.append({"id": s["id"], "name": s["name"], "group": "gpu", "value": s["value"], "nominal": None})
+            elif s["group"] == "gpu" and key in ("gpu core voltage", "gpu core") and _pos(s) is not None:
+                gpu_cores.append(s)
+        multi = len(gpu_cores) > 1
+        for s in gpu_cores:
+            label = f"{s['hw']} · {s['name']}" if multi else s["name"]
+            out.append({"id": s["id"], "name": label, "group": "gpu", "value": s["value"], "nominal": None})
         return out
