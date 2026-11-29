@@ -1,4 +1,4 @@
-Dashboard — à installer sur un autre PC (v0.8.1)
+Dashboard — à installer sur un autre PC (v0.8.2)
 ================================================
 
 Windows 10 ou 11, 64 bits.

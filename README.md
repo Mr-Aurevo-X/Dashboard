@@ -1,6 +1,6 @@
 # Dashboard — Mr-Aurevo-X
 
-**v0.8.1** — Tableau de bord système léger (CPU, GPU, RAM, ventilateurs, stockage, réseau, connexions), thème **Void Glow**.
+**v0.8.2** — Tableau de bord système léger (CPU, GPU, RAM, ventilateurs, stockage, réseau, connexions), thème **Void Glow**.
 
 ### Onglet CPU
 
@@ -84,7 +84,7 @@ Licence du code : **PolyForm Noncommercial 1.0.0** (`LICENSE`). Composants tiers
 
 ## Exe (autre PC)
 
-Release publique : [Dashboard-Releases v0.8.1](https://github.com/Mr-Aurevo-X/Dashboard-Releases/releases/tag/v0.8.1) (`Dashboard.zip`).  
+Release publique : [Dashboard-Releases v0.8.2](https://github.com/Mr-Aurevo-X/Dashboard-Releases/releases/tag/v0.8.2) (`Dashboard.zip`).  
 Prérequis machine (WebView2, PawnIO, Npcap) : voir ce README / `INSTALL.txt` partie A.
 
 ## Lancer (dev)

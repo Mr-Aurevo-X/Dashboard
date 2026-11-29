@@ -33,6 +33,18 @@
 
   const rate = (bps) => (bps > 0 ? `${fmtBytes(bps)}/s` : "—");
 
+  /** GeoLite stores a French name. The visible label follows the sidebar language. */
+  function countryName(code, fallback) {
+    const iso = String(code || "").toUpperCase();
+    if (!/^[A-Z]{2}$/.test(iso)) return fallback || "";
+    try {
+      const loc = window.DashI18n ? window.DashI18n.locale() : "fr-FR";
+      const label = new Intl.DisplayNames([loc], { type: "region" }).of(iso);
+      if (label && label.toUpperCase() !== iso) return label;
+    } catch (_) {}
+    return fallback || iso;
+  }
+
   function hashColor(name) {
     let h = 0;
     for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
@@ -93,7 +105,7 @@
   function rowMatches(c, q) {
     if (proto !== "all" && c.proto !== proto) return false;
     if (!q) return true;
-    return [c.program, c.remote, c.host, c.asn, c.service, c.country, c.country_name, String(c.rport)]
+    return [c.program, c.remote, c.host, c.asn, c.service, c.country, countryName(c.country, c.country_name), String(c.rport)]
       .some((v) => String(v || "").toLowerCase().includes(q));
   }
 
@@ -151,7 +163,7 @@
           `<td class="mono"><span class="sensitive">${esc(c.remote)}</span><small>:${c.rport}</small></td>` +
           `<td class="ellip" title="${esc(isPrivate() ? c.asn : [c.host, c.asn].filter(Boolean).join("\n"))}">` +
           `${c.host && !isPrivate() ? `<span class="sensitive">${esc(c.host)}</span>` : esc(c.asn || "—")}</td>` +
-          `<td>${c.country ? `<span class="cc" title="${esc(c.country_name)}">${esc(c.country)}</span>` : "—"}</td>` +
+          `<td>${c.country ? `<span class="cc" title="${esc(countryName(c.country, c.country_name))}">${esc(c.country)}</span>` : "—"}</td>` +
           `<td>${esc(c.service || "—")}</td>` +
           `<td><span class="state s-${(c.state || "").toLowerCase()}">${esc(c.state || "—")}</span></td>` +
           `<td class="mono num rx">${rate(c.rx_bps)}</td>` +
@@ -202,7 +214,7 @@
       $("cxTopCountries"),
       res.countries,
       (c) => c.conns,
-      (c) => `<span class="cc">${esc(c.code)}</span> ${esc(c.name)}`,
+      (c) => `<span class="cc">${esc(c.code)}</span> ${esc(countryName(c.code, c.name))}`,
       (c) => t("connBytes", { n: c.conns, b: fmtBytes(c.bytes) })
     );
     topList($("cxTopServices"), res.services, (s2) => s2.conns, (s2) => `<b>${esc(s2.name)}</b>`, (s2) => t("connCount", { n: s2.conns }));
