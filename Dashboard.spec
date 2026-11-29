@@ -5,7 +5,7 @@ a = Analysis(
     ['host\\host.py'],
     pathex=['host'],
     binaries=[],
-    datas=[('ui', 'ui'), ('data', 'data'), ('bin', 'bin'), ('VERSION', '.')],
+    datas=[('ui', 'ui'), ('data', 'data'), ('bin', 'bin'), ('VERSION', '.'), ('LICENSE', '.'), ('NOTICE', '.')],
     hiddenimports=['clr', 'drives', 'disk_sensors', 'net', 'capture', 'conntable', 'connmon', 'mmdb', 'services', 'pdh', 'cpu', 'gpu', 'lhm', 'memory', 'procs', 'sysinfo', 'battery', 'window_chrome'],
     hookspath=[],
     hooksconfig={},

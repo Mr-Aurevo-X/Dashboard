@@ -1163,6 +1163,12 @@
   clip: rect(0 0 0 0);
 }
 
+.cx-credit {
+  margin: 6px 0 0;
+  color: var(--muted, #8b909c);
+  font-size: 0.68rem;
+}
+
 .cx-banner {
   margin-bottom: 14px;
   padding: 10px 14px;

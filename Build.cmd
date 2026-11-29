@@ -8,6 +8,8 @@ if exist "%~dp0.venv\Scripts\python.exe" (
 )
 if exist "dist\Dashboard.exe" (
   copy /Y "dist\Dashboard.exe" "Dashboard.exe" >nul
+  copy /Y "LICENSE" "dist\LICENSE" >nul
+  copy /Y "NOTICE" "dist\NOTICE" >nul
   echo OK: Dashboard.exe
 ) else (
   echo Build failed.

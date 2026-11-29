@@ -63,7 +63,7 @@ Tableau de bord système léger (CPU, GPU, RAM, ventilateurs, stockage, réseau,
 ### Onglet Connexions (mécaniques de K-9)
 
 - Connexions TCP/UDP actives par programme (tables TCP/UDP de Windows) et débit par connexion via capture **Npcap** (en-têtes seulement, rien n'est stocké). Sans Npcap : liste disponible, débits absents.
-- Pays et opérateur (ASN) via les bases **GeoLite2** embarquées (`data/geo`), services reconnus par port, noms d'hôtes par DNS inverse (désactivable).
+- Pays et opérateur (ASN) via les bases **GeoLite2** embarquées (`data/geo`, incluses dans l'exe). Sans elles, l'onglet reste utilisable : pays et ASN vides. Services reconnus par port, noms d'hôtes par DNS inverse (désactivable).
 - Top programmes / pays / services, tableau filtrable (TCP / UDP, recherche).
 - Alertes : IP présente dans la liste noire, nouveau programme réseau, programme au-dessus d'un seuil (Mo/s, 0 = désactivé).
 - Liste noire importable (`.txt`, une IP par ligne, `#` = commentaire), stockée dans `%LOCALAPPDATA%\Mr-Aurevo-X\Dashboard\blacklist.txt`.
@@ -75,7 +75,9 @@ Capteurs matériels (températures CPU / carte mère, ventilateurs, tensions) : 
 
 Mode **PRIVÉ** (barre latérale, `Ctrl+Shift+H`) : masque IP, MAC et noms d'hôtes sur tous les onglets.
 
-This product includes GeoLite2 data created by MaxMind, available from <https://www.maxmind.com>.
+This product includes GeoLite Data created by MaxMind, available from <https://www.maxmind.com>.
+
+Licence du code : **PolyForm Noncommercial 1.0.0** (`LICENSE`). Composants tiers : `NOTICE`. Rafraîchissement facultatif des bases déjà présentes dans `data\geo` : `tools\download_geo.bat` (écrase ces fichiers). Clé MaxMind : `MAXMIND_LICENSE_KEY`, ou `tools\maxmind.key` / `%LOCALAPPDATA%\Mr-Aurevo-X\Dashboard\maxmind.key` (jamais commité). Identifiant de compte facultatif : `MAXMIND_ACCOUNT_ID` (la clé ne passe pas dans l'URL).
 
 ## Exe (autre PC)
 
@@ -90,6 +92,8 @@ tools\download_lhm.bat
 Lancer.bat
 ```
 
+`tools\download_geo.bat` est facultatif : il écrase les bases GeoLite2 de `data\geo`.
+
 Guide détaillé : `INSTALL.txt`.
 
 ## Build
@@ -99,4 +103,4 @@ tools\download_lhm.bat
 Build.cmd
 ```
 
-→ `Dashboard.exe` (PyInstaller, fenêtré).
+→ `Dashboard.exe` (PyInstaller, fenêtré). Le dossier `data` (bases GeoLite2 comprises) est embarqué. `LICENSE` et `NOTICE` sont copiés dans `dist\`. Pour embarquer une copie plus récente : `tools\download_geo.bat` avant `Build.cmd`.

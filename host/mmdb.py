@@ -154,33 +154,53 @@ class Reader:
         raise MmdbError(f"unsupported data type {kind}")
 
 
+_OPEN_ERRORS = (OSError, MmdbError, ValueError, KeyError, IndexError, struct.error, UnicodeError)
+
+
+def _open_reader(path: Path) -> Reader | None:
+    """None when the database is missing, empty, or unreadable."""
+    try:
+        if not path.is_file() or path.stat().st_size < 16:
+            return None
+        return Reader(path)
+    except _OPEN_ERRORS:
+        return None
+
+
 class Geo:
-    """Country + ASN lookups (GeoLite2), cached per IP."""
+    """Country + ASN lookups (GeoLite2), cached per IP. Missing databases stay unavailable."""
 
     def __init__(self, data_dir: Path) -> None:
-        country = data_dir / "GeoLite2-Country.mmdb"
-        asn = data_dir / "GeoLite2-ASN.mmdb"
-        self._country = Reader(country) if country.is_file() else None
-        self._asn = Reader(asn) if asn.is_file() else None
+        self._country = _open_reader(data_dir / "GeoLite2-Country.mmdb")
+        self._asn = _open_reader(data_dir / "GeoLite2-ASN.mmdb")
         self.lookup = lru_cache(maxsize=8192)(self._lookup)
 
     @property
     def available(self) -> bool:
         return self._country is not None or self._asn is not None
 
+    def _record(self, reader: Reader | None, packed_ip: bytes) -> dict | None:
+        if reader is None:
+            return None
+        try:
+            found = reader.lookup(packed_ip)
+        except _OPEN_ERRORS:
+            return None
+        return found if isinstance(found, dict) else None
+
     def _lookup(self, packed_ip: bytes) -> tuple[str, str, str]:
         """(iso_code, country name FR, 'Org (ASn)')"""
         code = name = org = ""
-        if self._country is not None:
-            rec = self._country.lookup(packed_ip) or {}
-            c = rec.get("country") or rec.get("registered_country") or {}
-            code = c.get("iso_code", "")
-            names = c.get("names", {})
-            name = names.get("fr") or names.get("en", "")
-        if self._asn is not None:
-            rec = self._asn.lookup(packed_ip) or {}
-            if rec.get("autonomous_system_number"):
-                org = f'{rec.get("autonomous_system_organization", "")} (AS{rec["autonomous_system_number"]})'.strip()
+        rec = self._record(self._country, packed_ip) or {}
+        country = rec.get("country") or rec.get("registered_country") or {}
+        if isinstance(country, dict):
+            code = country.get("iso_code", "") or ""
+            names = country.get("names", {})
+            if isinstance(names, dict):
+                name = names.get("fr") or names.get("en", "") or ""
+        rec = self._record(self._asn, packed_ip) or {}
+        if rec.get("autonomous_system_number"):
+            org = f'{rec.get("autonomous_system_organization", "")} (AS{rec["autonomous_system_number"]})'.strip()
         return code, name, org
 
 

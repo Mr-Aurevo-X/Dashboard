@@ -1,0 +1,127 @@
+NOTICE — composants tiers
+Dashboard
+Copyright (c) 2026 Mr-Aurevo-X
+
+Licence du projet : PolyForm Noncommercial 1.0.0 (fichier LICENSE).
+https://polyformproject.org/licenses/noncommercial/1.0.0
+
+Ce fichier crédite les composants fournis avec Dashboard ou téléchargés par les scripts du dépôt. Il ne relicencie pas ces composants. Le code Dashboard reste sous PolyForm Noncommercial 1.0.0.
+
+
+1. LibreHardwareMonitorLib 0.9.6
+   Mozilla Public License 2.0
+   https://github.com/LibreHardwareMonitor/LibreHardwareMonitor
+   Code source de la version utilisée :
+   https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/releases/tag/v0.9.6
+   Licence MPL-2.0 : https://www.mozilla.org/MPL/2.0/
+
+   Non versionné. tools/download_lhm.bat vérifie le SHA-256 de LibreHardwareMonitorLib.dll et le dépose dans bin/ (ignoré par git). PyInstaller peut l'inclure dans Dashboard.exe. La forme exécutable reste accompagnée de l'indication ci-dessus pour obtenir le code source (MPL-2.0, section 3.2).
+
+   L'archive officielle v0.9.6 contient aussi les DLL qui accompagnent la bibliothèque (HidSharp, RAMSPDToolkit-NDD, DiskInfoToolkit, BlackSharp.Core, assemblies .NET listés dans tools/download_lhm.bat). Leurs licences sont celles de cette archive. Ce dépôt ne les modifie pas et ne les relicencie pas.
+
+
+2. Polices embarquées — SIL Open Font License 1.1
+   Texte complet, avec les copyrights : ui/fonts/OFL.txt
+   https://openfontlicense.org
+
+   Outfit
+   Copyright 2021 The Outfit Project Authors (https://github.com/Outfitio/Outfit-Fonts)
+   Fichiers : ui/fonts/outfit-latin-*-normal.woff2
+
+   JetBrains Mono
+   Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
+   Fichiers : ui/fonts/jetbrains-mono-latin-*-normal.woff2
+
+   Ces woff2 sont un sous-ensemble latin (version modifiée au sens de l'OFL : sous-ensemble et format). Les en-têtes OFL amont copiés dans ui/fonts/OFL.txt ne déclarent pas de Reserved Font Name.
+
+
+3. Données GeoLite2 (MaxMind)
+   Éditions : GeoLite2-Country, GeoLite2-ASN.
+   Emplacement : data/geo, versionnées et embarquées dans Dashboard.exe avec le dossier data.
+   Rafraîchissement facultatif : tools/download_geo.bat écrase data/geo.
+   Clé : variable MAXMIND_LICENSE_KEY, ou fichier tools/maxmind.key, ou
+   %LOCALAPPDATA%\Mr-Aurevo-X\Dashboard\maxmind.key
+   Identifiant de compte facultatif : MAXMIND_ACCOUNT_ID (la clé ne passe alors pas dans l'URL).
+   La clé n'est jamais commitée.
+
+   This product includes GeoLite Data created by MaxMind, available from https://www.maxmind.com.
+
+   Conditions : GeoLite End User License Agreement
+   https://www.maxmind.com/en/geolite/eula
+
+   La licence GeoLite demande de remplacer les bases périmées : cesser d'utiliser une ancienne version au plus tard 30 jours après la publication d'une mise à jour par MaxMind, et ne pas retirer les notices livrées avec l'archive. tools/download_geo.bat sert à ce remplacement : il écrase les fichiers de data/geo. Sans bases, Dashboard démarre ; le pays et l'ASN restent indisponibles.
+
+
+4. Dépendances Python empaquetées dans Dashboard.exe
+   pywebview — BSD-3-Clause
+   Copyright (c) 2014-2017, Roman Sirokov
+   https://github.com/r0x0r/pywebview
+
+   Redistribution and use in source and binary forms, with or without
+   modification, are permitted provided that the following conditions are met:
+
+   * Redistributions of source code must retain the above copyright notice, this
+     list of conditions and the following disclaimer.
+
+   * Redistributions in binary form must reproduce the above copyright notice,
+     this list of conditions and the following disclaimer in the documentation
+     and/or other materials provided with the distribution.
+
+   * Neither the name of the copyright holder nor the names of its
+     contributors may be used to endorse or promote products derived from
+     this software without specific prior written permission.
+
+   THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+   AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+   IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+   DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+   FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+   DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+   SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+   CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+   OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+   OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+   pythonnet — MIT
+   Copyright (c) 2006-2021 the contributors of the Python.NET project
+   https://github.com/pythonnet/pythonnet
+
+   Permission is hereby granted, free of charge, to any person obtaining a
+   copy of this software and associated documentation files (the "Software"),
+   to deal in the Software without restriction, including without limitation
+   the rights to use, copy, modify, merge, publish, distribute, sublicense,
+   and/or sell copies of the Software, and to permit persons to whom the
+   Software is furnished to do so, subject to the following conditions:
+
+   The above copyright notice and this permission notice shall be included
+   in all copies or substantial portions of the Software.
+
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+   OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL
+   THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+   LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+   FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+   DEALINGS IN THE SOFTWARE.
+
+   PyInstaller (outil de build ; bootloader lié dans Dashboard.exe)
+   Copyright (c) 2010-2023, PyInstaller Development Team
+   Copyright (c) 2005-2009, Giovanni Bajo
+   Based on previous work under copyright (c) 2002 McMillan Enterprises, Inc.
+   https://github.com/pyinstaller/pyinstaller
+
+   Le bootloader est sous GNU GPL 2.0 (ou version ultérieure), avec cette exception :
+
+   In addition to the permissions in the GNU General Public License, the
+   authors give you unlimited permission to link or embed compiled bootloader
+   and related files into combinations with other programs, and to distribute
+   those combinations without any restriction coming from the use of those
+   files. (The General Public License restrictions do apply in other respects;
+   for example, they cover modification of the files, and distribution when
+   not linked into a combined executable.)
+
+   Cette exception ne relicencie pas le code Dashboard. Les run-time hooks PyInstaller éventuellement embarqués sont sous Apache-2.0. Texte complet : https://github.com/pyinstaller/pyinstaller/blob/develop/COPYING.txt
+
+
+5. Logiciels installés à part, non inclus dans ce dépôt
+   WebView2 Runtime (Microsoft), pilote PawnIO, Npcap (https://npcap.com) pour les débits de l'onglet Connexions. Leurs licences sont celles de leurs éditeurs.

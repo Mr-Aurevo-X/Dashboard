@@ -33,6 +33,22 @@ Sans le pilote NVIDIA : l'onglet GPU n'a pas les jauges NVML (moteurs et
 processus Windows restent là).
 
 
+Pays et ASN
+-----------
+
+Les bases sont déjà dans data\geo et dans Dashboard.exe. Ne pas les
+supprimer.
+
+Pour les remplacer par une copie plus récente (le script écrase data\geo) :
+copie tools\maxmind.key.example vers tools\maxmind.key, ou vers
+%LOCALAPPDATA%\Mr-Aurevo-X\Dashboard\maxmind.key, et mets la clé.
+Ce fichier ne se committe pas. Puis :
+
+    tools\download_geo.bat
+
+This product includes GeoLite Data created by MaxMind, available from https://www.maxmind.com.
+
+
 B. En plus, seulement si tu n'utilises pas Dashboard.exe
 --------------------------------------------------------
 
@@ -63,6 +79,10 @@ Déjà dans le dossier — ne pas supprimer
 - data\geo\   pays et opérateur (onglet Connexions)
 - ui\         l'interface
 - host\       le programme, si tu lances en Python
+- LICENSE     licence du code (PolyForm Noncommercial 1.0.0)
+- NOTICE      crédits des composants tiers
+
+This product includes GeoLite Data created by MaxMind, available from https://www.maxmind.com.
 
 Inutile d'installer K-9, HWiNFO ou Afterburner.
 L'onglet Batterie n'apparaît que sur un portable.

@@ -9,3 +9,14 @@ dist/
 /bin/
 ui/_preview*.json
 Thumbs.db
+
+# Scratch left by tools/download_geo.bat. The .mmdb files in data/geo stay tracked.
+data/geo/.*.partial
+data/geo/GeoLite2-*.COPYRIGHT.txt
+data/geo/GeoLite2-*.LICENSE.txt
+data/geo/*.tar.gz
+data/geo/*.zip
+
+# MaxMind license key. Never commit. See tools/maxmind.key.example.
+tools/maxmind.key
+maxmind.key
