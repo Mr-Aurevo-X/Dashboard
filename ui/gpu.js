@@ -31,7 +31,7 @@
   const pcieLabel = (gen, width) => (gen ? `PCIe ${gen}.0 x${width}` : "");
   const fmtW = (w) => `${Math.round(w)} W`;
   const fmtRate = (bytesPerSec) => `${fmtBytes(bytesPerSec)}/s`;
-  const fmtWh = (wh) => (wh == null ? "—" : `${wh.toFixed(wh < 10 ? 2 : 1).replace(".", ",")} Wh`);
+  const fmtWh = (wh) => (wh == null ? "—" : `${D.numFixed(wh, wh < 10 ? 2 : 1)} Wh`);
   const sourceLabel = (g) => (g.source === "nvml" ? "NVML" : "LibreHardwareMonitor");
 
   function vramPair(used, total) {
@@ -45,8 +45,8 @@
     const rpm = g?.fan_rpm?.[0];
     const pct = g?.fans_pct?.[0];
     if (rpm == null && pct == null) return "—";
-    if (!rpm && !pct) return "arrêt (0 dB)";
-    return [rpm != null ? `${fmtNum(rpm)} tr/min` : "", pct != null ? `${Math.round(pct)} %` : ""].filter(Boolean).join(" · ");
+    if (!rpm && !pct) return D.t("fanStop0");
+    return [rpm != null ? `${fmtNum(rpm)} ${D.t("rpm")}` : "", pct != null ? `${Math.round(pct)} %` : ""].filter(Boolean).join(" · ");
   }
 
   function shortName(g) {
@@ -101,7 +101,7 @@
     return gpus[0];
   }
 
-  const STANDARD_NOTE = "Mode standard : les capteurs LibreHardwareMonitor (AMD, Intel, compléments NVIDIA) demandent un lancement administrateur (Lancer.bat). NVML et les moteurs Windows restent affichés.";
+  const standardNote = () => D.t("gpuStandard");
 
   function cardHasMetrics(g) {
     if (!g) return false;
@@ -111,21 +111,19 @@
   function emptyHint(res) {
     const sensors = res.sensors || {};
     if (!res.gpu?.nvml && (sensors.status === "loading" || sensors.status === "idle")) {
-      return "Initialisation des capteurs matériels (≈ 5 s)…";
+      return D.t("gpuInit");
     }
     if (!res.gpu?.nvml && sensors.status === "unavailable") {
-      return res.admin === false
-        ? STANDARD_NOTE
-        : "Capteurs GPU indisponibles (NVML absent, LibreHardwareMonitor indisponible). Les moteurs Windows restent affichés.";
+      return res.admin === false ? standardNote() : D.t("gpuDown");
     }
-    if (res.admin === false) return STANDARD_NOTE;
-    return "Aucune carte graphique détectée. Les moteurs et processus Windows restent affichés.";
+    if (res.admin === false) return standardNote();
+    return D.t("gpuNone");
   }
 
   function showGauge(el, fraction, main, unit, sub, missing) {
     el.classList.toggle("is-missing", Boolean(missing));
     D.setSegments(el, missing ? 0 : fraction);
-    D.setReadout(el, missing ? "—" : main, missing ? "" : unit, sub || (missing ? "indisponible" : ""));
+    D.setReadout(el, missing ? "—" : main, missing ? "" : unit, sub || (missing ? D.t("unavailable") : ""));
   }
 
   function paintKpi(id, text) {
@@ -135,16 +133,17 @@
   }
 
   function setSpecs(g) {
-    const key = [g.id, g.name, g.driver, g.pcie_gen, g.pcie_width, g.vram_total, g.source].join("|");
+    const lang = window.DashI18n ? window.DashI18n.getLang() : "fr";
+    const key = [lang, g.id, g.name, g.driver, g.pcie_gen, g.pcie_width, g.vram_total, g.source].join("|");
     if (key === specsKey) return;
     specsKey = key;
-    $("gpuName").textContent = g.name || "Carte graphique";
+    $("gpuName").textContent = g.name || D.t("gpuCard");
     const mem = memoryOf(g);
     $("gpuMeta").textContent = [
-      g.integrated ? "iGPU" : "Dédié",
-      mem && !mem.shared ? `${Math.round(mem.total / 1024 ** 3)} Go VRAM` : "",
-      mem?.shared ? "mémoire partagée" : "",
-      g.driver && `pilote ${g.driver}`,
+      g.integrated ? D.t("igpu") : D.t("dedicated"),
+      mem && !mem.shared ? D.t("vramWord", { n: Math.round(mem.total / 1024 ** 3) }) : "",
+      mem?.shared ? D.t("sharedMem") : "",
+      g.driver && D.t("driver", { n: g.driver }),
       pcieLabel(g.pcie_gen, g.pcie_width),
       sourceLabel(g),
     ].filter(Boolean).join(" · ");
@@ -153,39 +152,39 @@
       ? `${fmtW(g.power_default_w)} (${Math.round(g.power_min_w)}–${Math.round(g.power_max_w)})`
       : "";
     D.specList($("gpuSpecs"), [
-      ["Fabricant", g.vendor],
-      ["Source", sourceLabel(g)],
-      ["Mémoire vidéo", mem && !mem.shared ? fmtBytes(mem.total) : ""],
-      ["Mémoire partagée", mem?.shared ? fmtBytes(mem.total) : ""],
-      ["Pilote", g.driver],
+      [D.t("specVendor"), g.vendor],
+      [D.t("specSource"), sourceLabel(g)],
+      [D.t("specVram"), mem && !mem.shared ? fmtBytes(mem.total) : ""],
+      [D.t("specShared"), mem?.shared ? fmtBytes(mem.total) : ""],
+      [D.t("specDriver"), g.driver],
       ["VBIOS", g.vbios],
-      ["Lien PCIe", [
+      [D.t("specPcie"), [
         pcieLabel(g.pcie_gen, g.pcie_width),
         g.pcie_max_gen && (g.pcie_max_gen !== g.pcie_gen || g.pcie_max_width !== g.pcie_width)
           ? `max ${g.pcie_max_gen}.0 x${g.pcie_max_width}`
           : "",
       ].filter(Boolean).join(" · ")],
-      ["Fréquence GPU max", g.max_clocks?.graphics ? fmtMHz(g.max_clocks.graphics) : ""],
-      ["Fréquence mémoire max", g.max_clocks?.memory ? fmtMHz(g.max_clocks.memory) : ""],
-      ["Limite de puissance", powerLimit],
-      ["Ralentissement thermique", limits.slowdown ? fmtTemp(limits.slowdown) : ""],
-      ["Arrêt thermique", limits.shutdown ? fmtTemp(limits.shutdown) : ""],
+      [D.t("specGpuMax"), g.max_clocks?.graphics ? fmtMHz(g.max_clocks.graphics) : ""],
+      [D.t("specMemMax"), g.max_clocks?.memory ? fmtMHz(g.max_clocks.memory) : ""],
+      [D.t("specPower"), powerLimit],
+      [D.t("specSlow"), limits.slowdown ? fmtTemp(limits.slowdown) : ""],
+      [D.t("specShutdown"), limits.shutdown ? fmtTemp(limits.shutdown) : ""],
     ]);
   }
 
   function ensureKpis() {
     if (setKpi) return;
     setKpi = D.kpiTiles($("gpuKpis"), [
-      { id: "memclk", label: "Fréq. mémoire", color: "#3fb8ff" },
-      { id: "memctrl", label: "Contrôleur mémoire", color: "#7c6cff" },
-      { id: "fan", label: "Ventilateur", color: "#4fd1ff" },
-      { id: "volt", label: "Tension", color: "#f0b446" },
+      { id: "memclk", i18n: "kpiMemClk", color: "#3fb8ff" },
+      { id: "memctrl", i18n: "kpiMemCtrl", color: "#7c6cff" },
+      { id: "fan", i18n: "kpiFan", color: "#4fd1ff" },
+      { id: "volt", i18n: "kpiVoltGpu", color: "#f0b446" },
       { id: "rx", label: "PCIe ↓", color: "#2fd6b5" },
       { id: "tx", label: "PCIe ↑", color: "#b06bff" },
-      { id: "enc", label: "Encodeur", color: "#ff6e3c" },
-      { id: "dec", label: "Décodeur", color: "#ff2d55" },
-      { id: "memtemp", label: "Temp. mémoire", color: "#8be04e" },
-      { id: "energy", label: "Énergie (session)", color: "#f0b446" },
+      { id: "enc", i18n: "kpiEnc", color: "#ff6e3c" },
+      { id: "dec", i18n: "kpiDec", color: "#ff2d55" },
+      { id: "memtemp", i18n: "kpiMemTemp", color: "#8be04e" },
+      { id: "energy", i18n: "kpiEnergy", color: "#f0b446" },
     ]);
   }
 
@@ -221,7 +220,7 @@
             );
           })
           .join("")
-      : '<p class="muted">Compteurs moteurs indisponibles.</p>';
+      : `<p class="muted">${esc(D.t("noEngines"))}</p>`;
   }
 
   function renderThrottle(list) {
@@ -232,14 +231,14 @@
       .join("");
     const thermal = active.some((r) => r.id.includes("thermal") || r.id === "hw_slowdown" || r.id === "power_brake");
     $("gpuThrottleNote").textContent = !known
-      ? "Non pris en charge par cette carte."
+      ? D.t("thrUnknown")
       : thermal
-        ? "Le GPU baisse sa fréquence pour se protéger : vérifie la ventilation."
+        ? D.t("thrThermal")
         : active.some((r) => r.id === "power")
-          ? "Limité par sa puissance max — normal en pleine charge."
+          ? D.t("thrPower")
           : list.find((r) => r.id === "idle")?.on
-            ? "Au repos : fréquence basse pour économiser l'énergie."
-            : "Aucun limiteur actif : le GPU peut monter à sa fréquence max.";
+            ? D.t("thrIdle")
+            : D.t("thrNone");
   }
 
   function renderProcs(list) {
@@ -250,7 +249,7 @@
         `<td class="bar-cell"><div class="mini-bar"><i style="width:${((p.usage / Math.max(top, 25)) * 100).toFixed(1)}%;--c:${colorAt(p.usage / 100)}"></i></div><span class="mono">${fmtPct(p.usage, 1)}</span></td>` +
         `<td class="mono num">${p.vram ? fmtBytes(p.vram) : "—"}</td></tr>`
       )
-      .join("") || '<tr><td colspan="4" class="muted">Aucun processus n\'utilise le GPU.</td></tr>';
+      .join("") || `<tr><td colspan="4" class="muted">${esc(D.t("noGpuProc"))}</td></tr>`;
   }
 
   function paintSide(g) {
@@ -290,20 +289,20 @@
       hint.textContent = text;
       $("gpuGauges").hidden = true;
       $("gpuChartMem").textContent = "VRAM";
-      $("gpuName").textContent = "Carte graphique";
+      $("gpuName").textContent = D.t("gpuCard");
       $("gpuMeta").textContent = text;
       specsKey = "";
       $("gpuThrottle").innerHTML = "";
       $("gpuThrottleNote").textContent = "";
       D.specList($("gpuSpecs"), []);
     } else {
-      const quiet = res.admin === false && !cardHasMetrics(g) ? STANDARD_NOTE : "";
+      const quiet = res.admin === false && !cardHasMetrics(g) ? standardNote() : "";
       hint.hidden = !quiet;
       hint.textContent = quiet;
       $("gpuGauges").hidden = false;
       setSpecs(g);
       ensureKpis();
-      showGauge($("gpuGauge"), (g.usage ?? 0) / 100, g.usage == null ? "—" : Math.round(g.usage), "%", g.pstate >= 0 ? `état P${g.pstate}` : "", g.usage == null);
+      showGauge($("gpuGauge"), (g.usage ?? 0) / 100, g.usage == null ? "—" : Math.round(g.usage), "%", g.pstate >= 0 ? D.t("pstate", { n: g.pstate }) : "", g.usage == null);
       const slow = g.thresholds?.slowdown || 95;
       const tempGauge = $("gpuTempGauge");
       showGauge(
@@ -311,13 +310,13 @@
         (g.temp ?? 0) / slow,
         g.temp == null ? "—" : Math.round(g.temp),
         "°C",
-        g.hotspot != null ? `hotspot ${fmtTemp(g.hotspot)}` : `seuil ${slow} °C`,
+        g.hotspot != null ? D.t("hotspotOf", { n: fmtTemp(g.hotspot) }) : D.t("thresholdOf", { n: `${slow} °C` }),
         g.temp == null,
       );
       if (g.temp != null) tempGauge.style.setProperty("--lvl", heatAt(g.temp, slow));
       const mem = memoryOf(g);
-      $("gpuVramCap").textContent = mem?.shared ? "Mémoire partagée" : "VRAM";
-      $("gpuChartMem").textContent = mem?.shared ? "Mémoire" : "VRAM";
+      $("gpuVramCap").textContent = mem?.shared ? D.t("sharedCap") : "VRAM";
+      $("gpuChartMem").textContent = mem?.shared ? D.t("memWord") : "VRAM";
       const memMissing = !mem || mem.used == null;
       const memFrac = mem && mem.total ? (mem.used || 0) / mem.total : 0;
       showGauge(
@@ -334,21 +333,21 @@
         const peak = Math.max(peakPower.get(g.id) || 0, g.power_w);
         peakPower.set(g.id, peak);
         const scale = limit || Math.max(peak * 1.25, g.integrated ? 25 : 75);
-        $("gpuFourthCap").textContent = "Puissance";
-        showGauge(fourth, g.power_w / scale, Math.round(g.power_w), "W", limit ? `limite ${fmtW(limit)}` : peak ? `pic ${fmtW(peak)}` : "", false);
+        $("gpuFourthCap").textContent = D.t("powerCap");
+        showGauge(fourth, g.power_w / scale, Math.round(g.power_w), "W", limit ? D.t("limitOf", { n: fmtW(limit) }) : peak ? D.t("peak", { n: fmtW(peak) }) : "", false);
       } else if (g.clocks?.graphics) {
         const scale = clockScale(g);
-        $("gpuFourthCap").textContent = "Fréquence";
+        $("gpuFourthCap").textContent = D.t("freq");
         showGauge(
           fourth,
           g.clocks.graphics / scale.max,
-          (g.clocks.graphics / 1000).toFixed(2).replace(".", ","),
+          D.numFixed(g.clocks.graphics / 1000, 2),
           "GHz",
-          scale.cap ? `max ${fmtMHz(scale.cap)}` : `pic ${fmtMHz(scale.peak)}`,
+          scale.cap ? `max ${fmtMHz(scale.cap)}` : D.t("peak", { n: fmtMHz(scale.peak) }),
           false,
         );
       } else {
-        $("gpuFourthCap").textContent = "Fréquence";
+        $("gpuFourthCap").textContent = D.t("freq");
         showGauge(fourth, 0, "—", "", "", true);
       }
       const hist = history(g.id);
@@ -396,5 +395,9 @@
   }
 
   window.addEventListener("resize", () => visible && last && render(last));
+  document.addEventListener("dash:lang", () => {
+    specsKey = "";
+    if (visible && last) render(last);
+  });
   D.gpu = { update, setVisible };
 })();

@@ -9,12 +9,23 @@
   const { $, api } = window.Dash;
   const PREF_TAB = "dashboard.tab";
   const TABS = ["cpu", "gpu", "memory", "fans", "storage", "battery", "network", "connections"];
-  const LEGAL_LABELS = {
-    fr: { terms: "CGU", privacy: "Confidentialité", mentions: "Mentions", notices: "Notices" },
-    en: { terms: "Terms", privacy: "Privacy", mentions: "Notice", notices: "Licenses" },
+  const PATH_KEYS = {
+    app: ["pathApp", "pathAppHint"],
+    data: ["pathData", "pathDataHint"],
+    settings: ["pathSettings", "pathSettingsHint"],
   };
-  let legalLang = "fr";
+  function tAbout(key, vars) {
+    return window.DashI18n.t(key, vars);
+  }
+
+  function currentLang() {
+    return window.DashI18n.getLang();
+  }
+
   let openDoc = "";
+  let aboutVer = "";
+  let aboutPaths = [];
+  let bannerInfo = null;
 
   function showTab(tab) {
     let key = TABS.includes(tab) ? tab : "storage";
@@ -43,6 +54,7 @@
   function showBanner(info) {
     const bar = $("releaseBanner");
     if (!bar || !info || !info.updateAvailable) return;
+    bannerInfo = info;
     const remote = String(info.remote || "");
     try {
       if (sessionStorage.getItem("dashboardReleaseDismissed") === remote) return;
@@ -51,19 +63,19 @@
     const text = document.createElement("div");
     text.className = "release-banner-text";
     const title = document.createElement("strong");
-    title.textContent = "Nouvelle version";
+    title.textContent = tAbout("releaseNew");
     const detail = document.createElement("span");
     const local = String(info.local || "");
     detail.textContent = local
-      ? `La version ${remote} est disponible (installée : ${local}).`
-      : `La version ${remote} est disponible.`;
+      ? tAbout("releaseDetail", { ver: remote, local })
+      : tAbout("releaseDetailShort", { ver: remote });
     text.append(title, detail);
     const actions = document.createElement("div");
     actions.className = "release-banner-actions";
     const open = document.createElement("button");
     open.type = "button";
     open.className = "btn small";
-    open.textContent = "Voir la release";
+    open.textContent = tAbout("releaseOpen");
     open.addEventListener("click", async () => {
       const bridge = api();
       try {
@@ -73,7 +85,7 @@
     const close = document.createElement("button");
     close.type = "button";
     close.className = "release-dismiss";
-    close.setAttribute("aria-label", "Fermer");
+    close.setAttribute("aria-label", tAbout("releaseClose"));
     close.textContent = "×";
     close.addEventListener("click", () => {
       try {
@@ -117,17 +129,20 @@
     if (!on) hideBanner();
   }
 
-  function paintLegalLang() {
-    const labels = LEGAL_LABELS[legalLang] || LEGAL_LABELS.fr;
-    document.querySelectorAll("#legalLang [data-lang]").forEach((btn) => {
-      const on = btn.dataset.lang === legalLang;
-      btn.classList.toggle("is-active", on);
-      btn.setAttribute("aria-pressed", String(on));
-    });
-    document.querySelectorAll(".about-legal-links [data-doc]").forEach((btn) => {
-      const key = btn.dataset.doc;
-      if (labels[key]) btn.textContent = labels[key];
-    });
+  function applyAboutChrome() {
+    window.DashI18n.applyDom();
+    if (aboutVer) $("aboutVersion").textContent = tAbout("version", { ver: aboutVer });
+  }
+
+  async function chooseLang(next) {
+    if (next === currentLang()) return;
+    window.DashI18n.setLang(next);
+    renderPaths(aboutPaths);
+    const bridge = api();
+    try {
+      if (bridge && bridge.set_suite_language) await bridge.set_suite_language(next);
+    } catch (_) {}
+    if (openDoc) await showLegal(openDoc);
   }
 
   async function showLegal(name) {
@@ -140,12 +155,12 @@
     });
     let res;
     try {
-      res = await bridge.get_legal_document(name, legalLang);
+      res = await bridge.get_legal_document(name, currentLang());
     } catch (_) {
       res = null;
     }
     body.hidden = false;
-    body.textContent = res && res.ok ? res.text : "Document indisponible.";
+    body.textContent = res && res.ok ? res.text : tAbout("docFail");
   }
 
   function renderPaths(paths) {
@@ -157,16 +172,17 @@
       row.className = "about-path";
       const label = document.createElement("span");
       label.className = "about-path-label";
-      label.textContent = entry.label || "";
+      const keys = PATH_KEYS[entry.id] || [];
+      label.textContent = keys[0] ? tAbout(keys[0]) : (entry.label || "");
       const path = document.createElement("code");
       path.textContent = entry.path || "";
       const hint = document.createElement("span");
       hint.className = "about-note";
-      hint.textContent = entry.hint || "";
+      hint.textContent = keys[1] ? tAbout(keys[1]) : (entry.hint || "");
       const copy = document.createElement("button");
       copy.type = "button";
       copy.className = "btn small";
-      copy.textContent = "Copier";
+      copy.textContent = tAbout("copy");
       copy.addEventListener("click", async () => {
         const bridge = api();
         const hintEl = $("aboutPathCopyHint");
@@ -174,7 +190,7 @@
           const res = bridge && bridge.copy_about_path ? await bridge.copy_about_path(entry.id || "") : null;
           if (hintEl) {
             hintEl.hidden = !(res && res.ok);
-            if (res && res.ok) hintEl.textContent = "Chemin copié.";
+            if (res && res.ok) hintEl.textContent = tAbout("copiedPath");
           }
         } catch (_) {}
       });
@@ -191,21 +207,21 @@
       if (pref) {
         setUpdateBoxes(pref.checkGithubUpdates !== false);
         if (pref.repoUrl) $("aboutRepoUrl").value = pref.repoUrl;
-        legalLang = pref.language === "en" ? "en" : "fr";
       }
     } catch (_) {}
     try {
       const ver = bridge.get_version ? await bridge.get_version() : null;
       if (ver && ver.ok) {
-        $("version").textContent = `v${ver.version}`;
-        $("aboutVersion").textContent = `Version ${ver.version}`;
+        aboutVer = String(ver.version || "");
+        $("version").textContent = `v${aboutVer}`;
       }
     } catch (_) {}
     try {
       const paths = bridge.get_about_local_paths ? await bridge.get_about_local_paths() : null;
-      if (paths && paths.ok) renderPaths(paths.paths);
+      if (paths && paths.ok) aboutPaths = paths.paths || [];
     } catch (_) {}
-    paintLegalLang();
+    applyAboutChrome();
+    renderPaths(aboutPaths);
     if (openDoc) await showLegal(openDoc);
   }
 
@@ -227,18 +243,18 @@
         if (hint) hint.hidden = !(res && res.ok);
       } catch (_) {}
     });
-    $("legalLang")?.addEventListener("click", async (ev) => {
+    const onLangClick = async (ev) => {
       const btn = ev.target.closest("[data-lang]");
       if (!btn) return;
-      const next = btn.dataset.lang === "en" ? "en" : "fr";
-      if (next === legalLang) return;
-      legalLang = next;
-      paintLegalLang();
-      const bridge = api();
-      try {
-        if (bridge && bridge.set_suite_language) await bridge.set_suite_language(next);
-      } catch (_) {}
-      if (openDoc) await showLegal(openDoc);
+      await chooseLang(btn.dataset.lang === "en" ? "en" : "fr");
+    };
+    $("langSwitch")?.addEventListener("click", onLangClick);
+    $("legalLang")?.addEventListener("click", onLangClick);
+    document.addEventListener("dash:lang", () => {
+      applyAboutChrome();
+      renderPaths(aboutPaths);
+      const bar = $("releaseBanner");
+      if (bannerInfo && bar && !bar.hidden) showBanner(bannerInfo);
     });
     document.querySelector(".about-legal-links")?.addEventListener("click", (ev) => {
       const btn = ev.target.closest("[data-doc]");
@@ -261,7 +277,9 @@
     }
     if (bridge && bridge.get_update_check_pref) {
       bridge.get_update_check_pref().then((pref) => {
-        if (pref) setUpdateBoxes(pref.checkGithubUpdates !== false);
+        if (!pref) return;
+        setUpdateBoxes(pref.checkGithubUpdates !== false);
+        window.DashI18n.setLang(pref.language === "en" ? "en" : "fr");
       }).catch(() => {});
     }
     void checkRelease(bridge);

@@ -1,6 +1,6 @@
 # Dashboard — Mr-Aurevo-X
 
-**v0.8.0** — Tableau de bord système léger (CPU, GPU, RAM, ventilateurs, stockage, réseau, connexions), thème **Void Glow**.
+**v0.8.1** — Tableau de bord système léger (CPU, GPU, RAM, ventilateurs, stockage, réseau, connexions), thème **Void Glow**.
 
 ### Onglet CPU
 
@@ -72,7 +72,7 @@
 - Liste noire importable (`.txt`, une IP par ligne, `#` = commentaire), stockée dans `%LOCALAPPDATA%\Mr-Aurevo-X\Dashboard\blacklist.txt`.
 - Bouton « Ouvrir K-9 » si `k9.exe` est trouvé. Chemin : variable `K9_EXE`, ou une ligne dans `%LOCALAPPDATA%\Mr-Aurevo-X\Dashboard\k9.path` (`#` = commentaire). Sinon le bouton reste masqué.
 
-Aucune télémétrie. Au démarrage, si la case « Vérifier les mises à jour » est cochée, Dashboard lit la dernière release GitHub (`Mr-Aurevo-X/Dashboard-Releases`) et affiche un bandeau s’il existe une version plus récente. Rien n’est téléchargé. La case est partagée avec les autres apps (`user-settings.json`). Le DNS inverse de l’onglet Connexions, quand il est activé, interroge le résolveur système. Dépendance Python : `pywebview` (tout le reste via ctypes : kernel32, ntdll, pdh, iphlpapi, wpcap, nvml).
+Aucune télémétrie. Le sélecteur FR | EN est dans la barre latérale (et dans À propos) : il change toute l’interface et enregistre la langue partagée des apps Mr-Aurevo-X. Au démarrage, si la case « Vérifier les mises à jour » est cochée, Dashboard lit la dernière release GitHub (`Mr-Aurevo-X/Dashboard-Releases`) et affiche un bandeau s’il existe une version plus récente. Rien n’est téléchargé. La case est partagée avec les autres apps (`user-settings.json`). Le DNS inverse de l’onglet Connexions, quand il est activé, interroge le résolveur système. Dépendance Python : `pywebview` (tout le reste via ctypes : kernel32, ntdll, pdh, iphlpapi, wpcap, nvml).
 
 Capteurs matériels (températures CPU / carte mère, ventilateurs, tensions) : **LibreHardwareMonitorLib 0.9.6** (MPL-2.0) chargée via pythonnet depuis `bin/`, pilote signé **PawnIO** requis (installé avec LibreHardwareMonitor / FanControl). Récupérer les DLL : `tools\download_lhm.bat` (SHA-256 de chaque DLL, revérifié à chaque lancement du script, y compris si `bin\` existe déjà). Sans elles, ces sections indiquent simplement « capteurs indisponibles ».
 
@@ -84,7 +84,7 @@ Licence du code : **PolyForm Noncommercial 1.0.0** (`LICENSE`). Composants tiers
 
 ## Exe (autre PC)
 
-Release publique : [Dashboard-Releases v0.8.0](https://github.com/Mr-Aurevo-X/Dashboard-Releases/releases/tag/v0.8.0) (`Dashboard.zip`).  
+Release publique : [Dashboard-Releases v0.8.1](https://github.com/Mr-Aurevo-X/Dashboard-Releases/releases/tag/v0.8.1) (`Dashboard.zip`).  
 Prérequis machine (WebView2, PawnIO, Npcap) : voir ce README / `INSTALL.txt` partie A.
 
 ## Lancer (dev)
