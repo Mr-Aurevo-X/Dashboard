@@ -22,6 +22,11 @@ _PROTO_UDP = 17
 _ETH_IPV4 = 0x0800
 _ETH_IPV6 = 0x86DD
 _ETH_VLAN = (0x8100, 0x88A8)
+# IPv6 extension headers whose payload length is in 8-octet units (RFC 8200 and the mobility/HIP/Shim6 headers).
+_IPV6_EXT = frozenset({0, 43, 60, 135, 139, 140})
+_IPV6_FRAGMENT = 44
+_IPV6_AH = 51
+_IPV6_STOP = frozenset({50, 59})  # ESP (encrypted), No Next Header
 FLOW_IDLE_S = 60.0
 
 
@@ -99,6 +104,40 @@ class _DeviceCapture(threading.Thread):
             _wpcap.pcap_close(handle)
 
 
+def _ipv6_transport(pkt: bytes, off: int) -> tuple[int, int] | None:
+    """Walk IPv6 extension headers and return (tcp/udp, header offset), or None."""
+    if len(pkt) < off + 40:
+        return None
+    proto = pkt[off + 6]
+    pos = off + 40
+    # One extra step so a full chain of extension headers can still land on TCP/UDP.
+    for _ in range(9):
+        if proto in (_PROTO_TCP, _PROTO_UDP):
+            return proto, pos
+        if proto in _IPV6_STOP or len(pkt) < pos + 2:
+            return None
+        if proto == _IPV6_FRAGMENT:
+            if len(pkt) < pos + 8:
+                return None
+            # Non-first fragments do not contain the transport header.
+            if ((pkt[pos + 2] << 8) | pkt[pos + 3]) >> 3:
+                return None
+            proto = pkt[pos]
+            pos += 8
+            continue
+        if proto == _IPV6_AH:
+            hdr = (pkt[pos + 1] + 2) * 4
+        elif proto in _IPV6_EXT:
+            hdr = (pkt[pos + 1] + 1) * 8
+        else:
+            return None
+        if hdr < 8 or len(pkt) < pos + hdr:
+            return None
+        proto = pkt[pos]
+        pos += hdr
+    return None
+
+
 def _parse(pkt: bytes, link: int, local_ips: set[bytes]):
     """Return ((proto, local_port, remote_ip, remote_port), outgoing) or None."""
     if link == _DLT_EN10MB:
@@ -122,11 +161,11 @@ def _parse(pkt: bytes, link: int, local_ips: set[bytes]):
         src, dst = pkt[off + 12 : off + 16], pkt[off + 16 : off + 20]
         t = off + ihl
     elif eth == _ETH_IPV6:
-        if len(pkt) < off + 40:
+        found = _ipv6_transport(pkt, off)
+        if found is None:
             return None
-        proto = pkt[off + 6]
+        proto, t = found
         src, dst = pkt[off + 8 : off + 24], pkt[off + 24 : off + 40]
-        t = off + 40
     else:
         return None
     if proto not in (_PROTO_TCP, _PROTO_UDP) or len(pkt) < t + 4:

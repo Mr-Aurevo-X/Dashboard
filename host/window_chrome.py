@@ -1,4 +1,4 @@
-﻿# Copyright (c) 2026 Mr-Aurevo-X. All rights reserved.
+# Copyright (c) 2026 Mr-Aurevo-X. All rights reserved.
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Author: Mr-Aurevo-X | https://github.com/Mr-Aurevo-X
 
@@ -6,13 +6,14 @@
 
 Drag and edge-resize go through js_api only (ReleaseCapture + WM_NCLBUTTONDOWN,
 plus pointer-driven SetWindowPos via get/set_window_bounds).
-Do NOT install a Win32 WndProc NCHITTEST subclass â€” that path blacks out WebView2.
+Do NOT install a Win32 WndProc NCHITTEST subclass — that path blacks out WebView2.
 """
 from __future__ import annotations
 
 import ctypes
+import os
 import sys
-from ctypes import Structure, byref, c_long
+from ctypes import Structure, byref, c_long, wintypes
 from typing import Any
 
 import webview
@@ -40,6 +41,62 @@ _HT_BY_EDGE = {
 TOOL_WIDTH = 1320
 TOOL_HEIGHT = 960
 TOOL_MIN_SIZE = (1200, 780)
+
+_GW_OWNER = 4
+# WINFUNCTYPE exists only on Windows. The lookup itself is skipped elsewhere.
+_WNDENUMPROC = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM) if sys.platform == "win32" else None
+
+
+def _select_hwnd(windows: list[tuple[int, str]], title: str) -> int:
+    """Choose one of this process's top-level windows. 0 if missing or ambiguous."""
+    if not windows:
+        return 0
+    title = title.strip()
+    if title:
+        exact = [hwnd for hwnd, text in windows if text == title]
+        return exact[0] if len(exact) == 1 else 0
+    if len(windows) == 1:
+        return windows[0][0]
+    return 0
+
+
+def _own_process_hwnd(title: str) -> int:
+    """Visible top-level window of this process, matched by title. Never the foreground window."""
+    if sys.platform != "win32":
+        return 0
+    user32 = ctypes.windll.user32
+    user32.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+    user32.GetWindowThreadProcessId.restype = wintypes.DWORD
+    user32.IsWindowVisible.argtypes = [wintypes.HWND]
+    user32.IsWindowVisible.restype = wintypes.BOOL
+    user32.GetWindow.argtypes = [wintypes.HWND, wintypes.UINT]
+    user32.GetWindow.restype = wintypes.HWND
+    user32.GetWindowTextLengthW.argtypes = [wintypes.HWND]
+    user32.GetWindowTextLengthW.restype = ctypes.c_int
+    user32.GetWindowTextW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+    user32.GetWindowTextW.restype = ctypes.c_int
+    user32.EnumWindows.argtypes = [_WNDENUMPROC, wintypes.LPARAM]
+    user32.EnumWindows.restype = wintypes.BOOL
+    pid = os.getpid()
+    found: list[tuple[int, str]] = []
+
+    def _enum(hwnd: int, _lparam: int) -> bool:
+        owner = wintypes.DWORD()
+        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(owner))
+        if owner.value != pid or not user32.IsWindowVisible(hwnd) or user32.GetWindow(hwnd, _GW_OWNER):
+            return True
+        length = int(user32.GetWindowTextLengthW(hwnd))
+        if length < 0 or length > 1024:
+            return True
+        buf = ctypes.create_unicode_buffer(length + 1)
+        user32.GetWindowTextW(hwnd, buf, length + 1)
+        found.append((int(hwnd), buf.value))
+        return True
+
+    callback = _WNDENUMPROC(_enum)
+    if not user32.EnumWindows(callback, 0):
+        return 0
+    return _select_hwnd(found, title)
 
 
 class _RECT(Structure):
@@ -146,7 +203,7 @@ def nc_drag(hwnd: int, ht: int) -> dict:
 
 
 class WindowChromeMixin:
-    """Mixin for tool Api classes â€” expects self._window set via set_window / bind."""
+    """Mixin for tool Api classes — expects self._window set via set_window / bind."""
 
     _window: Any = None
     _maximized: bool = False
@@ -157,14 +214,14 @@ class WindowChromeMixin:
         self._maximized = False
 
     def _resolve_hwnd(self) -> int:
-        hwnd = window_hwnd(getattr(self, "_window", None))
+        window = getattr(self, "_window", None)
+        hwnd = window_hwnd(window)
         if hwnd:
             return hwnd
-        if sys.platform != "win32":
-            return 0
+        title = str(getattr(window, "title", "") or "") if window is not None else ""
         try:
-            return int(ctypes.windll.user32.GetForegroundWindow())
-        except Exception:  # noqa: BLE001
+            return _own_process_hwnd(title)
+        except (OSError, ValueError):
             return 0
 
     def window_minimize(self) -> dict:
@@ -218,7 +275,7 @@ class WindowChromeMixin:
         return nc_drag(self._resolve_hwnd(), ht)
 
     def get_window_bounds(self) -> dict:
-        """Screen rect â€” used by pointer-driven frameless resize."""
+        """Screen rect — used by pointer-driven frameless resize."""
         if sys.platform != "win32":
             return {"ok": False, "error": "unsupported"}
         return window_bounds(self._resolve_hwnd())

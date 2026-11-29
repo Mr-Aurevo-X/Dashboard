@@ -67,7 +67,7 @@ Tableau de bord système léger (CPU, GPU, RAM, ventilateurs, stockage, réseau,
 - Top programmes / pays / services, tableau filtrable (TCP / UDP, recherche).
 - Alertes : IP présente dans la liste noire, nouveau programme réseau, programme au-dessus d'un seuil (Mo/s, 0 = désactivé).
 - Liste noire importable (`.txt`, une IP par ligne, `#` = commentaire), stockée dans `%LOCALAPPDATA%\Mr-Aurevo-X\Dashboard\blacklist.txt`.
-- Bouton « Ouvrir K-9 » si `k9.exe` est trouvé (variable `K9_EXE` ou build release du dépôt K-9).
+- Bouton « Ouvrir K-9 » si `k9.exe` est trouvé. Chemin : variable `K9_EXE`, ou une ligne dans `%LOCALAPPDATA%\Mr-Aurevo-X\Dashboard\k9.path` (`#` = commentaire). Sinon le bouton reste masqué.
 
 Aucune télémétrie ; seul le DNS inverse interroge le résolveur système. Dépendance Python : `pywebview` (tout le reste via ctypes : kernel32, ntdll, pdh, iphlpapi, wpcap, nvml).
 
@@ -91,6 +91,8 @@ pip install -r requirements.txt
 tools\download_lhm.bat
 Lancer.bat
 ```
+
+`Lancer.bat` lance `Dashboard.exe` seulement s'il est au moins aussi récent que les sources `host\` et `ui\`. Un fichier Python, HTML, JS ou CSS plus récent relance l'interpréteur. Sans Python, l'exe reste le repli.
 
 `tools\download_geo.bat` est facultatif : il écrase les bases GeoLite2 de `data\geo`.
 

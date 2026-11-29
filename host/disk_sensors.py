@@ -214,13 +214,91 @@ def _plausible(value: int | None, limit: int) -> int | None:
     return value if value is not None and 0 < value <= limit else None
 
 
-def _health_from_attrs(attrs: dict[int, tuple[int, int]]) -> dict | None:
+# SMART 241 is not a standard unit. CrystalDiskInfo's host-writes table is the reference:
+# 512-byte LBAs (Samsung, most HDDs), 32 MiB chunks (Intel and several client SSDs),
+# 16 MiB (a few WD/SanDisk OEMs), or a GiB counter (WD, Kingston SA400, Seagate SSDs, …).
+_LBA512 = 512
+_MIB = 1024 * 1024
+_GIB = 1024**3
+_WRITE_MAX = 200 * 1024**5
+_MIN_SSD_LBA_BYTES = 128 * _MIB
+_MAX_WRITE_PER_HOUR = 4 * 1024**4
+
+
+def _has(model: str, *tokens: str) -> bool:
+    return any(token in model for token in tokens)
+
+
+def _write_unit(model: str, media: str) -> int:
+    """Bytes represented by one count of SMART attribute 241.
+
+    HDD-capable brands (WD, Seagate, Toshiba) keep the 512-byte reading unless the
+    disk is an SSD. A Toshiba or Seagate hard drive must not be scaled as GiB.
+    """
+    if media == "HDD":
+        return _LBA512
+    m = " ".join((model or "").upper().split())
+    if not m:
+        return _LBA512
+    ssd = media == "SSD" or "SSD" in m
+    if _has(m, "INTEL", "SOLIDIGM", "KIOXIA", "PLEXTOR") or m.startswith("PX-"):
+        return 32 * _MIB
+    if _has(m, "THNSNC", "THNSNJ", "THNSNK", "KSG60", "TL100", "TR150", "TR200", "KC600", "LITEON IT LMT") or m.startswith("SCY"):
+        return 32 * _MIB
+    if _has(m, "MX500", "BX500", "MX300", "BX300", "MX200", "BX200", "MX100", "BX100"):
+        return 32 * _MIB
+    if "SA530" in m or ("SANDISK" in m and "1006" in m):
+        return 16 * _MIB
+    if "WDS" in m or (ssd and m.startswith(("WDC ", "WD "))):
+        return _GIB
+    if "KINGSTON" in m and _has(m, "SA400", "SUV400", "SUV500", "SM2280", "SEDC400", "SKC310", "SHSS", "SUV300", "SKC400", "DC500"):
+        return _GIB
+    if ssd and "TOSHIBA" in m:
+        return _GIB
+    if m.startswith("ZA") or (ssd and "SEAGATE" in m):
+        return _GIB
+    if _has(m, "SK HYNIX", "SKHYNIX") or m.startswith(("HFS", "SHG")):
+        return _LBA512 if _has(m, "SC311", "SC401") else _GIB
+    if _has(m, "SANDISK", "SD ULTRA", "SDLF1"):
+        if _has(m, "X600", "X400", "X300", "X110", "SDSSDP", "SDSSDRC", "SSD P4", "ISSD P4", "SSD U100", "SSD U110", "SSD I100", "SSD I110"):
+            return _LBA512
+        return _GIB
+    if m.startswith(("MAXIO", "RECADATA")) or "CVC-" in m or "LITEON S960" in m:
+        return _GIB
+    return _LBA512
+
+
+def _scale_written(raw: int, unit: int, hours: int | None, *, ssd: bool) -> int | None:
+    """Convert a 241 raw count to bytes, or None when the result cannot be real."""
+    if raw <= 0 or unit <= 0 or raw > _WRITE_MAX // unit:
+        return None
+    total = raw * unit
+    if total > _WRITE_MAX:
+        return None
+    # A lifetime average above ~1 GiB/s is a bad unit, not a workload.
+    if hours is not None and hours >= 24 and total / hours > _MAX_WRITE_PER_HOUR:
+        return None
+    # LBA scaling of a GiB or 32 MiB counter collapses a used SSD to a few megabytes.
+    if ssd and unit == _LBA512 and hours is not None and hours >= 500 and total < _MIN_SSD_LBA_BYTES:
+        return None
+    return total
+
+
+def _host_written(raw_value: int | None, model: str, media: str, hours: int | None) -> int | None:
+    if not raw_value:
+        return None
+    return _scale_written(int(raw_value), _write_unit(model, media), hours, ssd=(media == "SSD"))
+
+
+def _health_from_attrs(attrs: dict[int, tuple[int, int]], model: str = "", media: str = "") -> dict | None:
     if len(attrs.keys() & _SMART_KNOWN) < 3:
         return None
     raw = {i: v[1] for i, v in attrs.items()}
     life_vals = [attrs[i][0] for i in _LIFE_ATTRS if i in attrs and 0 < attrs[i][0] <= 100]
     life = min(life_vals) if life_vals else None
-    written = next((_plausible(raw[i] * 512, 200 * 1024**5) for i in (241, 246) if raw.get(i)), None)
+    hours = _plausible(raw.get(9), 300_000)
+    # 241 only. 246 is a different counter on the vendors that publish 241 (often reads).
+    written = _host_written(raw.get(241), model, media, hours)
     reallocated, pending, uncorrectable = raw.get(5), raw.get(197), raw.get(198)
     level = "good"
     if (uncorrectable or 0) > 0 or (life is not None and life <= 10):
@@ -230,7 +308,7 @@ def _health_from_attrs(attrs: dict[int, tuple[int, int]]) -> dict | None:
     return {
         "level": level,
         "life": life,
-        "hours": _plausible(raw.get(9), 300_000),
+        "hours": hours,
         "written": written,
         "reallocated": reallocated,
         "pending": pending,
@@ -264,11 +342,11 @@ def _nvme_health(disk: int) -> dict | None:
     }
 
 
-def _query_health(disk: int, bus: str) -> dict | None:
+def _query_health(disk: int, bus: str, model: str = "", media: str = "") -> dict | None:
     if bus == "NVMe":
         return _nvme_health(disk)
     data = _sat_smart(disk) if bus == "USB" else _smart_data_ata(disk)
-    return _health_from_attrs(_smart_attrs(data)) if data else None
+    return _health_from_attrs(_smart_attrs(data), model, media) if data else None
 
 
 class _HealthCache:
@@ -278,13 +356,13 @@ class _HealthCache:
         self._lock = threading.Lock()
         self._data: dict[int, tuple[float, dict | None]] = {}
 
-    def get(self, disk: int, bus: str) -> dict | None:
+    def get(self, disk: int, bus: str, model: str = "", media: str = "") -> dict | None:
         now = time.monotonic()
         with self._lock:
             hit = self._data.get(disk)
             if hit and now - hit[0] < _HEALTH_TTL_S:
                 return hit[1]
-        value = _query_health(disk, bus)
+        value = _query_health(disk, bus, model, media)
         with self._lock:
             self._data[disk] = (now, value)
         return value
@@ -294,10 +372,10 @@ _health = _HealthCache()
 _HEALTH_TTL_S = 60.0
 
 
-def health(disk: int | None, bus: str) -> dict | None:
+def health(disk: int | None, bus: str, model: str = "", media: str = "") -> dict | None:
     if _k32 is None or disk is None or not bus:
         return None
-    return _health.get(disk, bus)
+    return _health.get(disk, bus, model, media)
 
 
 def _smart_temperature(disk: int) -> dict | None:

@@ -68,11 +68,38 @@ def user_dir() -> Path:
     return Path(local) / "Mr-Aurevo-X" / "Dashboard"
 
 
+def k9_candidates() -> list[Path]:
+    """Paths from ``K9_EXE`` then the optional ``k9.path`` file. Missing files are kept."""
+    found: list[Path] = []
+    env = os.environ.get("K9_EXE", "").strip().strip('"')
+    if env:
+        try:
+            found.append(Path(env))
+        except (OSError, ValueError):
+            pass
+    cfg = user_dir() / "k9.path"
+    try:
+        if cfg.is_file():
+            # Notepad on Windows often saves this one-line file with a BOM.
+            text = cfg.read_text(encoding="utf-8-sig")[:4096]
+            for line in text.splitlines():
+                line = line.strip().strip('"')
+                if line and not line.startswith("#"):
+                    found.append(Path(line))
+    except (OSError, UnicodeError, ValueError):
+        pass
+    return found
+
+
 def k9_exe() -> Path | None:
-    env = os.environ.get("K9_EXE", "").strip()
-    candidates = [Path(env)] if env else []
-    candidates.append(app_dir().parents[2] / "<workspace>" / "K-9" / "target" / "release" / "k9.exe")
-    return next((p for p in candidates if p.is_file()), None)
+    """First existing k9.exe from ``K9_EXE`` or ``%LOCALAPPDATA%\\Mr-Aurevo-X\\Dashboard\\k9.path``."""
+    for candidate in k9_candidates():
+        try:
+            if candidate.is_file():
+                return candidate
+        except (OSError, ValueError):
+            continue
+    return None
 
 
 def read_version() -> str:
@@ -131,7 +158,7 @@ class Api(WindowChromeMixin):
                 d["media"] = info.get("media", "")
                 d["rpm"] = info.get("rpm")
                 d["temp"] = disk_sensors.temperature(info.get("disk"))
-                d["health"] = disk_sensors.health(info.get("disk"), info.get("bus", ""))
+                d["health"] = disk_sensors.health(info.get("disk"), info.get("bus", ""), info.get("model", ""), info.get("media", ""))
             return {"ok": True, "drives": items}
         except Exception as exc:  # noqa: BLE001
             return {"ok": False, "error": str(exc), "drives": []}
@@ -229,7 +256,7 @@ class Api(WindowChromeMixin):
     def open_k9(self) -> dict:
         exe = k9_exe()
         if exe is None:
-            return {"ok": False, "error": "k9.exe introuvable"}
+            return {"ok": False, "error": "k9.exe introuvable (K9_EXE ou k9.path)"}
         try:
             os.startfile(str(exe))  # type: ignore[attr-defined]
             return {"ok": True}

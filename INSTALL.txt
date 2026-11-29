@@ -68,9 +68,12 @@ Lancer
 
     Lancer.bat
 
-S'il y a un Dashboard.exe à côté, c'est lui qui démarre.
-Sinon c'est Python. Accepte l'invite admin : sans ça, pas de température
-disque SATA, pas de santé SMART, pas de ventilateurs carte mère.
+S'il y a un Dashboard.exe à côté, et qu'il est au moins aussi récent que
+les sources host\ et ui\, c'est lui qui démarre.
+Si tu as modifié ces sources depuis le build, Lancer.bat lance Python.
+Sans Python, l'exe démarre quand même.
+Accepte l'invite admin : sans ça, pas de température disque SATA, pas de
+santé SMART, pas de ventilateurs carte mère.
 
 
 Déjà dans le dossier — ne pas supprimer
