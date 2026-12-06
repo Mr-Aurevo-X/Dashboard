@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 import release_notice
+import shell_open
 
 SUPPORT_URLS: dict[str, str] = {
     "discord": "https://discord.com/users/406891052516114442",
@@ -165,7 +166,7 @@ def open_support_url(kind: str) -> dict[str, Any]:
     if parsed.scheme != "https" or host not in _ALLOWED_SUPPORT_HOSTS:
         return {"ok": False, "error": "support URL rejected"}
     try:
-        os.startfile(url)  # type: ignore[attr-defined]
+        shell_open.open_url(url)
         return {"ok": True, "kind": key, "url": url}
     except Exception as exc:  # noqa: BLE001
         return {"ok": False, "error": str(exc), "url": url}

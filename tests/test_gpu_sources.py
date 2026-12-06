@@ -6,6 +6,7 @@ from __future__ import annotations
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "host"))
 
@@ -259,6 +260,12 @@ class CombineTest(unittest.TestCase):
 
 class SamplerTest(unittest.TestCase):
     def test_sampler_publishes_lhm_cards_without_nvml(self):
+        # Keep the test independent of this machine: no nvml.dll, no DXGI adapters, empty PDH counters.
+        pdh = mock.MagicMock()
+        pdh.array.return_value = {}
+        self.enterContext(mock.patch.object(gpu, "_load_nvml", return_value=None))
+        self.enterContext(mock.patch.object(gpu, "PdhQuery", return_value=pdh))
+        self.enterContext(mock.patch.object(gpu, "_dxgi_adapters", return_value=[]))
         sampler = gpu.GpuSampler()
         out = sampler.sample(True, {7: "app.exe"}, lhm.gpu_devices(amd_rows() + intel_igpu_rows()))
         self.assertFalse(out["nvml"])

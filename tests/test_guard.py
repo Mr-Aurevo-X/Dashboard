@@ -93,7 +93,11 @@ class GuardTests(unittest.TestCase):
         self.assertNotIn("<script>", html)
         for banned in ("eval(", "new Function", "fetch(", "XMLHttpRequest", "WebSocket"):
             self.assertNotIn(banned, js)
-        self.assertIn("Mode standard", js)
+        # Since v0.8.1 the wording lives in i18n.js; gpu.js only references the key.
+        i18n = (root / "ui" / "i18n.js").read_text(encoding="utf-8")
+        self.assertIn('D.t("gpuStandard")', js)
+        self.assertIn("gpuStandard:", i18n)
+        self.assertIn("Mode standard", i18n)
         self.assertLess(bridge.index("guard.as_view(view)"), bridge.index('view == "gpu"'))
 
     def test_blacklist_import(self) -> None:
@@ -150,7 +154,11 @@ class GuardTests(unittest.TestCase):
             outside = root / "outside.js"
             outside.write_text("x", encoding="utf-8")
             link = ui / "link.js"
-            link.symlink_to(outside)
+            try:
+                link.symlink_to(outside)
+            except OSError as exc:
+                # Windows needs Developer Mode or admin rights to create a symlink.
+                self.skipTest(f"cannot create a symlink here: {exc}")
             self.assertFalse(guard.is_allowed_ui_url(link.as_uri(), ui))
 
     def test_windows_file_url_shape(self) -> None:

@@ -1,4 +1,4 @@
-Dashboard — à installer sur un autre PC (v0.8.2)
+Dashboard — à installer sur un autre PC (v0.8.3)
 ================================================
 
 Windows 10 ou 11, 64 bits.
@@ -64,7 +64,7 @@ du projet :
     py -3 -m pip install -r requirements.txt
     tools\download_lhm.bat
 
-pip installe pywebview. pythonnet vient avec.
+pip installe pywebview et pythonnet.
 download_lhm.bat remplit bin\ et vérifie le SHA-256 de chaque DLL,
 même si le dossier existe déjà. Un fichier qui ne correspond pas est effacé.
 

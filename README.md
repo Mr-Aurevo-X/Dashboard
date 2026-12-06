@@ -1,6 +1,6 @@
 # Dashboard — Mr-Aurevo-X
 
-**v0.8.2** — Tableau de bord système léger (CPU, GPU, RAM, ventilateurs, stockage, réseau, connexions), thème **Void Glow**.
+**v0.8.3** — Tableau de bord système léger (CPU, GPU, RAM, ventilateurs, stockage, réseau, connexions), thème **Void Glow**.
 
 ### Onglet CPU
 
@@ -74,7 +74,7 @@
 
 Aucune télémétrie. Le sélecteur FR | EN est dans la barre latérale (et dans À propos) : il change toute l’interface et enregistre la langue partagée des apps Mr-Aurevo-X. Au démarrage, si la case « Vérifier les mises à jour » est cochée, Dashboard lit la dernière release GitHub (`Mr-Aurevo-X/Dashboard-Releases`) et affiche un bandeau s’il existe une version plus récente. Rien n’est téléchargé. La case est partagée avec les autres apps (`user-settings.json`). Le DNS inverse de l’onglet Connexions, quand il est activé, interroge le résolveur système. Dépendance Python : `pywebview` (tout le reste via ctypes : kernel32, ntdll, pdh, iphlpapi, wpcap, nvml).
 
-Capteurs matériels (températures CPU / carte mère, ventilateurs, tensions) : **LibreHardwareMonitorLib 0.9.6** (MPL-2.0) chargée via pythonnet depuis `bin/`, pilote signé **PawnIO** requis (installé avec LibreHardwareMonitor / FanControl). Récupérer les DLL : `tools\download_lhm.bat` (SHA-256 de chaque DLL, revérifié à chaque lancement du script, y compris si `bin\` existe déjà). Sans elles, ces sections indiquent simplement « capteurs indisponibles ».
+Capteurs matériels (températures CPU / carte mère, ventilateurs, tensions) : **LibreHardwareMonitorLib 0.9.6** (MPL-2.0) chargée via pythonnet depuis `bin/`, pilote signé **PawnIO** requis (installé avec LibreHardwareMonitor / FanControl). Récupérer les DLL : `tools\download_lhm.bat` (SHA-256 de chaque DLL, revérifié à chaque lancement du script, y compris si `bin\` existe déjà). Le Dashboard revérifie aussi ces empreintes avant de charger la bibliothèque : une DLL modifiée ou en trop dans `bin\` désactive les capteurs au lieu de s'exécuter en administrateur. Sans elles, ces sections indiquent simplement « capteurs indisponibles ».
 
 Mode **PRIVÉ** (barre latérale, `Ctrl+Shift+H`) : masque IP, MAC et noms d'hôtes sur tous les onglets.
 
@@ -84,8 +84,10 @@ Licence du code : **PolyForm Noncommercial 1.0.0** (`LICENSE`). Composants tiers
 
 ## Exe (autre PC)
 
-Release publique : [Dashboard-Releases v0.8.2](https://github.com/Mr-Aurevo-X/Dashboard-Releases/releases/tag/v0.8.2) (`Dashboard.zip`).  
+Release publique : [Dashboard-Releases v0.8.3](https://github.com/Mr-Aurevo-X/Dashboard-Releases/releases/tag/v0.8.3) (`Dashboard.zip`).  
 Prérequis machine (WebView2, PawnIO, Npcap) : voir ce README / `INSTALL.txt` partie A.
+
+`Dashboard.exe` n'utilise que l'interface (`ui\`) et les DLL (`bin\`) qu'il embarque : des dossiers posés à côté de l'exe sont ignorés (depuis v0.8.3). Les liens web (release, soutien) s'ouvrent dans le navigateur sans les droits administrateur.
 
 ## Lancer (dev)
 

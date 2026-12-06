@@ -10,6 +10,7 @@ from __future__ import annotations
 import ctypes
 import os
 import sys
+import threading
 from pathlib import Path
 
 import webview
@@ -46,13 +47,22 @@ def app_dir() -> Path:
     return _HOST_DIR.parent
 
 
-def ui_dir() -> Path:
-    external = app_dir() / "ui"
-    if (external / "index.html").is_file():
-        return external
+def bundle_dir() -> Path | None:
+    """Files packed inside Dashboard.exe, or None when running from sources."""
     if getattr(sys, "frozen", False):
-        return Path(getattr(sys, "_MEIPASS", app_dir())) / "ui"
-    return external
+        meipass = getattr(sys, "_MEIPASS", None)
+        if meipass:
+            return Path(meipass)
+    return None
+
+
+def ui_dir() -> Path:
+    # The exe only trusts its own UI. A ui\ folder next to it is ignored: its scripts
+    # would run with the admin bridge.
+    packed = bundle_dir()
+    if packed is not None:
+        return packed / "ui"
+    return app_dir() / "ui"
 
 
 def data_dir() -> Path:
@@ -63,10 +73,17 @@ def data_dir() -> Path:
 
 
 def lhm_dir() -> Path:
-    for base in (app_dir(), Path(getattr(sys, "_MEIPASS", app_dir()))):
-        if (base / "bin" / "LibreHardwareMonitorLib.dll").is_file():
-            return base / "bin"
+    # Same rule as the UI: the exe loads only the DLLs it carries.
+    packed = bundle_dir()
+    if packed is not None:
+        return packed / "bin"
     return app_dir() / "bin"
+
+
+def lhm_hash_file() -> Path:
+    packed = bundle_dir()
+    base = packed if packed is not None else app_dir()
+    return base / "tools" / "lhm-hashes.txt"
 
 
 def user_dir() -> Path:
@@ -145,13 +162,17 @@ class Api(WindowChromeMixin):
         self._mem = memory.MemSampler()
         self._procs = procs.ProcessSampler()
         self._gpu = gpu.GpuSampler()
-        self._hw = lhm.HardwareMonitor(lhm_dir())
+        self._hw = lhm.HardwareMonitor(lhm_dir(), lhm_hash_file())
         self._conn: connmon.ConnectionMonitor | None = None
+        self._conn_lock = threading.Lock()
 
     def _monitor(self) -> connmon.ConnectionMonitor:
-        if self._conn is None:
-            self._conn = connmon.ConnectionMonitor(data_dir() / "geo", user_dir() / "blacklist.txt")
-        return self._conn
+        # pywebview runs each bridge call on its own thread. conn_watch and conn_stats
+        # arrive together when the tab opens: build the monitor once.
+        with self._conn_lock:
+            if self._conn is None:
+                self._conn = connmon.ConnectionMonitor(data_dir() / "geo", user_dir() / "blacklist.txt")
+            return self._conn
 
     def list_drives(self) -> dict:
         try:
@@ -261,7 +282,9 @@ class Api(WindowChromeMixin):
             enabled = guard.as_bool(on)
         except ValueError as exc:
             return {"ok": False, "error": str(exc)}
-        if not enabled and self._conn is None:
+        with self._conn_lock:
+            idle = self._conn is None
+        if not enabled and idle:
             return {"ok": True, "capture": False}
         self._monitor().set_capture(enabled)
         return {"ok": True, "capture": enabled}

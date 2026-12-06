@@ -10,6 +10,7 @@ reads the latest snapshot. Read-only: fan duty cycles are never written.
 from __future__ import annotations
 
 import atexit
+import hashlib
 import os
 import re
 import sys
@@ -243,9 +244,54 @@ def legacy_gpu(devices: list[dict]) -> dict:
     }
 
 
+def read_pinned_hashes(path: Path) -> dict[str, str]:
+    """``name -> SHA-256`` from lhm-hashes.txt. Raises when the list is missing or malformed."""
+    pinned: dict[str, str] = {}
+    for line in path.read_text(encoding="utf-8-sig").splitlines():
+        text = line.strip()
+        if not text or text.startswith("#"):
+            continue
+        parts = text.split(None, 1)
+        if len(parts) != 2 or not re.fullmatch(r"[0-9A-Fa-f]{64}", parts[1].strip()):
+            raise ValueError(f"liste de hash invalide : {text!r}")
+        pinned[parts[0].lower()] = parts[1].strip().upper()
+    if not pinned:
+        raise ValueError("liste de hash vide")
+    return pinned
+
+
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest().upper()
+
+
+def verify_bin(bin_dir: Path, hash_file: Path | None) -> None:
+    """Refuse to load unless every DLL in ``bin_dir`` is pinned and matches its SHA-256.
+
+    The library runs inside the elevated process: a replaced or extra DLL in bin\
+    would run with admin rights.
+    """
+    if hash_file is None or not hash_file.is_file():
+        raise FileNotFoundError("lhm-hashes.txt absent : DLL non vérifiables")
+    pinned = read_pinned_hashes(hash_file)
+    dlls = sorted(p for p in bin_dir.iterdir() if p.is_file() and p.suffix.lower() == ".dll")
+    if not any(p.name.lower() == "librehardwaremonitorlib.dll" for p in dlls):
+        raise FileNotFoundError("LibreHardwareMonitorLib.dll absent (dossier bin)")
+    for dll in dlls:
+        expected = pinned.get(dll.name.lower())
+        if expected is None:
+            raise PermissionError(f"DLL non attendue dans bin : {dll.name}")
+        if _sha256(dll) != expected:
+            raise PermissionError(f"empreinte SHA-256 incorrecte : {dll.name}")
+
+
 class HardwareMonitor:
-    def __init__(self, bin_dir: Path) -> None:
+    def __init__(self, bin_dir: Path, hash_file: Path | None = None) -> None:
         self._bin = bin_dir
+        self._hash_file = hash_file
         self._lock = threading.Lock()
         self._sensors: list[dict] = []
         self._status = "idle"
@@ -264,6 +310,7 @@ class HardwareMonitor:
         dll = self._bin / "LibreHardwareMonitorLib.dll"
         if sys.platform != "win32" or not dll.is_file():
             raise FileNotFoundError("LibreHardwareMonitorLib.dll absent (dossier bin)")
+        verify_bin(self._bin, self._hash_file)
         import clr  # noqa: PLC0415 — pythonnet must load lazily, on this thread, after the DLL dir is registered
 
         os.add_dll_directory(str(self._bin))

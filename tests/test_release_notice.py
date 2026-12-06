@@ -35,7 +35,7 @@ class ReleaseNoticeTests(unittest.TestCase):
             "https://github.com/Mr-Aurevo-X/Hub-Systeme/releases/latest"
         )
         self.assertFalse(rejected["ok"])
-        with mock.patch("release_notice.os.startfile", return_value=None) as start:
+        with mock.patch("release_notice.shell_open.open_url", return_value=None) as start:
             accepted = release_notice.open_release_url(
                 "https://github.com/Mr-Aurevo-X/Dashboard-Releases/releases/latest"
             )
@@ -83,7 +83,7 @@ class ReleaseNoticeTests(unittest.TestCase):
         self.assertIs(data["checkGithubUpdates"], False)
 
     def test_shipped_version(self) -> None:
-        self.assertEqual((ROOT / "VERSION").read_text(encoding="utf-8").strip(), "0.8.2")
+        self.assertEqual((ROOT / "VERSION").read_text(encoding="utf-8").strip(), "0.8.3")
 
 
 class AboutLegalTests(unittest.TestCase):
