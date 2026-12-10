@@ -72,6 +72,12 @@
 - Liste noire importable (`.txt`, une IP par ligne, `#` = commentaire), stockée dans `%LOCALAPPDATA%\Mr-Aurevo-X\Dashboard\blacklist.txt`.
 - Bouton « Ouvrir K-9 » si `k9.exe` est trouvé. Chemin : variable `K9_EXE`, ou une ligne dans `%LOCALAPPDATA%\Mr-Aurevo-X\Dashboard\k9.path` (`#` = commentaire). Sinon le bouton reste masqué.
 
+### Carte BlackBox (barre latérale)
+
+- Si l'enregistreur de vol **BlackBox** est présent : enregistrement en cours ou non, dernier incident et nombre de rapports, dernières températures relevées.
+- Lecture seule de deux petits fichiers écrits par BlackBox : `%ProgramData%\BlackBox\etat.json` (son service, toutes les 10 s) et `%LOCALAPPDATA%\Mr-Aurevo-X\blackbox.json` (emplacement de l'app). Sa base n'est jamais ouverte, rien n'est envoyé à BlackBox.
+- « Ouvrir BlackBox » lance `BlackBox.exe` sans les droits administrateur du Dashboard. Sans BlackBox installé, la carte l'indique et le bouton reste inactif.
+
 Aucune télémétrie. Le sélecteur FR | EN est dans la barre latérale (et dans À propos) : il change toute l’interface et enregistre la langue partagée des apps Mr-Aurevo-X. Au démarrage, si la case « Vérifier les mises à jour » est cochée, Dashboard lit la dernière release GitHub (`Mr-Aurevo-X/Dashboard-Releases`) et affiche un bandeau s’il existe une version plus récente. Rien n’est téléchargé. La case est partagée avec les autres apps (`user-settings.json`). Le DNS inverse de l’onglet Connexions, quand il est activé, interroge le résolveur système. Dépendance Python : `pywebview` (tout le reste via ctypes : kernel32, ntdll, pdh, iphlpapi, wpcap, nvml).
 
 Capteurs matériels (températures CPU / carte mère, ventilateurs, tensions) : **LibreHardwareMonitorLib 0.9.6** (MPL-2.0) chargée via pythonnet depuis `bin/`, pilote signé **PawnIO** requis (installé avec LibreHardwareMonitor / FanControl). Récupérer les DLL : `tools\download_lhm.bat` (SHA-256 de chaque DLL, revérifié à chaque lancement du script, y compris si `bin\` existe déjà). Le Dashboard revérifie aussi ces empreintes avant de charger la bibliothèque : une DLL modifiée ou en trop dans `bin\` désactive les capteurs au lieu de s'exécuter en administrateur. Sans elles, ces sections indiquent simplement « capteurs indisponibles ».

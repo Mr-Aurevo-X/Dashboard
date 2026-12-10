@@ -182,6 +182,14 @@
         <span data-i18n="netVirtual">Adaptateurs virtuels (VPN, Hyper-V…)</span>
       </label>
 
+      <section class="summary bb-card" id="bbCard" aria-label="BlackBox" hidden>
+        <span class="kicker">BlackBox</span>
+        <p class="bb-state"><span class="bb-dot" aria-hidden="true"></span><span id="bbState">—</span></p>
+        <p class="bb-line" id="bbIncident"></p>
+        <p class="bb-line" id="bbTemps" hidden></p>
+        <button type="button" class="btn small" id="bbOpen" data-i18n="bbOpen">Ouvrir BlackBox</button>
+      </section>
+
       <div class="sidebar-foot">
         <div class="hub-lang-switch" id="langSwitch" role="group" data-i18n-aria="langSwitchAria" aria-label="Langue">
           <button type="button" class="hub-lang-seg is-active" data-lang="fr" aria-pressed="true">FR</button>
@@ -518,6 +526,7 @@
   <script src="storage.js"></script>
   <script src="network.js"></script>
   <script src="connections.js"></script>
+  <script src="blackbox.js"></script>
   <script src="support-crypto.js"></script>
   <script src="app.js"></script>
 </body>

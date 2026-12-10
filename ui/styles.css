@@ -2278,3 +2278,50 @@
   border: 1px solid var(--border);
   background: rgba(0, 0, 0, 0.2);
 }
+
+/* BlackBox card (read-only status of the flight recorder) */
+.bb-card {
+  align-items: stretch;
+  gap: 0.35rem;
+}
+
+.bb-card p {
+  margin: 0;
+}
+
+.bb-state {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.8rem;
+}
+
+.bb-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--muted);
+  flex: none;
+}
+
+.bb-card[data-state="recording"] .bb-dot {
+  background: var(--ok);
+  box-shadow: 0 0 6px var(--ok);
+}
+
+.bb-card[data-state="silent"] .bb-dot {
+  background: var(--warn);
+}
+
+.bb-line {
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+#bbTemps {
+  font-family: var(--mono);
+}
+
+.bb-card .btn {
+  align-self: flex-start;
+}

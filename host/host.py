@@ -11,6 +11,7 @@ import ctypes
 import os
 import sys
 import threading
+import time
 from pathlib import Path
 
 import webview
@@ -21,6 +22,7 @@ if str(_HOST_DIR) not in sys.path:
 
 import about_info
 import battery
+import blackbox
 import connmon
 import cpu
 import disk_sensors
@@ -347,6 +349,19 @@ class Api(WindowChromeMixin):
             os.startfile(root)  # type: ignore[attr-defined]
             return {"ok": True}
         except OSError as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def blackbox_status(self) -> dict:
+        try:
+            return {"ok": True, **blackbox.status(int(time.time() * 1000))}
+        except Exception as exc:  # noqa: BLE001
+            return {"ok": False, "error": str(exc)}
+
+    def open_blackbox(self) -> dict:
+        try:
+            blackbox.open_app()
+            return {"ok": True}
+        except (OSError, ValueError) as exc:
             return {"ok": False, "error": str(exc)}
 
     def get_version(self) -> dict:
