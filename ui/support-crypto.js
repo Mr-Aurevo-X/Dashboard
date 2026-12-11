@@ -12,10 +12,12 @@
     fr: {
       same_as_eth: "même adresse qu’ETH",
       same_as_sol: "même adresse que SOL",
+      no_destination_tag: "pas de destination tag",
     },
     en: {
       same_as_eth: "same address as ETH",
       same_as_sol: "same address as SOL",
+      no_destination_tag: "no destination tag",
     },
   };
 
@@ -23,7 +25,7 @@
     fr: {
       title: "Dons crypto",
       blurb:
-        "Tips facultatifs pour l’atelier. Copie l’adresse depuis ce tableau — jamais depuis une capture d’écran.",
+        "Dons volontaires : ce n’est pas un prix de licence, ils n’achètent ni support, ni mise à jour, ni droit. Une transaction crypto est irréversible : aucun remboursement. Vérifie l’adresse et le réseau avant d’envoyer, et copie l’adresse depuis ce tableau, jamais depuis une capture d’écran.",
       asset: "Actif",
       network: "Réseau",
       address: "Adresse",
@@ -37,7 +39,7 @@
     en: {
       title: "Crypto tips",
       blurb:
-        "Optional tips for the workshop. Copy the address from this table — never from a screenshot.",
+        "Voluntary donations: not a license fee, they buy no support, no update and no right. Crypto transactions cannot be reversed: no refund. Check the address and the network before you send, and copy the address from this table, never from a screenshot.",
       asset: "Asset",
       network: "Network",
       address: "Address",
@@ -344,6 +346,7 @@
         name: "XRP",
         network: "XRP Ledger",
         address: "rEtVrJSb3BTANFKT2aTCS9jUahp74v3U6K",
+        note: "no_destination_tag",
       },
       {
         id: "xlm",

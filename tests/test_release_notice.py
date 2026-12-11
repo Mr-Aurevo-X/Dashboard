@@ -117,7 +117,7 @@ class AboutLegalTests(unittest.TestCase):
                 self.assertNotIn(word, text, path.name)
         mentions = about_info.read_legal(ROOT / "ui", "mentions", "fr")
         self.assertTrue(mentions["ok"])
-        self.assertIn("Dashboard-Releases", mentions["text"])
+        self.assertIn("github.com/Mr-Aurevo-X/Dashboard", mentions["text"])
         self.assertFalse(about_info.read_legal(ROOT / "ui", "../host", "fr")["ok"])
         self.assertFalse(about_info.read_legal(ROOT / "ui", "terms", "de")["ok"])
 

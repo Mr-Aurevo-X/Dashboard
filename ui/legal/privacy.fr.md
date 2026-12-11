@@ -1,26 +1,26 @@
 Politique de confidentialité — Dashboard
 Éditeur : Mr-Aurevo-X · Produit : Dashboard
-Copyright © 2026 Mr-Aurevo-X. Tous droits réservés.
+Copyright (C) 2026 Mr-Aurevo-X
 
 1. Collecte par l’éditeur : aucune
-Mr-Aurevo-X ne collecte pas de données personnelles sur ses serveurs. Pas de compte, pas d’analytique, pas de télémétrie de plantage, pas d’envoi d’usage en arrière-plan.
+Mr-Aurevo-X n’a aucun serveur pour Dashboard et ne collecte aucune donnée personnelle. Pas de compte, pas d’analytique, pas de rapport de plantage, pas d’envoi d’usage. Les droits qui supposent un fichier chez l’éditeur ne s’appliquent pas : il n’y en a pas.
 
-Sans fichier côté éditeur, les droits d’accès ou d’effacement qui supposent un traitement chez Mr-Aurevo-X ne s’appliquent pas. Vous pouvez désinstaller Dashboard et supprimer les dossiers indiqués dans À propos.
+2. Ce qui reste sur le PC
+Tout s’exécute en local (Python + WebView2). Les compteurs, les capteurs, la capture d’en-têtes Npcap et les recherches GeoLite2 (pays, ASN) ne quittent jamais le PC. La capture ne tourne que pendant que l’onglet Connexions est ouvert et rien n’en est enregistré.
 
-2. Ce qui reste sur la machine
-L’exécution est locale (Python + WebView2). Les compteurs, la capture d’en-têtes Npcap et les bases GeoLite2 (pays, ASN) ne quittent pas le PC. La capture ne démarre qu’avec l’onglet Connexions et rien n’est enregistré depuis elle.
+Enregistré sur le disque :
+- %LOCALAPPDATA%\Mr-Aurevo-X\Dashboard : liste noire importée (blacklist.txt), k9.path facultatif, maxmind.key facultatif pour le script de mise à jour des bases.
+- %LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json : langue et case de vérification des mises à jour, partagé avec les autres apps Mr-Aurevo-X.
+La fenêtre utilise WebView2 en mode privé : les réglages d’affichage (onglet, seuil, noms de ventilateurs, mode PRIVÉ) ne durent que jusqu’à sa fermeture.
+Pour tout effacer : désinstaller Dashboard, puis supprimer le dossier Dashboard ci-dessus (et user-settings.json si aucune autre app Mr-Aurevo-X ne s’en sert).
 
-Données Dashboard : %LOCALAPPDATA%\Mr-Aurevo-X\Dashboard (liste noire, chemin K-9, clé MaxMind si vous en avez créé une pour le script de rafraîchissement des bases). Préférences partagées avec les autres apps Mr-Aurevo-X : %LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json (langue, case de vérif des mises à jour). La fenêtre garde aussi quelques réglages locaux (onglet, seuil, noms de ventilateurs).
+3. Connexions réseau
+- « Vérifier les mises à jour » cochée (par défaut) : au démarrage, une requête HTTPS vers api.github.com pour la dernière release de https://github.com/Mr-Aurevo-X/Dashboard. GitHub (Microsoft) reçoit votre adresse IP ainsi que le nom et la version de l’app. Rien n’est téléchargé. Décochée : aucune requête.
+- Onglet Connexions, option noms d’hôtes (activée par défaut, désactivable) : recherches DNS inverses des IP distantes via le serveur DNS de Windows.
+- Au clic seulement : la page de release (github.com) et Discord (discord.com) s’ouvrent dans votre navigateur. Les dons crypto copient seulement une adresse dans le presse-papiers.
+- Installeur seulement : si WebView2 manque, le programme d’amorçage Microsoft est téléchargé depuis go.microsoft.com ; si vous laissez la case PawnIO cochée, winget télécharge PawnIO depuis sa source officielle.
+- Scripts du dépôt, quand vous les lancez : tools\download_lhm.bat télécharge LibreHardwareMonitor depuis github.com ; tools\download_geo.bat envoie votre clé MaxMind à download.maxmind.com. Dashboard lui-même ne fait aucun de ces appels.
 
-3. Réseau (ce n’est pas de la télémétrie éditeur)
-- Case « Vérifier les mises à jour » cochée : une lecture de la dernière release https://github.com/Mr-Aurevo-X/Dashboard-Releases au démarrage. Pas de téléchargement. Case décochée : cet appel n’a pas lieu. La case est partagée avec les autres apps qui utilisent le même fichier de préférences.
-- Onglet Connexions, option noms d’hôtes : le résolveur DNS du système. La question part vers le DNS que Windows utilise, pas vers un serveur Mr-Aurevo-X.
-- Script tools\download_geo.bat, lancé par vous : envoie la clé MaxMind à MaxMind pour remplacer les bases déjà présentes. Dashboard lui-même ne fait pas cet appel.
-- Discord : ouvre le site Discord. Dons crypto : copie de l’adresse dans le presse-papiers, sans navigation.
-
-4. Soutien
-Un clic Discord quitte l’app (politique de Discord). Les dons crypto restent une copie locale.
-
-5. Contact
-GitHub : https://github.com/Mr-Aurevo-X
+4. Contact
+GitHub : https://github.com/Mr-Aurevo-X/Dashboard (issues)
 Discord (facultatif) : https://discord.com/users/406891052516114442
