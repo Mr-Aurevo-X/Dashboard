@@ -161,9 +161,47 @@ begin
   Sleep(500);
 end;
 
-procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+// True while {app}\<ExeName> is still in use (a running exe cannot be opened
+// for exclusive write). Works even when the app runs elevated and this setup
+// does not, where Stop-Process above is denied.
+function InstalledAppIsRunning(): Boolean;
+var
+  ExePath, Cmd: String;
+  RC: Integer;
 begin
-  if CurUninstallStep = usUninstall then CloseInstalledApp();
+  Result := False;
+  ExePath := ExpandConstant('{app}\{#ExeName}');
+  if not FileExists(ExePath) then Exit;
+  StringChangeEx(ExePath, '''', '''''', True);
+  Cmd := '-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "' +
+         'try { $f = [IO.File]::Open(''' + ExePath + ''', ''Open'', ''ReadWrite'', ''None''); $f.Close(); exit 0 } catch { exit 3 }"';
+  if Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'), Cmd, '', SW_HIDE, ewWaitUntilTerminated, RC) then
+    Result := (RC = 3);
+  Log(Format('closeRunningApp: still running = %d', [Ord(Result)]));
+end;
+
+function StillRunningMessage(): String;
+begin
+  if ActiveLanguage() = 'fr' then
+    Result := '{#AppName} est encore ouvert et n''a pas pu ' + #$00EA + 'tre ferm' + #$00E9 +
+              ' (il tourne peut-' + #$00EA + 'tre en administrateur).' + #13#10 +
+              'Fermez {#AppName}, puis relancez.'
+  else
+    Result := '{#AppName} is still running and could not be closed (it may run as administrator).' + #13#10 +
+              'Close {#AppName}, then run this again.';
+end;
+
+// Uninstall: close the app, and stop cleanly (nothing removed) if its exe is
+// still locked, instead of leaving an orphan exe behind.
+function InitializeUninstall(): Boolean;
+begin
+  Result := True;
+  CloseInstalledApp();
+  if InstalledAppIsRunning() then
+  begin
+    SuppressibleMsgBox(StillRunningMessage(), mbError, MB_OK, IDOK);
+    Result := False;
+  end;
 end;
 #endif
 
@@ -174,6 +212,7 @@ begin
   Result := '';
 #if CloseRunningApp
   CloseInstalledApp();
+  if InstalledAppIsRunning() then Result := StillRunningMessage();
 #endif
 #if PrereqWebView2
   if Result = '' then Result := WebView2_Prepare();
