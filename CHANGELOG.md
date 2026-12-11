@@ -19,6 +19,9 @@ PolyForm Noncommercial License 1.0.0 and keep it.
   rewritten for the GPL; the privacy policy lists every network flow.
 - Donations: notice that donations are voluntary, not a license fee and
   irreversible; XRP marked "no destination tag".
+- Translation: the screen-reader labels, the data credit and the threshold unit in
+  Connections follow the FR / EN choice; a test checks that both languages
+  have the same keys.
 - Dashboard.exe carries version information (publisher, product, version).
 - THIRD_PARTY_NOTICES.md is installed next to the app.
 
