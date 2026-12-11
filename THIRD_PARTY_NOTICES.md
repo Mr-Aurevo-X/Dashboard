@@ -44,6 +44,8 @@ WinRing0 driver (CVE-2020-14979) is neither shipped nor loaded.
 | bottle | MIT | Copyright (c) 2009-2024, Marcel Hellkamp · https://github.com/bottlepy/bottle |
 | proxy_tools | MIT | https://github.com/jtushman/proxy_tools |
 | typing_extensions | PSF-2.0 | https://github.com/python/typing_extensions |
+| packaging | Apache-2.0 OR BSD-2-Clause (used here under BSD-2-Clause) | Copyright (c) Donald Stufft and individual contributors · https://github.com/pypa/packaging |
+| setuptools (pkg_resources, pulled in by the build) | MIT | The setuptools contributors · https://github.com/pypa/setuptools |
 | PyInstaller bootloader | GPL-2.0-or-later with the bootloader exception | Copyright (c) 2010-2023, PyInstaller Development Team · https://github.com/pyinstaller/pyinstaller |
 
 The PyInstaller exception allows the compiled bootloader to be combined with
@@ -75,7 +77,33 @@ CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
 OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-### MIT (pythonnet, clr_loader, bottle, proxy_tools, .NET assemblies)
+### BSD-2-Clause (packaging)
+
+Copyright (c) Donald Stufft and individual contributors.
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+    1. Redistributions of source code must retain the above copyright notice,
+       this list of conditions and the following disclaimer.
+
+    2. Redistributions in binary form must reproduce the above copyright
+       notice, this list of conditions and the following disclaimer in the
+       documentation and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+### MIT (pythonnet, clr_loader, bottle, proxy_tools, setuptools, .NET assemblies)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
