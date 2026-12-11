@@ -105,8 +105,9 @@ Already in the folder - do not delete
 - data\geo\   country and operator (Connections tab)
 - ui\         the interface
 - host\       the program, if you run Python
-- LICENSE     code license (PolyForm Noncommercial 1.0.0)
-- NOTICE      required notice and third-party credits
+- LICENSE     code license (GNU GPL v3.0 or later)
+- NOTICE      copyright and license notice
+- THIRD_PARTY_NOTICES.md  third-party licenses
 
 This product includes GeoLite Data created by MaxMind, available from https://www.maxmind.com.
 
