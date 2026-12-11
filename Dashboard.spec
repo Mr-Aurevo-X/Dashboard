@@ -1,5 +1,7 @@
 # -*- mode: python ; coding: utf-8 -*-
-# (c) 2026 Mr-Aurevo-X - Dashboard - 100% local
+# Copyright (c) 2026 Mr-Aurevo-X. All rights reserved.
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Dashboard - 100% local
 
 a = Analysis(
     ['host\\host.py'],

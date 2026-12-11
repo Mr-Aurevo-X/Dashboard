@@ -1,5 +1,7 @@
 @echo off
-REM (c) 2026 Mr-Aurevo-X - Dashboard - 100% local
+REM Copyright (c) 2026 Mr-Aurevo-X. All rights reserved.
+REM SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+REM Dashboard - 100% local
 cd /d "%~dp0"
 if exist "%~dp0.venv\Scripts\python.exe" (
   "%~dp0.venv\Scripts\python.exe" -m PyInstaller --noconfirm --clean Dashboard.spec

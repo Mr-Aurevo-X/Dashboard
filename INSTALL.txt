@@ -1,117 +1,114 @@
-Dashboard — à installer sur un autre PC (v0.8.4)
+Dashboard - setting it up on another PC (v0.8.4)
 ================================================
 
-Windows 10 ou 11, 64 bits.
-Ouvre PowerShell, copie les commandes. Accepte l'admin quand Lancer.bat le demande.
+Windows 10 or 11, 64-bit.
+Open PowerShell and copy the commands. Accept the admin prompt when Lancer.bat asks.
 
-Le plus simple, si tu as Dashboard-Setup-<version>.exe (releases à partir de
-la v0.8.4) : lance-le et accepte l'admin. Il installe Dashboard dans
-Program Files, ajoute un raccourci au menu Démarrer et un désinstalleur
-(Paramètres > Applications). Il vérifie aussi les prérequis :
-- WebView2 : installé automatiquement s'il manque (téléchargement Microsoft).
-- PawnIO : s'il manque, une case cochée propose de l'installer avec winget.
-  Sans winget, un message donne le lien https://pawnio.eu.
-- Npcap : il ne peut pas être fourni (licence). S'il manque, un message le
-  dit et propose d'ouvrir https://npcap.com (voir plus bas).
-Avec l'installeur, tu peux sauter la partie A, sauf Npcap si tu veux les débits.
+Easiest, if you have Dashboard-Setup-<version>.exe (releases from v0.8.4):
+run it and accept the admin prompt. It installs Dashboard to Program Files,
+adds a Start menu shortcut and an uninstaller (Settings > Apps). It also
+checks the prerequisites:
+- WebView2: installed automatically if missing (Microsoft download).
+- PawnIO: if missing, a ticked checkbox installs it with winget.
+  Without winget, a message gives the link https://pawnio.eu.
+- Npcap: cannot be bundled (license). If missing, a message says so and
+  offers to open https://npcap.com (see below).
+With the installer you can skip part A, except Npcap if you want the rates.
 
-Sinon (Dashboard.zip), deux cas.
-Le fichier Dashboard.exe est déjà compilé : suis seulement la partie A.
-Tu lances le code Python : suis A puis B.
+Otherwise (Dashboard.zip), two cases.
+Dashboard.exe is already built: follow part A only.
+You run the Python code: follow A, then B.
 
 
-A. Pour que le Dashboard marche (exe ou Python)
------------------------------------------------
+A. What Dashboard needs (exe or Python)
+---------------------------------------
 
-WebView2 (souvent déjà là sur Windows 11) :
+WebView2 (often already there on Windows 11):
 
     winget install -e --id Microsoft.EdgeWebView2Runtime
 
-Pilote PawnIO, pour les températures, les ventilateurs et les tensions :
+PawnIO driver, for temperatures, fans and voltages:
 
     winget install -e --id namazso.PawnIO
 
-Npcap, pour les débits de l'onglet Connexions.
-Il n'est pas dans winget. Télécharge l'installeur, lance-le, coche
-« WinPcap API-compatible Mode » :
+Npcap, for the rates on the Connections tab.
+It is not on winget. Download the installer, run it, tick
+"WinPcap API-compatible Mode":
 
     curl.exe -L -o "$env:TEMP\npcap-1.90.exe" https://npcap.com/dist/npcap-1.90.exe
     Start-Process "$env:TEMP\npcap-1.90.exe"
 
-Sans PawnIO : le Dashboard s'ouvre, mais l'onglet Ventilateurs et les
-températures CPU / carte mère disent « capteurs indisponibles ».
+Without PawnIO: Dashboard opens, but the Fans tab and the CPU / motherboard
+temperatures say "sensors unavailable".
+Without Npcap: the connection list shows, the rates stay empty.
+Without the NVIDIA driver: the GPU tab still reads AMD and Intel through
+LibreHardwareMonitor (greyed gauges for missing counters). Windows engines
+and processes stay available.
 
-Au démarrage, si la case « Vérifier les mises à jour » est cochée, Dashboard
-lit seulement la dernière page de release GitHub. Rien n'est téléchargé.
-La case est en bas de la barre latérale, au-dessus de la version.
-Sans Npcap : la liste des connexions s'affiche, les débits restent vides.
-Sans le pilote NVIDIA : l'onglet GPU lit quand même AMD et Intel via
-LibreHardwareMonitor (jauges grisées pour les compteurs absents). Les
-moteurs et processus Windows restent là.
+At startup, if "Check for updates" is ticked, Dashboard only reads the latest
+GitHub release page. Nothing is downloaded. The checkbox is at the bottom of
+the sidebar, above the version.
 
 
-Pays et ASN
------------
+Country and ASN
+---------------
 
-Les bases sont déjà dans data\geo et dans Dashboard.exe. Ne pas les
-supprimer.
+The databases are already in data\geo and in Dashboard.exe. Do not delete
+them.
 
-Pour les remplacer par une copie plus récente (le script écrase data\geo) :
-copie tools\maxmind.key.example vers tools\maxmind.key, ou vers
-%LOCALAPPDATA%\Mr-Aurevo-X\Dashboard\maxmind.key, et mets la clé.
-Ce fichier ne se committe pas. Puis :
+To replace them with a newer copy (the script overwrites data\geo):
+copy tools\maxmind.key.example to tools\maxmind.key, or to
+%LOCALAPPDATA%\Mr-Aurevo-X\Dashboard\maxmind.key, and put the key in it.
+That file is never committed. Then:
 
     tools\download_geo.bat
 
-This product includes GeoLite Data created by MaxMind, available from https://www.maxmind.com.
 
+B. Only if you do not use Dashboard.exe
+---------------------------------------
 
-B. En plus, seulement si tu n'utilises pas Dashboard.exe
---------------------------------------------------------
-
-Python, puis les paquets, puis les DLL capteurs. À lancer dans le dossier
-du projet :
+Python, then the packages, then the sensor DLLs. Run in the project folder:
 
     winget install -e --id Python.Python.3.13
     py -3 -m pip install -r requirements.txt
     tools\download_lhm.bat
 
-pip installe pywebview et pythonnet.
-download_lhm.bat remplit bin\ et vérifie le SHA-256 de chaque DLL,
-même si le dossier existe déjà. Un fichier qui ne correspond pas est effacé.
+pip installs pywebview and pythonnet.
+download_lhm.bat fills bin\ and checks the SHA-256 of every DLL, even when
+the folder already exists. A file that does not match is deleted.
 
 
-Lancer
-------
+Start
+-----
 
     Lancer.bat
 
-S'il y a un Dashboard.exe à côté, et qu'il est au moins aussi récent que
-les sources host\ et ui\, c'est lui qui démarre.
-Si tu as modifié ces sources depuis le build, Lancer.bat lance Python.
-Sans Python, l'exe démarre quand même.
-Accepte l'invite admin : sans ça, pas de température disque SATA, pas de
-santé SMART, pas de ventilateurs carte mère.
+If a Dashboard.exe sits next to it and is at least as new as the host\ and
+ui\ sources, the exe starts.
+If you changed those sources since the build, Lancer.bat starts Python.
+Without Python, the exe still starts.
+Accept the admin prompt: without it, no SATA disk temperature, no SMART
+health, no motherboard fans.
 
-Mode standard, sans invite UAC (même choix exe récent / sources Python) :
+Standard mode, no UAC prompt (same recent exe / Python sources choice):
 
     Lancer-standard.bat
 
-L'application s'ouvre quand même. Un badge STANDARD le signale. Les lectures
-qui demandent l'admin manquent ; le reste (jauges, réseau, liste des
-connexions) continue. Lancer.bat revient au mode administrateur.
+The app still opens. A STANDARD badge shows it. Reads that need admin
+rights are missing; the rest (gauges, network, connection list) keeps
+working. Lancer.bat goes back to administrator mode.
 
 
-Déjà dans le dossier — ne pas supprimer
----------------------------------------
+Already in the folder - do not delete
+-------------------------------------
 
-- data\geo\   pays et opérateur (onglet Connexions)
-- ui\         l'interface
-- host\       le programme, si tu lances en Python
-- LICENSE     licence du code (PolyForm Noncommercial 1.0.0)
-- NOTICE      crédits des composants tiers
+- data\geo\   country and operator (Connections tab)
+- ui\         the interface
+- host\       the program, if you run Python
+- LICENSE     code license (PolyForm Noncommercial 1.0.0)
+- NOTICE      required notice and third-party credits
 
 This product includes GeoLite Data created by MaxMind, available from https://www.maxmind.com.
 
-Inutile d'installer K-9, HWiNFO ou Afterburner.
-L'onglet Batterie n'apparaît que sur un portable.
+K-9, HWiNFO and Afterburner are not needed.
+The Battery tab appears only on laptops.

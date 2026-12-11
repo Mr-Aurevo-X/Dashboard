@@ -1,3 +1,5 @@
+# Copyright (c) 2026 Mr-Aurevo-X. All rights reserved.
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Fetch LibreHardwareMonitor v0.9.6 into bin\ and verify every pinned DLL.
 # Hashes live in lhm-hashes.txt. A match skips the download. A mismatch deletes
 # the bad copy and downloads again. ASCII only: Windows PowerShell 5 reads this

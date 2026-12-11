@@ -17,6 +17,11 @@ Name: "pawnio"; Description: "{cm:PawnIOTask}"; GroupDescription: "{cm:PrereqGro
 Filename: "{cmd}"; Parameters: "/c """"{localappdata}\Microsoft\WindowsApps\winget.exe"" install -e --id namazso.PawnIO --source winget || pause"""; StatusMsg: "{cm:PawnIOStatus}"; Tasks: pawnio; Flags: waituntilterminated
 
 [Code]
+// Copyright (c) 2026 Mr-Aurevo-X. All rights reserved.
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// The header sits here, not on line 1: this file is included right after another
+// [Code] section, where ';' comment lines before the first section header are invalid.
+//
 // Dashboard prerequisites besides WebView2 (installer/dashboard-prereqs.iss, app-local).
 // - PawnIO (GPL-2.0 driver; its signed setup has no redistribution grant): never bundled.
 //   Detected through its service / uninstall key. If missing, an interactive install offers
