@@ -18,7 +18,7 @@ Pour tout effacer : désinstaller Dashboard, puis supprimer le dossier Dashboard
 - « Vérifier les mises à jour » cochée (par défaut) : au démarrage, une requête HTTPS vers api.github.com pour la dernière release de https://github.com/Mr-Aurevo-X/Dashboard. GitHub (Microsoft) reçoit votre adresse IP ainsi que le nom et la version de l’app. Rien n’est téléchargé. Décochée : aucune requête.
 - Onglet Connexions, option noms d’hôtes (activée par défaut, désactivable) : recherches DNS inverses des IP distantes via le serveur DNS de Windows.
 - Au clic seulement : la page de release (github.com) et Discord (discord.com) s’ouvrent dans votre navigateur. Les dons crypto copient seulement une adresse dans le presse-papiers.
-- Installeur seulement : si WebView2 manque, le programme d’amorçage Microsoft est téléchargé depuis go.microsoft.com ; si vous laissez la case PawnIO cochée, winget télécharge PawnIO depuis sa source officielle.
+- Installeur seulement : si WebView2 manque, le programme d’amorçage Microsoft est téléchargé depuis go.microsoft.com ; si vous laissez la case PawnIO cochée, winget télécharge PawnIO depuis sa source officielle ; si Npcap manque et que vous répondez oui, npcap.com s’ouvre dans votre navigateur.
 - Scripts du dépôt, quand vous les lancez : tools\download_lhm.bat télécharge LibreHardwareMonitor depuis github.com ; tools\download_geo.bat envoie votre clé MaxMind à download.maxmind.com. Dashboard lui-même ne fait aucun de ces appels.
 
 4. Contact

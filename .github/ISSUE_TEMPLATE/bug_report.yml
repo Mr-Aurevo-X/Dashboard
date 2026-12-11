@@ -1,0 +1,69 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Mr-Aurevo-X
+name: Bug report
+description: Something in Dashboard does not work as expected.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug.
+        **Security problem?** Do not use this form: see SECURITY.md (private reporting).
+        Please remove IP addresses, host names or paths you do not want to make public.
+  - type: input
+    id: version
+    attributes:
+      label: Dashboard version
+      description: Shown in About.
+      placeholder: "0.9.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: build
+    attributes:
+      label: Build
+      options:
+        - Installer (Dashboard-Setup-<version>.exe)
+        - Portable zip (Dashboard.zip)
+        - Built from source
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Mode
+      options:
+        - Administrator (default)
+        - Standard (--standard)
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      placeholder: "Windows 11 24H2"
+    validations:
+      required: true
+  - type: input
+    id: hardware
+    attributes:
+      label: Hardware involved (for sensor problems)
+      description: CPU, GPU or motherboard model, and whether PawnIO / Npcap are installed.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open the ... tab
+        2. ...
+  - type: textarea
+    id: extra
+    attributes:
+      label: Error message or screenshot

@@ -18,7 +18,7 @@ To erase everything: uninstall Dashboard, then delete the Dashboard folder above
 - "Check for updates" ticked (default): at startup, one HTTPS request to api.github.com for the latest release of https://github.com/Mr-Aurevo-X/Dashboard. GitHub (Microsoft) receives your IP address and the app name and version. Nothing is downloaded. Unticked: no request.
 - Connections tab, host-name option (on by default, can be turned off): reverse DNS lookups of the remote IPs through the DNS server Windows uses.
 - Clicks only: the release page (github.com), Discord (discord.com) open in your browser. Crypto donations only copy an address to the clipboard.
-- Installer only: if WebView2 is missing, the Microsoft bootstrapper is downloaded from go.microsoft.com; if you leave the PawnIO box ticked, winget downloads PawnIO from its official source.
+- Installer only: if WebView2 is missing, the Microsoft bootstrapper is downloaded from go.microsoft.com; if you leave the PawnIO box ticked, winget downloads PawnIO from its official source; if Npcap is missing and you answer yes, npcap.com opens in your browser.
 - Repository scripts, when you run them: tools\download_lhm.bat downloads LibreHardwareMonitor from github.com; tools\download_geo.bat sends your MaxMind key to download.maxmind.com. Dashboard itself makes neither call.
 
 4. Contact
