@@ -10,7 +10,7 @@ Les présentes CGU s’appliquent à Dashboard. Le fichier `LICENSE` (PolyForm N
 
 Usage non commercial gratuit selon `LICENSE`. Revente, encapsulage payant, SaaS payant ou sous-licence : interdits sans accord écrit séparé.
 
-Binaire officiel : https://github.com/Mr-Aurevo-X/Dashboard-Releases (`Dashboard.zip`).
+Binaire officiel : https://github.com/Mr-Aurevo-X/Dashboard-Releases (installeur `Dashboard-Setup-<version>.exe` ou version portable `Dashboard.zip`).
 
 Conserver les mentions de copyright et les en-têtes source. Ne pas retirer les textes À propos / légaux.
 

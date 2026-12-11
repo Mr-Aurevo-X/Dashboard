@@ -10,7 +10,7 @@ These terms apply to Dashboard. The `LICENSE` file (PolyForm Noncommercial 1.0.0
 
 Non-commercial use is free under `LICENSE`. Resale, paid wrapping, paid SaaS, or sublicensing requires a separate written agreement.
 
-Official binary: https://github.com/Mr-Aurevo-X/Dashboard-Releases (`Dashboard.zip`).
+Official binary: https://github.com/Mr-Aurevo-X/Dashboard-Releases (installer `Dashboard-Setup-<version>.exe` or portable `Dashboard.zip`).
 
 Keep copyright notices and source headers. Do not remove About / legal text.
 
