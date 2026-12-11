@@ -1,6 +1,6 @@
 # Dashboard — Mr-Aurevo-X
 
-**v0.8.3** — Tableau de bord système léger (CPU, GPU, RAM, ventilateurs, stockage, réseau, connexions), thème **Void Glow**.
+**v0.8.4** — Tableau de bord système léger (CPU, GPU, RAM, ventilateurs, stockage, réseau, connexions), thème **Void Glow**.
 
 ### Onglet CPU
 
@@ -90,8 +90,14 @@ Licence du code : **PolyForm Noncommercial 1.0.0** (`LICENSE`). Composants tiers
 
 ## Exe (autre PC)
 
-Release publique : [Dashboard-Releases v0.8.3](https://github.com/Mr-Aurevo-X/Dashboard-Releases/releases/tag/v0.8.3) (`Dashboard.zip`).  
+Release publique : [Dashboard-Releases v0.8.4](https://github.com/Mr-Aurevo-X/Dashboard-Releases/releases/tag/v0.8.4) : `Dashboard-Setup-0.8.4.exe` (recommandé) ou `Dashboard.zip` (portable).  
+Nouveau en v0.8.4 : installeur Windows, onglet **Batterie** corrigé sur PC portable (la batterie n'était jamais détectée).  
 Prérequis machine (WebView2, PawnIO, Npcap) : voir ce README / `INSTALL.txt` partie A.
+
+Installeur : `Dashboard-Setup-<version>.exe` installe dans `Program Files` (UAC), crée le raccourci du menu Démarrer et un désinstalleur. Il gère les prérequis :
+- **WebView2** : détecté ; s'il manque, le programme d'installation officiel de Microsoft est téléchargé et lancé.
+- **PawnIO** : détecté ; s'il manque, une case cochée propose `winget install namazso.PawnIO` (paquet officiel, rien n'est embarqué : l'installeur signé de PawnIO n'a pas de droit de redistribution). Sans winget, un message renvoie vers https://pawnio.eu. Jamais installé en mode silencieux.
+- **Npcap** : non redistribuable (licence). Seulement détecté ; s'il manque, un message explique que seuls les débits de l'onglet Connexions en dépendent et propose d'ouvrir https://npcap.com.
 
 `Dashboard.exe` n'utilise que l'interface (`ui\`) et les DLL (`bin\`) qu'il embarque : des dossiers posés à côté de l'exe sont ignorés (depuis v0.8.3). Les liens web (release, soutien) s'ouvrent dans le navigateur sans les droits administrateur.
 
@@ -119,3 +125,7 @@ Build.cmd
 ```
 
 → `Dashboard.exe` (PyInstaller, fenêtré). Le dossier `data` (bases GeoLite2 comprises) est embarqué. `LICENSE` et `NOTICE` sont copiés dans `dist\`. Pour embarquer une copie plus récente : `tools\download_geo.bat` avant `Build.cmd`.
+
+Installeur : `Build.cmd setup` → en plus `dist\Dashboard-Setup-<version>.exe` (Inno Setup 6 ≥ 6.3, kit commun `installer-kit`). Réglages propres à l'app : `installer\installer.json` (AppId permanent, ne jamais le changer) et `installer\dashboard-prereqs.iss` (PawnIO, Npcap). `app.iss`, `prereq-webview2.iss` et `Build-Installer.ps1` sont synchronisés depuis `installer-kit` : ne pas les modifier ici.
+
+Test silencieux (élevé) : `dist\Dashboard-Setup-<version>.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR="C:\Temp\Dashboard-test" /LOG="C:\Temp\Dashboard-setup.log"`, puis `C:\Temp\Dashboard-test\unins000.exe /VERYSILENT`.

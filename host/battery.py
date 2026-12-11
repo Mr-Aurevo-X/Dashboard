@@ -9,7 +9,8 @@ import ctypes
 import sys
 from ctypes import wintypes
 
-_GUID = bytes.fromhex("543e3172a478d011bcf700aa00b3b91d")
+# GUID_DEVICE_BATTERY {72631E54-78A4-11D0-BCF7-00AA00B7B32A} (batclass.h), little-endian GUID layout.
+_GUID = bytes.fromhex("541e6372a478d011bcf700aa00b7b32a")
 _DIGCF = 0x2 | 0x10
 _GENERIC_READ = 0x80000000
 _INVALID = ctypes.c_void_p(-1).value

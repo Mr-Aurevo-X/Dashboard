@@ -15,3 +15,8 @@ if exist "dist\Dashboard.exe" (
   echo Build failed.
   exit /b 1
 )
+REM Optional: "Build.cmd setup" also builds dist\Dashboard-Setup-<version>.exe (Inno Setup 6, installer-kit)
+if /i "%~1"=="setup" (
+  powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0installer\Build-Installer.ps1"
+  if errorlevel 1 exit /b 1
+)

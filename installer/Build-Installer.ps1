@@ -1,0 +1,239 @@
+#Requires -Version 5.1
+<#
+.SYNOPSIS
+  Build <App>-Setup-<version>.exe from an app's PyInstaller output with Inno Setup 6.
+
+.DESCRIPTION
+  SoT: installer-kit/Build-Installer.ps1
+  Vendored into <App>/installer/ (with app.iss + prereq-webview2.iss) by
+  scripts/sync-templates.ps1. App-local settings live in <App>/installer/installer.json
+  (see installer.example.json).
+
+  Steps: find ISCC.exe -> read installer.json -> read version (VERSION or
+  version.json) -> stage PyInstaller output + extra files into build/installer/stage
+  -> write build/installer/params.iss -> ISCC app.iss -> dist/<App>-Setup-<version>.exe
+
+  Run the PyInstaller build first (Build.cmd); this script does not build Python.
+
+.PARAMETER AppRoot
+  App folder. Default: parent of this script's folder (<App>/installer/..).
+.PARAMETER Config
+  installer.json path. Default: <AppRoot>/installer/installer.json
+.PARAMETER Version
+  Override the version read from VERSION / version.json.
+.PARAMETER IsccPath
+  Explicit path to ISCC.exe (else $env:ISCC, PATH, registry, default folders).
+.PARAMETER StageOnly
+  Stage files and write params.iss, print the ISCC command, do not compile.
+
+.EXAMPLE
+  powershell -NoProfile -ExecutionPolicy Bypass -File installer\Build-Installer.ps1
+#>
+param(
+  [string]$AppRoot = "",
+  [string]$Config = "",
+  [string]$Version = "",
+  [string]$IsccPath = "",
+  [switch]$StageOnly
+)
+
+$ErrorActionPreference = "Stop"
+
+function Write-Step([string]$msg) { Write-Host "[installer] $msg" }
+
+function Find-Iscc([string]$explicit) {
+  $cands = [System.Collections.Generic.List[string]]::new()
+  if ($explicit) { $cands.Add($explicit) }
+  if ($env:ISCC) { $cands.Add($env:ISCC) }
+  $cmd = Get-Command ISCC.exe -ErrorAction SilentlyContinue
+  if ($cmd) { $cands.Add($cmd.Source) }
+  $keys = @(
+    'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Inno Setup 6_is1',
+    'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\Inno Setup 6_is1',
+    'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Inno Setup 6_is1'
+  )
+  foreach ($k in $keys) {
+    if (Test-Path -LiteralPath $k) {
+      $loc = (Get-ItemProperty -LiteralPath $k -ErrorAction SilentlyContinue).InstallLocation
+      if ($loc) { $cands.Add((Join-Path $loc 'ISCC.exe')) }
+    }
+  }
+  foreach ($base in @(${env:ProgramFiles(x86)}, $env:ProgramFiles, (Join-Path $env:LOCALAPPDATA 'Programs'))) {
+    if ($base) { $cands.Add((Join-Path $base 'Inno Setup 6\ISCC.exe')) }
+  }
+  foreach ($c in $cands) {
+    if ($c -and (Test-Path -LiteralPath $c -PathType Leaf)) { return (Resolve-Path -LiteralPath $c).Path }
+  }
+  return $null
+}
+
+function Get-AppVersion([string]$root) {
+  $vf = Join-Path $root 'VERSION'
+  if (Test-Path -LiteralPath $vf) {
+    $v = (Get-Content -LiteralPath $vf -Raw).Trim().TrimStart([char]0xFEFF)
+    if ($v) { return $v }
+  }
+  $vj = Join-Path $root 'version.json'
+  if (Test-Path -LiteralPath $vj) {
+    $j = Get-Content -LiteralPath $vj -Raw | ConvertFrom-Json
+    foreach ($p in 'version', 'suiteVersion', 'tag') {
+      if ($j.PSObject.Properties[$p] -and $j.$p) { return [string]$j.$p }
+    }
+  }
+  throw "No version found: add VERSION or version.json (version/suiteVersion/tag) in $root, or pass -Version."
+}
+
+function Get-Prop($obj, [string]$name, $default) {
+  if ($obj -and $obj.PSObject.Properties[$name] -and $null -ne $obj.$name -and "$($obj.$name)" -ne '') { return $obj.$name }
+  return $default
+}
+
+function Resolve-AppPath([string]$root, [string]$rel, [string]$what) {
+  $p = if ([IO.Path]::IsPathRooted($rel)) { $rel } else { Join-Path $root $rel }
+  if (-not (Test-Path -LiteralPath $p)) { throw "$what not found: $p" }
+  return (Resolve-Path -LiteralPath $p).Path
+}
+
+function Assert-IssSafe([string]$name, [string]$value) {
+  if ($value -match '["\r\n]') { throw "installer value '$name' must not contain double quotes or newlines: $value" }
+}
+
+# ---- locate app + config --------------------------------------------------------
+$scriptDir = $PSScriptRoot
+if (-not $AppRoot) { $AppRoot = Split-Path $scriptDir -Parent }
+$AppRoot = (Resolve-Path -LiteralPath $AppRoot).Path
+if (-not $Config) { $Config = Join-Path $AppRoot 'installer\installer.json' }
+if (-not (Test-Path -LiteralPath $Config)) {
+  throw "Missing $Config - copy installer.example.json from installer-kit and fill it in."
+}
+$cfg = Get-Content -LiteralPath $Config -Raw -Encoding UTF8 | ConvertFrom-Json
+
+$issMain = Join-Path $scriptDir 'app.iss'
+if (-not (Test-Path -LiteralPath $issMain)) { throw "Missing $issMain (sync installer-kit)." }
+
+# ---- ISCC ---------------------------------------------------------------------------
+$iscc = Find-Iscc $IsccPath
+if (-not $iscc -and -not $StageOnly) {
+  Write-Host ""
+  Write-Host "ISCC.exe (Inno Setup 6) introuvable / not found." -ForegroundColor Red
+  Write-Host "Installez-le puis relancez / Install it, then run again:" -ForegroundColor Yellow
+  Write-Host "    winget install JRSoftware.InnoSetup" -ForegroundColor Yellow
+  Write-Host "(ou passez -IsccPath C:\...\ISCC.exe / or set `$env:ISCC)"
+  exit 2
+}
+
+# ---- settings --------------------------------------------------------------------
+$appName = [string](Get-Prop $cfg 'appName' '')
+if (-not $appName) { throw "installer.json: appName is required" }
+$guid = ([string](Get-Prop $cfg 'appId' '')).Trim().Trim('{', '}')
+if ($guid -notmatch '^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$' -or $guid -eq '00000000-0000-0000-0000-000000000000') {
+  throw "installer.json: appId must be a real GUID (generate once with [guid]::NewGuid() and keep it forever)."
+}
+$exeName = [string](Get-Prop $cfg 'exeName' "$appName.exe")
+$layout = ([string](Get-Prop $cfg 'layout' 'onefile')).ToLowerInvariant()
+if ($layout -notin 'onefile', 'onedir') { throw "installer.json: layout must be 'onefile' or 'onedir'" }
+$defaultSource = if ($layout -eq 'onefile') { "dist/$exeName" } else { "dist/$appName" }
+$source = Resolve-AppPath $AppRoot ([string](Get-Prop $cfg 'source' $defaultSource)) 'PyInstaller output (run Build.cmd first)'
+$icon = Resolve-AppPath $AppRoot ([string](Get-Prop $cfg 'icon' 'brand-icon.ico')) 'icon'
+$privileges = ([string](Get-Prop $cfg 'privileges' 'lowest')).ToLowerInvariant()
+if ($privileges -notin 'lowest', 'admin') { throw "installer.json: privileges must be 'lowest' or 'admin'" }
+$url = [string](Get-Prop $cfg 'url' '')
+$publisher = [string](Get-Prop $cfg 'publisher' 'Mr-Aurevo-X')
+$prereq = Get-Prop $cfg 'prerequisites' $null
+$webview2 = [bool](Get-Prop $prereq 'webview2' $false)
+
+if (-not $Version) { $Version = Get-AppVersion $AppRoot }
+$Version = $Version.Trim().TrimStart('v', 'V')
+$vm = [regex]::Match($Version, '^\d+(\.\d+){0,3}')
+if (-not $vm.Success) { throw "Unsupported version '$Version' (expected 1.2.3[-suffix])" }
+$numParts = @($vm.Value.Split('.'))
+while ($numParts.Count -lt 4) { $numParts += '0' }
+$versionNumeric = ($numParts[0..3] -join '.')
+
+# ---- staging ---------------------------------------------------------------------
+$workDir = Join-Path $AppRoot 'build\installer'
+$stage = Join-Path $workDir 'stage'
+if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force }
+New-Item -ItemType Directory -Force -Path $stage | Out-Null
+
+if ($layout -eq 'onefile') {
+  if (-not (Test-Path -LiteralPath $source -PathType Leaf)) { throw "onefile source must be an .exe: $source" }
+  Copy-Item -LiteralPath $source -Destination (Join-Path $stage $exeName) -Force
+} else {
+  if (-not (Test-Path -LiteralPath $source -PathType Container)) { throw "onedir source must be a folder: $source" }
+  Copy-Item -Path (Join-Path $source '*') -Destination $stage -Recurse -Force
+  if (-not (Test-Path -LiteralPath (Join-Path $stage $exeName))) { throw "$exeName not found in onedir output $source" }
+}
+foreach ($rel in @(Get-Prop $cfg 'extraFiles' @())) {
+  if (-not $rel) { continue }
+  $p = if ([IO.Path]::IsPathRooted($rel)) { $rel } else { Join-Path $AppRoot $rel }
+  if (Test-Path -LiteralPath $p) {
+    Copy-Item -LiteralPath $p -Destination $stage -Recurse -Force
+  } else {
+    Write-Warning "extraFiles: $rel not found, skipped"
+  }
+}
+
+$outDir = Join-Path $AppRoot 'dist'
+New-Item -ItemType Directory -Force -Path $outDir | Out-Null
+$outBase = "$appName-Setup-$Version"
+
+# ---- params.iss -------------------------------------------------------------------
+$defs = [ordered]@{
+  AppName           = $appName
+  AppGuid           = $guid
+  AppVersion        = $Version
+  AppVersionNumeric = $versionNumeric
+  Publisher         = $publisher
+  ExeName           = $exeName
+  IconFile          = $icon
+  StageDir          = $stage
+  OutputDir         = $outDir
+  OutputBaseName    = $outBase
+  Privileges        = $privileges
+}
+if ($url) { $defs.AppUrl = $url }
+$lic = [string](Get-Prop $cfg 'licenseFile' '')
+if ($lic) { $defs.LicenseFile = Resolve-AppPath $AppRoot $lic 'licenseFile' }
+$bs = [string](Get-Prop $cfg 'webview2Bootstrapper' '')
+if ($webview2 -and $bs) { $defs.WebView2Bootstrapper = Resolve-AppPath $AppRoot $bs 'webview2Bootstrapper' }
+$custom = [string](Get-Prop $cfg 'customIss' '')
+if ($custom) { $defs.CustomIss = Resolve-AppPath $AppRoot $custom 'customIss' }
+
+$lines = [System.Collections.Generic.List[string]]::new()
+$lines.Add('; GENERATED by Build-Installer.ps1 - do not edit')
+$lines.Add('#pragma parseroption -p+')
+foreach ($k in $defs.Keys) {
+  Assert-IssSafe $k $defs[$k]
+  $lines.Add(('#define {0} "{1}"' -f $k, $defs[$k]))
+}
+$lines.Add(('#define PrereqWebView2 {0}' -f [int]$webview2))
+$lines.Add(('#define DesktopIconChecked {0}' -f [int][bool](Get-Prop $cfg 'desktopIconChecked' $false)))
+$lines.Add(('#define RunAfterInstall {0}' -f [int][bool](Get-Prop $cfg 'runAfterInstall' $true)))
+$lines.Add(('#define CloseRunningApp {0}' -f [int][bool](Get-Prop $cfg 'closeRunningApp' $false)))
+$paramsFile = Join-Path $workDir 'params.iss'
+[IO.File]::WriteAllText($paramsFile, (($lines -join "`r`n") + "`r`n"), (New-Object System.Text.UTF8Encoding($true)))
+
+Write-Step ("{0} {1}  layout={2}  privileges={3}  webview2={4}" -f $appName, $Version, $layout, $privileges, $webview2)
+Write-Step "stage  : $stage"
+Write-Step "params : $paramsFile"
+
+$isccArgs = @('/Qp', "/DParamsFile=$paramsFile", $issMain)
+if ($StageOnly) {
+  Write-Step ("StageOnly: ISCC {0}" -f ($isccArgs -join ' '))
+  if (-not $iscc) { Write-Warning "ISCC.exe not found: winget install JRSoftware.InnoSetup" }
+  exit 0
+}
+
+# ---- compile ---------------------------------------------------------------------
+Write-Step "ISCC   : $iscc"
+& $iscc @isccArgs
+if ($LASTEXITCODE -ne 0) { throw "ISCC failed with exit code $LASTEXITCODE" }
+
+$setup = Join-Path $outDir "$outBase.exe"
+if (-not (Test-Path -LiteralPath $setup)) { throw "ISCC succeeded but $setup is missing" }
+$item = Get-Item -LiteralPath $setup
+$hash = (Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash
+Write-Host ""
+Write-Host ("OK: {0}  ({1:N1} MB)" -f $item.FullName, ($item.Length / 1MB)) -ForegroundColor Green
+Write-Host "SHA256: $hash"

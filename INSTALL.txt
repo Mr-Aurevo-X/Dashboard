@@ -1,10 +1,22 @@
-Dashboard — à installer sur un autre PC (v0.8.3)
+Dashboard — à installer sur un autre PC (v0.8.4)
 ================================================
 
 Windows 10 ou 11, 64 bits.
 Ouvre PowerShell, copie les commandes. Accepte l'admin quand Lancer.bat le demande.
 
-Deux cas. Le fichier Dashboard.exe est déjà compilé : suis seulement la partie A.
+Le plus simple, si tu as Dashboard-Setup-<version>.exe (releases à partir de
+la v0.8.4) : lance-le et accepte l'admin. Il installe Dashboard dans
+Program Files, ajoute un raccourci au menu Démarrer et un désinstalleur
+(Paramètres > Applications). Il vérifie aussi les prérequis :
+- WebView2 : installé automatiquement s'il manque (téléchargement Microsoft).
+- PawnIO : s'il manque, une case cochée propose de l'installer avec winget.
+  Sans winget, un message donne le lien https://pawnio.eu.
+- Npcap : il ne peut pas être fourni (licence). S'il manque, un message le
+  dit et propose d'ouvrir https://npcap.com (voir plus bas).
+Avec l'installeur, tu peux sauter la partie A, sauf Npcap si tu veux les débits.
+
+Sinon (Dashboard.zip), deux cas.
+Le fichier Dashboard.exe est déjà compilé : suis seulement la partie A.
 Tu lances le code Python : suis A puis B.
 
 

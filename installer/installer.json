@@ -1,0 +1,24 @@
+{
+  "_comment": "App-local Inno Setup settings (installer-kit). appId is permanent: never change it.",
+  "appName": "Dashboard",
+  "appId": "8C99B442-7578-4BC5-A096-0B672B39C283",
+  "exeName": "Dashboard.exe",
+  "layout": "onefile",
+  "source": "dist/Dashboard.exe",
+  "icon": "brand-icon.ico",
+  "privileges": "admin",
+  "url": "https://github.com/Mr-Aurevo-X/Dashboard-Releases",
+  "extraFiles": [
+    "LICENSE",
+    "NOTICE"
+  ],
+  "licenseFile": "",
+  "desktopIconChecked": false,
+  "runAfterInstall": true,
+  "prerequisites": {
+    "webview2": true
+  },
+  "webview2Bootstrapper": "",
+  "customIss": "installer/dashboard-prereqs.iss",
+  "closeRunningApp": true
+}
