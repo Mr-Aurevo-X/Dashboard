@@ -23,7 +23,6 @@ from services import service_for
 
 _ADAPTER_TTL_S = 10.0
 _MAX_ROWS = 400
-_PROTO_NUM = {"tcp": 6, "udp": 17}
 _PROTO_NAME = {6: "tcp", 17: "udp"}
 _SKIP_STATES = {"LISTEN", "CLOSED", "DELETE_TCB"}
 _CLOSED_STATES = {"TIME_WAIT", "CLOSED", "CLOSING", "LAST_ACK", "FIN_WAIT1", "FIN_WAIT2"}

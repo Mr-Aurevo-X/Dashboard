@@ -205,11 +205,3 @@ class NetSampler:
                 )
             out.sort(key=lambda a: (not a["connected"], a["virtual"], a["name"].lower()))
             return out
-
-
-if __name__ == "__main__":
-    s = NetSampler()
-    s.sample(True)
-    time.sleep(1)
-    for a in s.sample(True):
-        print(a)

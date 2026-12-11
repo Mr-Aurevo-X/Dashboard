@@ -459,14 +459,3 @@ class IoSampler:
                 continue
             out[key] = {"read": reads.get(name, 0.0), "write": writes.get(name, 0.0)}
         return out
-
-
-if __name__ == "__main__":
-    import string
-
-    for letter in string.ascii_uppercase[2:11]:
-        info = device_info(letter)
-        print(letter, info, temperature(info["disk"]))
-    sampler = IoSampler()
-    time.sleep(1)
-    print(sampler.sample())

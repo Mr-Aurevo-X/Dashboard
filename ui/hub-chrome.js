@@ -230,11 +230,6 @@
           return;
         }
       } catch (_) {}
-      try {
-        const url =
-          (globalThis.MrAurevoXSupport && MrAurevoXSupport.url(kind)) || "";
-        if (url) window.open(url, "_blank", "noopener,noreferrer");
-      } catch (_) {}
     });
 
   }

@@ -59,10 +59,6 @@ def _load_wpcap():
 _wpcap = _load_wpcap()
 
 
-def npcap_available() -> bool:
-    return _wpcap is not None
-
-
 class _DeviceCapture(threading.Thread):
     def __init__(self, guid: str, local_ips: set[bytes], sink: "FlowTable") -> None:
         super().__init__(name=f"npcap-{guid}", daemon=True)

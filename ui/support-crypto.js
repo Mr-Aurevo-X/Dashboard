@@ -256,10 +256,6 @@
               return;
             }
           } catch (_) {}
-          const url =
-            (global.MrAurevoXSupport && global.MrAurevoXSupport.url("discord")) ||
-            "";
-          if (url) global.open(url, "_blank", "noopener,noreferrer");
         }
       });
     });

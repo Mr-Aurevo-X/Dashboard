@@ -177,11 +177,3 @@ def ip_text(packed: bytes) -> str:
     if packed[:12] == b"\0" * 10 + b"\xff\xff":
         return socket.inet_ntop(socket.AF_INET, packed[12:])
     return socket.inet_ntop(socket.AF_INET6, packed)
-
-
-if __name__ == "__main__":
-    names = ProcessNames()
-    rows = [r for r in tcp_rows() if r["state"] == "ESTABLISHED"]
-    print(len(rows), "established;", len(udp_ports()), "udp ports")
-    for r in rows[:8]:
-        print(names.name(r["pid"]), ip_text(r["remote_ip"]), r["remote_port"])

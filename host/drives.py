@@ -109,8 +109,3 @@ def list_drives() -> list[dict]:
         return out
     finally:
         _K32.SetErrorMode(previous)
-
-
-if __name__ == "__main__":
-    for d in list_drives():
-        print(d)

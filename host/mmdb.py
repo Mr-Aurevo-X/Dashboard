@@ -202,13 +202,3 @@ class Geo:
         if rec.get("autonomous_system_number"):
             org = f'{rec.get("autonomous_system_organization", "")} (AS{rec["autonomous_system_number"]})'.strip()
         return code, name, org
-
-
-if __name__ == "__main__":
-    import socket
-    import sys
-
-    geo = Geo(Path(sys.argv[1]))
-    for ip in ("8.8.8.8", "142.250.179.110", "185.220.101.47", "2001:4860:4860::8888", "192.168.1.1"):
-        fam = socket.AF_INET6 if ":" in ip else socket.AF_INET
-        print(ip, geo.lookup(socket.inet_pton(fam, ip)))

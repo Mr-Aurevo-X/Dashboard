@@ -276,9 +276,3 @@ def static_info() -> dict:
         "bios": smb["bios"],
         "memory": smb["memory"],
     }
-
-
-if __name__ == "__main__":
-    import json
-
-    print(json.dumps(static_info(), indent=1, ensure_ascii=False)[:4000])
