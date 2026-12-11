@@ -68,15 +68,16 @@ Full details: [PRIVACY.md](PRIVACY.md).
 Requirements: Windows 10 / 11 x64, Python 3.13, and Inno Setup 6.3 or later for the installer.
 
 ```bat
-pip install -r requirements.txt
+python -m venv .venv
+.venv\Scripts\pip install -r requirements.txt
 tools\download_lhm.bat
-python -m unittest discover -s tests
+.venv\Scripts\python -m unittest discover -s tests
 Build.cmd
 ```
 
 `tools\download_lhm.bat` downloads LibreHardwareMonitor 0.9.6 from GitHub and checks the SHA-256 of every DLL against `tools\lhm-hashes.txt`. Dashboard checks them again before loading them: a modified or extra DLL disables the sensors instead of running as administrator.
 
-`Build.cmd` builds `Dashboard.exe` with PyInstaller (UI, `bin\` DLLs and `data\geo` bundled). `Build.cmd setup` also builds `dist\Dashboard-Setup-<version>.exe`. `installer\installer.json` holds the app settings (never change the AppId); `app.iss`, `prereq-webview2.iss` and `Build-Installer.ps1` come from a shared installer kit.
+`Build.cmd` builds `Dashboard.exe` with PyInstaller (UI, `bin\` DLLs and `data\geo` bundled). `Build.cmd setup` also builds `dist\Dashboard-Setup-<version>.exe` and the portable `dist\Dashboard.zip` (with `packaging\README.txt`). `Build.cmd` uses `.venv` when it exists; a global Python would bundle unrelated packages. `installer\installer.json` holds the app settings (never change the AppId); `app.iss`, `prereq-webview2.iss` and `Build-Installer.ps1` come from a shared installer kit.
 
 Run from source: `Lancer.bat` (admin) or `Lancer-standard.bat` (standard mode). Step-by-step setup on another PC: [INSTALL.txt](INSTALL.txt).
 
