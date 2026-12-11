@@ -117,7 +117,7 @@ def about_local_paths(app_dir: Path | None = None) -> dict[str, Any]:
             "id": "data",
             "label": "Données Dashboard",
             "path": str(data_dir_path()),
-            "hint": r"%LOCALAPPDATA%\Mr-Aurevo-X\Dashboard — liste noire, clé MaxMind du script geo.",
+            "hint": r"%LOCALAPPDATA%\Mr-Aurevo-X\Dashboard — liste noire importée.",
         }
     )
     entries.append(

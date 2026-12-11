@@ -1,17 +1,12 @@
-GeoLite2-Country.mmdb et GeoLite2-ASN.mmdb sont fournis ici.
-Dashboard.exe les embarque avec le dossier data.
+dbip-country-lite.mmdb and dbip-asn-lite.mmdb (DB-IP Lite, monthly edition)
+are stored here. Dashboard.exe bundles them with the data folder.
 
-Rafraîchissement facultatif (écrase ces deux fichiers) : tools\download_geo.bat
-Clé MaxMind : variable d'environnement MAXMIND_LICENSE_KEY,
-ou fichier tools\maxmind.key (ignoré par git),
-ou %LOCALAPPDATA%\Mr-Aurevo-X\Dashboard\maxmind.key
-Modèle sans secret : tools\maxmind.key.example
-Identifiant de compte facultatif : MAXMIND_ACCOUNT_ID
-(avec lui, la clé n'est pas mise dans l'URL).
-Ne pas committer la clé.
+Optional refresh (overwrites both files, no account or key needed):
+tools\download_geo.bat
 
-Sans ces fichiers, Dashboard démarre. L'onglet Connexions fonctionne ;
-le pays et l'ASN restent indisponibles.
+Without these files, Dashboard starts. The Connections tab works;
+country and ASN stay unavailable.
 
-This product includes GeoLite Data created by MaxMind, available from https://www.maxmind.com.
-https://www.maxmind.com/en/geolite/eula
+IP Geolocation by DB-IP (https://db-ip.com).
+License: Creative Commons Attribution 4.0 International (CC BY 4.0),
+https://creativecommons.org/licenses/by/4.0/

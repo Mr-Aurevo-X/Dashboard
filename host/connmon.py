@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Author: Mr-Aurevo-X | https://github.com/Mr-Aurevo-X
 
-"""Connection monitor: endpoint tables + Npcap flows + GeoLite2 + reverse DNS + IP blacklist."""
+"""Connection monitor: endpoint tables + Npcap flows + DB-IP Lite + reverse DNS + IP blacklist."""
 from __future__ import annotations
 
 import ipaddress

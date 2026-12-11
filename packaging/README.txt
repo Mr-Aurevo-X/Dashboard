@@ -38,4 +38,4 @@ License: GNU GPL v3.0 or later (LICENSE). Provided as is, without warranty:
 readings depend on your hardware and the PawnIO driver.
 Third-party licenses: THIRD_PARTY_NOTICES.md. Notice: NOTICE.
 
-This product includes GeoLite2 data created by MaxMind, available from https://www.maxmind.com.
+IP Geolocation by DB-IP (https://db-ip.com): country and ASN data, CC BY 4.0.

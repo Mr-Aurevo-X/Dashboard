@@ -135,10 +135,19 @@ subset and format). The upstream headers declare no Reserved Font Name.
 
 ## 4. IP geolocation data (`data\geo`, bundled in `Dashboard.exe`)
 
-GeoLite2-Country and GeoLite2-ASN.
-This product includes GeoLite Data created by MaxMind, available from
-https://www.maxmind.com. Terms: GeoLite End User License Agreement,
-https://www.maxmind.com/en/geolite/eula. The data is not covered by the GPL.
+[IP Geolocation by DB-IP](https://db-ip.com).
+
+- Files: `data\geo\dbip-country-lite.mmdb` and `data\geo\dbip-asn-lite.mmdb`
+  (DB-IP Lite Country and ASN, monthly edition 2026-12, unmodified; renamed
+  without the month).
+- License: Creative Commons Attribution 4.0 International (CC BY 4.0),
+  https://creativecommons.org/licenses/by/4.0/. The data is not covered by
+  the GPL.
+- Source: https://db-ip.com/db/lite.php. `tools\download_geo.bat` replaces
+  them with the latest monthly edition.
+- DB-IP states that part of its data comes from GeoNames (https://www.geonames.org,
+  CC BY 3.0).
+- The data is provided by DB-IP without warranty; country and operator may be wrong.
 
 ## 5. Installed separately, not included
 

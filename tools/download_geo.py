@@ -2,35 +2,35 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Author: Mr-Aurevo-X | https://github.com/Mr-Aurevo-X
 
-"""Download or refresh GeoLite2-Country and GeoLite2-ASN into data/geo.
+"""Download or refresh the DB-IP Lite Country and ASN databases into data/geo.
 
-Overwrites the databases already stored in data/geo. The license key is read
-from the environment or a gitignored file. It is never taken from argv and
-never printed.
+DB-IP publishes the Lite databases once a month under CC BY 4.0 and needs no
+account or key. The script tries the current month, then the previous one,
+checks each file, and overwrites data/geo only when it is valid.
 """
 from __future__ import annotations
 
-import base64
+import datetime as _dt
+import gzip
 import io
 import os
-import re
 import ssl
 import sys
-import tarfile
 import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
 
-_EDITIONS = ("GeoLite2-Country", "GeoLite2-ASN")
+_HOST = "download.db-ip.com"
+# (remote name, local file, database_type expected in the metadata)
+_EDITIONS = (
+    ("dbip-country-lite", "dbip-country-lite.mmdb", b"DBIP-Country-Lite"),
+    ("dbip-asn-lite", "dbip-asn-lite.mmdb", b"DBIP-ASN-Lite"),
+)
 _MARKER = b"\xab\xcd\xefMaxMind.com"
 _MAX_ARCHIVE = 64 * 1024 * 1024
-_MAX_MMDB = 80 * 1024 * 1024
-_MAX_NOTICE = 1_000_000
-_MAX_CONFIG = 4096
-_KEY_RE = re.compile(r"^[A-Za-z0-9_-]{6,128}$")
-_ACCOUNT_RE = re.compile(r"^[0-9]{1,20}$")
-_NOTICES = {"COPYRIGHT.txt", "LICENSE.txt"}
+_MAX_MMDB = 128 * 1024 * 1024
+_USER_AGENT = "Dashboard-geo-download (+https://github.com/Mr-Aurevo-X/Dashboard)"
 _ROOT = Path(__file__).resolve().parent.parent
 _DEST = _ROOT / "data" / "geo"
 
@@ -41,117 +41,31 @@ class GeoDownloadError(Exception):
         self.code = code
 
 
-def _read_config(path: Path) -> str:
-    try:
-        if path.stat().st_size > _MAX_CONFIG:
-            raise GeoDownloadError("fichier de clé trop volumineux")
-        return path.read_text(encoding="utf-8", errors="replace")
-    except OSError as exc:
-        raise GeoDownloadError("fichier de clé illisible") from exc
+def months(today: _dt.date | None = None) -> list[str]:
+    """Current month then the previous one, as YYYY-MM."""
+    day = today or _dt.datetime.now(_dt.timezone.utc).date()
+    first = day.replace(day=1)
+    previous = (first - _dt.timedelta(days=1)).replace(day=1)
+    return [first.strftime("%Y-%m"), previous.strftime("%Y-%m")]
 
 
-def _candidates(env: dict[str, str]) -> list[Path]:
-    paths: list[Path] = []
-    local = env.get("LOCALAPPDATA", "").strip()
-    if local:
-        paths.append(Path(local) / "Mr-Aurevo-X" / "Dashboard" / "maxmind.key")
-    xdg = env.get("XDG_CONFIG_HOME", "").strip() or str(Path.home() / ".config")
-    paths.append(Path(xdg) / "mr-aurevo-x" / "dashboard" / "maxmind.key")
-    paths.append(_ROOT / "tools" / "maxmind.key")
-    return paths
+def url_for(remote: str, month: str) -> str:
+    if remote not in {edition[0] for edition in _EDITIONS}:
+        raise GeoDownloadError("édition inconnue")
+    if len(month) != 7 or month[4] != "-" or not (month[:4] + month[5:]).isdigit():
+        raise GeoDownloadError("mois invalide")
+    return f"https://{_HOST}/free/{remote}-{month}.mmdb.gz"
 
 
-def _fold_name(name: str) -> str:
-    return name.strip().lower().replace(" ", "").replace("_", "").replace("-", "")
-
-
-def _parse_config(text: str) -> tuple[str, str]:
-    account = key = ""
-    key_names = {"licensekey", "maxmindlicensekey"}
-    account_names = {"accountid", "userid", "maxmindaccountid"}
-    for raw in text.splitlines():
-        line = raw.strip()
-        if not line or line.startswith("#") or line.startswith(";"):
-            continue
-        if "=" in line:
-            name, value = line.split("=", 1)
-        else:
-            parts = line.split(None, 1)
-            if len(parts) != 2:
-                if not key:
-                    key = line
-                continue
-            name, value = parts
-        folded = _fold_name(name)
-        value = value.strip().strip('"').strip("'")
-        if folded in key_names:
-            key = value
-        elif folded in account_names:
-            account = value
-        elif "=" not in line and not key:
-            key = line
-    return account, key
-
-
-def _config_text(env: dict[str, str]) -> str:
-    explicit = env.get("MAXMIND_CONFIG", "").strip()
-    if explicit:
-        path = Path(explicit)
-        if not path.is_file():
-            raise GeoDownloadError("MAXMIND_CONFIG introuvable", code=2)
-        return _read_config(path)
-    for path in _candidates(env):
-        if path.is_file():
-            return _read_config(path)
-    return ""
-
-
-def resolve_credentials(env: dict[str, str] | None = None) -> tuple[str, str]:
-    """Return (account_id, license_key). account_id may be empty."""
-    source = os.environ if env is None else env
-    file_account, file_key = _parse_config(_config_text(source))
-    account = source.get("MAXMIND_ACCOUNT_ID", "").strip() or file_account
-    key = source.get("MAXMIND_LICENSE_KEY", "").strip() or file_key
-    if not key or "YOUR_" in key.upper() or key.upper() in {"CHANGEME", "LICENSE_KEY"}:
-        raise GeoDownloadError(
-            "Clé MaxMind absente. Définir MAXMIND_LICENSE_KEY ou créer tools\\maxmind.key "
-            "(voir tools\\maxmind.key.example). Ne pas committer la clé.",
-            code=2,
-        )
-    if not _KEY_RE.fullmatch(key):
-        raise GeoDownloadError("Clé MaxMind refusée (format inattendu).", code=2)
-    if account and not _ACCOUNT_RE.fullmatch(account):
-        raise GeoDownloadError("MAXMIND_ACCOUNT_ID refusé (chiffres uniquement).", code=2)
-    return account, key
-
-
-def _opener(license_key: str) -> urllib.request.OpenerDirector:
+def _opener() -> urllib.request.OpenerDirector:
     class _SafeRedirect(urllib.request.HTTPRedirectHandler):
         def redirect_request(self, req, fp, code, msg, headers, newurl):
             parts = urllib.parse.urlparse(newurl)
-            if parts.scheme != "https":
-                raise GeoDownloadError("redirection non HTTPS refusée")
-            echoed = "license_key=" in newurl.lower() or (len(license_key) >= 12 and license_key in newurl)
-            if echoed:
-                raise GeoDownloadError("redirection contenant la clé refusée")
-            new = super().redirect_request(req, fp, code, msg, headers, newurl)
-            if new is not None:
-                new.remove_header("Authorization")
-            return new
+            if parts.scheme != "https" or (parts.hostname or "").lower() != _HOST:
+                raise GeoDownloadError("redirection hors de download.db-ip.com refusée")
+            return super().redirect_request(req, fp, code, msg, headers, newurl)
 
     return urllib.request.build_opener(_SafeRedirect, urllib.request.HTTPSHandler(context=ssl.create_default_context()))
-
-
-def _request(edition: str, account_id: str, license_key: str) -> urllib.request.Request:
-    if edition not in _EDITIONS:
-        raise GeoDownloadError("édition inconnue")
-    if account_id:
-        url = f"https://download.maxmind.com/geoip/databases/{edition}/download?suffix=tar.gz"
-        token = base64.b64encode(f"{account_id}:{license_key}".encode("ascii")).decode("ascii")
-        return urllib.request.Request(url, headers={"Authorization": f"Basic {token}", "User-Agent": "Dashboard-geo-download"})
-    query = urllib.parse.urlencode({"edition_id": edition, "license_key": license_key, "suffix": "tar.gz"})
-    url = f"https://download.maxmind.com/app/geoip_download?{query}"
-    return urllib.request.Request(url, headers={"User-Agent": "Dashboard-geo-download"})
 
 
 def _read_limited(resp, limit: int) -> bytes:
@@ -168,93 +82,71 @@ def _read_limited(resp, limit: int) -> bytes:
     return b"".join(chunks)
 
 
-def fetch_archive(edition: str, account_id: str, license_key: str) -> bytes:
-    req = _request(edition, account_id, license_key)
+def fetch(remote: str, month: str) -> bytes | None:
+    """The .mmdb.gz bytes, or None when that month is not published (HTTP 404)."""
+    req = urllib.request.Request(url_for(remote, month), headers={"User-Agent": _USER_AGENT})
     try:
-        with _opener(license_key).open(req, timeout=120) as resp:
+        with _opener().open(req, timeout=120) as resp:
             return _read_limited(resp, _MAX_ARCHIVE)
     except GeoDownloadError:
         raise
     except urllib.error.HTTPError as exc:
-        raise GeoDownloadError(f"{edition}: HTTP {exc.code}") from None
+        if exc.code == 404:
+            return None
+        raise GeoDownloadError(f"{remote}: HTTP {exc.code}") from None
     except Exception:
-        raise GeoDownloadError(f"{edition}: échec du téléchargement") from None
+        raise GeoDownloadError(f"{remote}: échec du téléchargement") from None
 
 
-def _members(tf: tarfile.TarFile, edition: str):
-    mmdb = None
-    notices: list[tuple[str, tarfile.TarInfo]] = []
-    for member in tf.getmembers():
-        if not member.isfile() or member.issym() or member.islnk():
-            continue
-        name = member.name.replace("\\", "/")
-        parts = Path(name).parts
-        if name.startswith("/") or ".." in parts:
-            continue
-        base = Path(name).name
-        if base == f"{edition}.mmdb":
-            mmdb = member
-        elif base in _NOTICES:
-            notices.append((base, member))
-    return mmdb, notices
-
-
-def install_archive(blob: bytes, edition: str, dest: Path) -> None:
-    if edition not in _EDITIONS:
-        raise GeoDownloadError("édition inconnue")
-    dest.mkdir(parents=True, exist_ok=True)
+def unpack(blob: bytes, expected_type: bytes) -> bytes:
     try:
-        tf = tarfile.open(fileobj=io.BytesIO(blob), mode="r:gz")
-    except tarfile.TarError as exc:
-        raise GeoDownloadError(f"{edition}: archive illisible") from exc
-    with tf:
-        member, notices = _members(tf, edition)
-        if member is None:
-            raise GeoDownloadError(f"{edition}: {edition}.mmdb absent de l'archive")
-        if member.size <= 0 or member.size > _MAX_MMDB:
-            raise GeoDownloadError(f"{edition}: taille de base refusée")
-        extracted = tf.extractfile(member)
-        if extracted is None:
-            raise GeoDownloadError(f"{edition}: lecture impossible")
-        data = extracted.read(_MAX_MMDB + 1)
-        if len(data) > _MAX_MMDB or _MARKER not in data:
-            raise GeoDownloadError(f"{edition}: pas une base MaxMind")
-        partial = dest / f".{edition}.mmdb.partial"
-        final = dest / f"{edition}.mmdb"
-        try:
-            partial.write_bytes(data)
-            os.replace(partial, final)
-        finally:
-            if partial.exists():
-                partial.unlink()
-        for base, note in notices:
-            if note.size <= 0 or note.size > _MAX_NOTICE:
-                continue
-            handle = tf.extractfile(note)
-            if handle is None:
-                continue
-            payload = handle.read(_MAX_NOTICE + 1)
-            if len(payload) > _MAX_NOTICE:
-                continue
-            (dest / f"{edition}.{base}").write_bytes(payload)
+        with gzip.GzipFile(fileobj=io.BytesIO(blob)) as handle:
+            data = handle.read(_MAX_MMDB + 1)
+    except (OSError, EOFError) as exc:
+        raise GeoDownloadError("archive illisible") from exc
+    if len(data) > _MAX_MMDB:
+        raise GeoDownloadError("base trop volumineuse")
+    marker = data.rfind(_MARKER)
+    if marker < 0 or expected_type not in data[marker:]:
+        raise GeoDownloadError("ce n'est pas la base DB-IP attendue")
+    return data
+
+
+def install(data: bytes, local_name: str, dest: Path) -> Path:
+    dest.mkdir(parents=True, exist_ok=True)
+    partial = dest / f".{local_name}.partial"
+    final = dest / local_name
+    try:
+        partial.write_bytes(data)
+        os.replace(partial, final)
+    finally:
+        if partial.exists():
+            partial.unlink()
+    return final
 
 
 def main(argv: list[str] | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
     if args:
-        print("Arguments ignorés : la clé ne se passe pas en ligne de commande.", file=sys.stderr)
+        print("Arguments ignorés.", file=sys.stderr)
     try:
-        account, key = resolve_credentials()
-        for edition in _EDITIONS:
-            blob = fetch_archive(edition, account, key)
-            install_archive(blob, edition, _DEST)
-            print(f"{edition}: mis à jour ({_DEST / (edition + '.mmdb')})")
+        for remote, local_name, expected in _EDITIONS:
+            for month in months():
+                blob = fetch(remote, month)
+                if blob is None:
+                    continue
+                final = install(unpack(blob, expected), local_name, _DEST)
+                print(f"{remote}-{month}: mis à jour ({final})")
+                break
+            else:
+                raise GeoDownloadError(f"{remote}: aucune édition publiée ce mois-ci ni le précédent")
     except GeoDownloadError as exc:
         print(exc, file=sys.stderr)
         return exc.code
     except Exception as exc:
         print(f"Échec du téléchargement ({type(exc).__name__}).", file=sys.stderr)
         return 1
+    print("IP Geolocation by DB-IP (https://db-ip.com), CC BY 4.0.")
     return 0
 
 

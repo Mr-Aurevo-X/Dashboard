@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Author: Mr-Aurevo-X | https://github.com/Mr-Aurevo-X
 
-"""Minimal read-only MaxMind DB (.mmdb) reader — enough for GeoLite2 Country / ASN lookups."""
+"""Minimal read-only reader for the MaxMind DB file format (.mmdb), enough for DB-IP Lite Country / ASN lookups."""
 from __future__ import annotations
 
 import mmap
@@ -168,11 +168,11 @@ def _open_reader(path: Path) -> Reader | None:
 
 
 class Geo:
-    """Country + ASN lookups (GeoLite2), cached per IP. Missing databases stay unavailable."""
+    """Country + ASN lookups (DB-IP Lite), cached per IP. Missing databases stay unavailable."""
 
     def __init__(self, data_dir: Path) -> None:
-        self._country = _open_reader(data_dir / "GeoLite2-Country.mmdb")
-        self._asn = _open_reader(data_dir / "GeoLite2-ASN.mmdb")
+        self._country = _open_reader(data_dir / "dbip-country-lite.mmdb")
+        self._asn = _open_reader(data_dir / "dbip-asn-lite.mmdb")
         self.lookup = lru_cache(maxsize=8192)(self._lookup)
 
     @property

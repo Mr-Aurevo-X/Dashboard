@@ -6,10 +6,10 @@ Copyright (C) 2026 Mr-Aurevo-X
 Mr-Aurevo-X n’a aucun serveur pour Dashboard et ne collecte aucune donnée personnelle. Pas de compte, pas d’analytique, pas de rapport de plantage, pas d’envoi d’usage. Les droits qui supposent un fichier chez l’éditeur ne s’appliquent pas : il n’y en a pas.
 
 2. Ce qui reste sur le PC
-Tout s’exécute en local (Python + WebView2). Les compteurs, les capteurs, la capture d’en-têtes Npcap et les recherches GeoLite2 (pays, ASN) ne quittent jamais le PC. La capture ne tourne que pendant que l’onglet Connexions est ouvert et rien n’en est enregistré.
+Tout s’exécute en local (Python + WebView2). Les compteurs, les capteurs, la capture d’en-têtes Npcap et les recherches DB-IP (pays, ASN) ne quittent jamais le PC. La capture ne tourne que pendant que l’onglet Connexions est ouvert et rien n’en est enregistré.
 
 Enregistré sur le disque :
-- %LOCALAPPDATA%\Mr-Aurevo-X\Dashboard : liste noire importée (blacklist.txt), maxmind.key facultatif pour le script de mise à jour des bases.
+- %LOCALAPPDATA%\Mr-Aurevo-X\Dashboard : liste noire importée (blacklist.txt).
 - %LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json : langue et case de vérification des mises à jour, partagé avec les autres apps Mr-Aurevo-X.
 La fenêtre utilise WebView2 en mode privé : les réglages d’affichage (onglet, seuil, noms de ventilateurs, mode PRIVÉ) ne durent que jusqu’à sa fermeture.
 Pour tout effacer : désinstaller Dashboard, puis supprimer le dossier Dashboard ci-dessus (et user-settings.json si aucune autre app Mr-Aurevo-X ne s’en sert).
@@ -19,7 +19,7 @@ Pour tout effacer : désinstaller Dashboard, puis supprimer le dossier Dashboard
 - Onglet Connexions, option noms d’hôtes (activée par défaut, désactivable) : recherches DNS inverses des IP distantes via le serveur DNS de Windows.
 - Au clic seulement : la page de release (github.com) et Discord (discord.com) s’ouvrent dans votre navigateur. Les dons crypto copient seulement une adresse dans le presse-papiers.
 - Installeur seulement : si WebView2 manque, le programme d’amorçage Microsoft est téléchargé depuis go.microsoft.com ; si vous laissez la case PawnIO cochée, winget télécharge PawnIO depuis sa source officielle ; si Npcap manque et que vous répondez oui, npcap.com s’ouvre dans votre navigateur.
-- Scripts du dépôt, quand vous les lancez : tools\download_lhm.bat télécharge LibreHardwareMonitor depuis github.com ; tools\download_geo.bat envoie votre clé MaxMind à download.maxmind.com. Dashboard lui-même ne fait aucun de ces appels.
+- Scripts du dépôt, quand vous les lancez : tools\download_lhm.bat télécharge LibreHardwareMonitor depuis github.com ; tools\download_geo.bat télécharge les bases DB-IP depuis download.db-ip.com. Dashboard lui-même ne fait aucun de ces appels.
 
 4. Contact
 GitHub : https://github.com/Mr-Aurevo-X/Dashboard (issues)

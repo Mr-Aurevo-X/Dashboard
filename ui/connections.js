@@ -33,7 +33,7 @@
 
   const rate = (bps) => (bps > 0 ? `${fmtBytes(bps)}/s` : "—");
 
-  /** GeoLite stores a French name. The visible label follows the sidebar language. */
+  /** The database stores a French name. The visible label follows the sidebar language. */
   function countryName(code, fallback) {
     const iso = String(code || "").toUpperCase();
     if (!/^[A-Z]{2}$/.test(iso)) return fallback || "";

@@ -19,7 +19,7 @@ Dashboard reads sensors, it never steers them: no fan speed, clock or voltage is
 - **Storage**: one gauge per volume, live read / write rate, bus and model, SMART health (NVMe and SATA; USB when the enclosure passes the command), temperature.
 - **Battery** (laptops): charge and health, power, remaining time, voltage, cycles.
 - **Network**: per-adapter receive / send gauges, totals, link speed, IPv4 / IPv6 / MAC.
-- **Connections**: active TCP / UDP connections per program, per-connection rate through Npcap (headers only, nothing stored), country and operator from the bundled GeoLite2 databases, alerts (blocklist, new program, threshold), importable blocklist, close a TCP connection (two-click confirm).
+- **Connections**: active TCP / UDP connections per program, per-connection rate through Npcap (headers only, nothing stored), country and operator from the bundled DB-IP Lite databases, alerts (blocklist, new program, threshold), importable blocklist, close a TCP connection (two-click confirm).
 - **BlackBox card**: shows the state of the BlackBox flight recorder when it is installed.
 - **PRIVATE** mode (`Ctrl+Shift+H`) hides IP, MAC and host names on every tab. FR | EN switch in the sidebar.
 - Optional update check: a banner when a newer release exists. Nothing is downloaded.
@@ -81,9 +81,9 @@ Build.cmd
 
 Run from source: `Lancer.bat` (admin) or `Lancer-standard.bat` (standard mode). Step-by-step setup on another PC: [INSTALL.txt](INSTALL.txt).
 
-GeoLite2 refresh (optional, overwrites `data\geo`): `tools\download_geo.bat`, with a MaxMind key in `MAXMIND_LICENSE_KEY` or `tools\maxmind.key` (never committed).
+Country / ASN refresh (optional, overwrites `data\geo`): `tools\download_geo.bat` downloads the latest monthly DB-IP Lite databases; no account or key is needed.
 
-This product includes GeoLite Data created by MaxMind, available from <https://www.maxmind.com>.
+<a href="https://db-ip.com">IP Geolocation by DB-IP</a>: the country and ASN databases are DB-IP Lite, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 ## Support the project
 

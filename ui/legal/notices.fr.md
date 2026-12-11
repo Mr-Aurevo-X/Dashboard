@@ -9,7 +9,7 @@ Fournis avec Dashboard :
 - Chargeur PyInstaller (GPL-2.0 ou ultérieure, avec l’exception qui permet de l’embarquer)
 - LibreHardwareMonitorLib 0.9.6, RAMSPDToolkit-NDD, DiskInfoToolkit, BlackSharp.Core (MPL-2.0), HidSharp (Apache-2.0), modules PawnIO (LGPL-2.1), assemblies .NET (MIT)
 - Polices Outfit et JetBrains Mono (SIL Open Font License 1.1), fichiers dans ui/fonts
-- Données GeoLite2 Country et ASN (MaxMind). This product includes GeoLite Data created by MaxMind, available from https://www.maxmind.com. Conditions : https://www.maxmind.com/en/geolite/eula
+- IP Geolocation by DB-IP (https://db-ip.com) : bases DB-IP Lite Country et ASN, sous licence CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/deed.fr).
 
 Installés à part, non inclus :
 - Microsoft Edge WebView2 Runtime

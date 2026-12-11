@@ -56,10 +56,8 @@ Country and ASN
 The databases are already in data\geo and in Dashboard.exe. Do not delete
 them.
 
-To replace them with a newer copy (the script overwrites data\geo):
-copy tools\maxmind.key.example to tools\maxmind.key, or to
-%LOCALAPPDATA%\Mr-Aurevo-X\Dashboard\maxmind.key, and put the key in it.
-That file is never committed. Then:
+To replace them with the latest monthly copy from DB-IP (no key needed;
+the script overwrites data\geo):
 
     tools\download_geo.bat
 
@@ -109,7 +107,7 @@ Already in the folder - do not delete
 - NOTICE      copyright and license notice
 - THIRD_PARTY_NOTICES.md  third-party licenses
 
-This product includes GeoLite Data created by MaxMind, available from https://www.maxmind.com.
+IP Geolocation by DB-IP (https://db-ip.com), CC BY 4.0.
 
 HWiNFO and Afterburner are not needed.
 The Battery tab appears only on laptops.

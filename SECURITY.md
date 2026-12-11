@@ -21,7 +21,7 @@ and loads a kernel driver through LibreHardwareMonitor and PawnIO. In scope:
   write files, or start programs with Dashboard's admin rights;
 - the WebView bridge (`host/guard.py`, `host/webview_guard.py`) and the
   local UI (`ui/`): script injection, navigation outside the bundled UI;
-- the parsers of untrusted data: GeoLite2 `.mmdb` files, the imported
+- the parsers of untrusted data: DB-IP `.mmdb` files, the imported
   blocklist, the BlackBox status files, network packets read by Npcap;
 - the update check (`host/release_notice.py`) and the installer.
 
