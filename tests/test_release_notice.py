@@ -103,12 +103,19 @@ class ReleaseNoticeTests(unittest.TestCase):
 
 
 class AboutLegalTests(unittest.TestCase):
+    def test_source_checkout_detection(self) -> None:
+        self.assertTrue(about_info._looks_like_clone(ROOT))
+        self.assertTrue(about_info._looks_like_clone(ROOT / "dist"))
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertFalse(about_info._looks_like_clone(Path(tmp)))
+            (Path(tmp) / "Dashboard.spec").write_text("", encoding="utf-8")
+            self.assertTrue(about_info._looks_like_clone(Path(tmp) / "dist"))
+
     def test_paths_hide_the_clone(self) -> None:
         info = about_info.about_local_paths(ROOT)
         self.assertEqual(info["repoUrl"], release_notice.REPO_URL)
         blob = json.dumps(info).lower()
-        self.assertNotIn("<workspace>", blob)
-        self.assertNotIn("<workspace>", blob)
+        self.assertNotIn(json.dumps(str(ROOT)).strip('"').lower(), blob)
         ids = [row["id"] for row in info["paths"]]
         self.assertIn("data", ids)
         self.assertIn("settings", ids)

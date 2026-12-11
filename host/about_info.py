@@ -23,21 +23,24 @@ _ALLOWED_SUPPORT_HOSTS = frozenset({"discord.com"})
 _LEGAL_DOCS = frozenset({"terms", "privacy", "mentions", "notices"})
 _LEGAL_LANGS = frozenset({"fr", "en"})
 _LEGAL_MAX_BYTES = 100_000
-_CLONE_MARKERS = (
-    "<workspace>",
-    "<workspace>",
-    "<workspace>",
-    "<workspace>",
-    "<workspace>",
-    "<workspace>",
-)
+# A folder that holds these (or sits below one that does) is a source checkout.
+_SOURCE_MARKERS = (".git", "Dashboard.spec")
 _CF_UNICODETEXT = 13
 _GMEM_MOVEABLE = 0x0002
 
 
 def _looks_like_clone(path: Path) -> bool:
-    text = str(path).replace("/", "\\").lower()
-    return any(marker in text for marker in _CLONE_MARKERS)
+    try:
+        folder = path.resolve()
+    except OSError:
+        folder = path
+    for candidate in (folder, *folder.parents):
+        try:
+            if any((candidate / marker).exists() for marker in _SOURCE_MARKERS):
+                return True
+        except OSError:
+            continue
+    return False
 
 
 def programs_install_dir() -> Path:
