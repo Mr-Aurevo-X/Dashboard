@@ -111,5 +111,5 @@ Already in the folder - do not delete
 
 This product includes GeoLite Data created by MaxMind, available from https://www.maxmind.com.
 
-K-9, HWiNFO and Afterburner are not needed.
+HWiNFO and Afterburner are not needed.
 The Battery tab appears only on laptops.

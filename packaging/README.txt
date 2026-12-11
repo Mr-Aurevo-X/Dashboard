@@ -30,7 +30,7 @@ NVIDIA: NVML gauges. AMD / Intel: LibreHardwareMonitor (PawnIO). A missing
 counter is greyed out. Several GPUs: selector under the title.
 The Battery tab appears only on laptops.
 
-Not needed: K-9, HWiNFO, Afterburner.
+Not needed: HWiNFO, Afterburner.
 
 Source code, help and releases: https://github.com/Mr-Aurevo-X/Dashboard
 

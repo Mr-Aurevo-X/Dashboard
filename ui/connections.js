@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Mr-Aurevo-X
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
-/* Connections tab (K-9 mechanics): programs, countries, services, live connection table, alerts. */
+/* Connections tab: programs, countries, services, live connection table, alerts. */
 (function () {
   "use strict";
 
@@ -244,7 +244,6 @@
       last = res;
       evaluateAlerts(res);
       $("cxBlCount").textContent = res.blacklist?.count ?? 0;
-      $("cxOpenK9").hidden = !res.k9;
       renderAlerts();
       if (visible) render(res);
     } catch (_) {
@@ -332,10 +331,6 @@
       }
       disarmClear();
       blacklistAction("clear_blacklist");
-    });
-    $("cxOpenK9").addEventListener("click", async () => {
-      const res = await api().open_k9();
-      if (res && !res.ok) toast(`K-9 : ${res.error}`, "remove");
     });
     $("cxSearch").addEventListener("input", () => last && renderTable(last.connections));
     $("cxRows").addEventListener("click", (e) => {

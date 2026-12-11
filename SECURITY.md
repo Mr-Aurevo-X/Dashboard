@@ -35,6 +35,6 @@ already compromised, and SmartScreen warnings on the unsigned binaries.
   the optional update check to `api.github.com` (see PRIVACY.md).
 - Every DLL in `bin\` is pinned by SHA-256 and checked before it is loaded.
   The exe only loads the UI and DLLs it carries.
-- Links and user programs (K-9, BlackBox) open through the user's shell,
+- Links and BlackBox open through the user's shell,
   without the admin token.
 - The old WinRing0 driver (CVE-2020-14979) is not shipped and not used.

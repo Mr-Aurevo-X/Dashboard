@@ -9,8 +9,8 @@ PolyForm Noncommercial License 1.0.0 and keep it.
   Mr-Aurevo-X/Dashboard.
 - Updates: the update check now reads the releases of Mr-Aurevo-X/Dashboard,
   which becomes the only release channel (Dashboard-Releases is archived).
-- Security: programs chosen by the user (K-9, BlackBox) and Explorer are no
-  longer started with Dashboard's administrator rights, and Windows folders are
+- Removed the "Open K-9" button and its K9_EXE / k9.path settings.
+- Security: BlackBox and Explorer are no longer started with Dashboard's administrator rights, and Windows folders are
   resolved through the Windows API instead of environment variables.
 - About: license, "provided as is, without warranty" line and a link to the
   source code. Terms, privacy policy, legal notice and third-party notices

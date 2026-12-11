@@ -22,11 +22,6 @@ import disk_sensors  # noqa: E402
 import prefer_sources  # noqa: E402
 import window_chrome  # noqa: E402
 
-for _name in ("battery", "connmon", "cpu", "drives", "gpu", "lhm", "memory", "net", "procs", "sysinfo"):
-    sys.modules.setdefault(_name, types.ModuleType(_name))
-
-import host  # noqa: E402
-
 _LOCAL = bytes(range(16))
 _REMOTE = bytes(reversed(range(16)))
 
@@ -185,44 +180,6 @@ class WindowResolveTests(unittest.TestCase):
         self.assertNotIn("\u00e2\u20ac\u201d".encode(), raw)
         self.assertIn("—".encode(), raw)
         self.assertEqual(window_chrome._own_process_hwnd("Dashboard"), 0)
-
-
-class K9PathTests(unittest.TestCase):
-    def setUp(self) -> None:
-        self._env = os.environ.get("K9_EXE")
-        os.environ.pop("K9_EXE", None)
-        self._user_dir = host.user_dir
-        self.tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(self.tmp.cleanup)
-        host.user_dir = lambda: Path(self.tmp.name)
-
-    def tearDown(self) -> None:
-        host.user_dir = self._user_dir
-        if self._env is None:
-            os.environ.pop("K9_EXE", None)
-        else:
-            os.environ["K9_EXE"] = self._env
-
-    def test_env_then_settings_file(self) -> None:
-        folder = Path(self.tmp.name)
-        via_env = folder / "from-env.exe"
-        via_cfg = folder / "from-cfg.exe"
-        via_env.write_bytes(b"env")
-        via_cfg.write_bytes(b"cfg")
-        (folder / "k9.path").write_text(f'# comment\n\n"{via_cfg}"\n', encoding="utf-8")
-        os.environ["K9_EXE"] = str(folder / "missing.exe")
-        self.assertEqual(host.k9_exe(), via_cfg)
-        os.environ["K9_EXE"] = f'"{via_env}"'
-        self.assertEqual(host.k9_exe(), via_env)
-
-    def test_absent_is_none_and_private_path_is_gone(self) -> None:
-        self.assertIsNone(host.k9_exe())
-        source = (ROOT / "host" / "host.py").read_text(encoding="utf-8")
-        self.assertNotIn("<workspace>", source)
-        (Path(self.tmp.name) / "k9.path").write_bytes(b"\xff\xfe not utf-8")
-        self.assertIsNone(host.k9_exe())
-        os.environ["K9_EXE"] = "   "
-        self.assertIsNone(host.k9_exe())
 
 
 class LauncherTests(unittest.TestCase):

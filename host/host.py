@@ -34,7 +34,6 @@ import memory
 import net
 import procs
 import release_notice
-import shell_open
 import sysinfo
 from webview_guard import apply_webview_settings, install_ui_guard
 from window_chrome import WindowChromeMixin, create_tool_window
@@ -92,40 +91,6 @@ def lhm_hash_file() -> Path:
 def user_dir() -> Path:
     local = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
     return Path(local) / "Mr-Aurevo-X" / "Dashboard"
-
-
-def k9_candidates() -> list[Path]:
-    """Paths from ``K9_EXE`` then the optional ``k9.path`` file. Missing files are kept."""
-    found: list[Path] = []
-    env = os.environ.get("K9_EXE", "").strip().strip('"')
-    if env:
-        try:
-            found.append(Path(env))
-        except (OSError, ValueError):
-            pass
-    cfg = user_dir() / "k9.path"
-    try:
-        if cfg.is_file():
-            # Notepad on Windows often saves this one-line file with a BOM.
-            text = cfg.read_text(encoding="utf-8-sig")[:4096]
-            for line in text.splitlines():
-                line = line.strip().strip('"')
-                if line and not line.startswith("#"):
-                    found.append(Path(line))
-    except (OSError, UnicodeError, ValueError):
-        pass
-    return found
-
-
-def k9_exe() -> Path | None:
-    """First existing k9.exe from ``K9_EXE`` or ``%LOCALAPPDATA%\\Mr-Aurevo-X\\Dashboard\\k9.path``."""
-    for candidate in k9_candidates():
-        try:
-            if candidate.is_file():
-                return candidate
-        except (OSError, ValueError):
-            continue
-    return None
 
 
 def read_version() -> str:
@@ -273,7 +238,6 @@ class Api(WindowChromeMixin):
             return {"ok": False, "error": str(exc)}
         try:
             res = self._monitor().stats(do_resolve)
-            res["k9"] = guard.as_k9_exe(k9_exe()) is not None
             res["admin"] = is_admin()
             return res
         except Exception as exc:  # noqa: BLE001
@@ -327,16 +291,6 @@ class Api(WindowChromeMixin):
             return {"ok": False, "error": str(exc)}
         self._monitor().blacklist.clear()
         return {"ok": True, "count": 0}
-
-    def open_k9(self) -> dict:
-        exe = guard.as_k9_exe(k9_exe())
-        if exe is None:
-            return {"ok": False, "error": "k9.exe introuvable (K9_EXE ou k9.path)"}
-        try:
-            shell_open.open_program(exe)
-            return {"ok": True}
-        except (OSError, ValueError) as exc:
-            return {"ok": False, "error": str(exc)}
 
     def open_drive(self, letter: str = "") -> dict:
         try:

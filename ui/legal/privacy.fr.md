@@ -9,7 +9,7 @@ Mr-Aurevo-X n’a aucun serveur pour Dashboard et ne collecte aucune donnée per
 Tout s’exécute en local (Python + WebView2). Les compteurs, les capteurs, la capture d’en-têtes Npcap et les recherches GeoLite2 (pays, ASN) ne quittent jamais le PC. La capture ne tourne que pendant que l’onglet Connexions est ouvert et rien n’en est enregistré.
 
 Enregistré sur le disque :
-- %LOCALAPPDATA%\Mr-Aurevo-X\Dashboard : liste noire importée (blacklist.txt), k9.path facultatif, maxmind.key facultatif pour le script de mise à jour des bases.
+- %LOCALAPPDATA%\Mr-Aurevo-X\Dashboard : liste noire importée (blacklist.txt), maxmind.key facultatif pour le script de mise à jour des bases.
 - %LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json : langue et case de vérification des mises à jour, partagé avec les autres apps Mr-Aurevo-X.
 La fenêtre utilise WebView2 en mode privé : les réglages d’affichage (onglet, seuil, noms de ventilateurs, mode PRIVÉ) ne durent que jusqu’à sa fermeture.
 Pour tout effacer : désinstaller Dashboard, puis supprimer le dossier Dashboard ci-dessus (et user-settings.json si aucune autre app Mr-Aurevo-X ne s’en sert).

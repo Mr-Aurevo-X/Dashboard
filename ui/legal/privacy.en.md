@@ -9,7 +9,7 @@ Mr-Aurevo-X runs no server for Dashboard and collects no personal data. No accou
 Everything runs locally (Python + WebView2). Counters, sensors, the Npcap header capture and the GeoLite2 lookups (country, ASN) never leave the PC. Capture runs only while the Connections tab is open and nothing from it is stored.
 
 Stored on disk:
-- %LOCALAPPDATA%\Mr-Aurevo-X\Dashboard: imported blocklist (blacklist.txt), optional k9.path, optional maxmind.key for the database refresh script.
+- %LOCALAPPDATA%\Mr-Aurevo-X\Dashboard: imported blocklist (blacklist.txt), optional maxmind.key for the database refresh script.
 - %LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json: language and the update-check box, shared with other Mr-Aurevo-X apps.
 The window runs WebView2 in private mode: display settings (tab, threshold, fan names, PRIVATE mode) last only until it closes.
 To erase everything: uninstall Dashboard, then delete the Dashboard folder above (and user-settings.json if no other Mr-Aurevo-X app uses it).

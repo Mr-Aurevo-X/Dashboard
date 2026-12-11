@@ -118,24 +118,6 @@ def as_drive_letter(value: object) -> str:
     return text
 
 
-def as_k9_exe(path: Path | None) -> Path | None:
-    """Accept the executable named by K9_EXE or k9.path.
-
-    The page cannot choose the path. The file must exist and end in .exe.
-    Its name does not have to be k9.exe: the settings file is a full path.
-    """
-    if path is None or not isinstance(path, Path):
-        return None
-    if path.suffix.lower() != ".exe":
-        return None
-    try:
-        if not path.is_file():
-            return None
-    except OSError:
-        return None
-    return path
-
-
 def as_blacklist_import(picked: object) -> Path:
     """Validate a file chosen by the import dialog."""
     if isinstance(picked, (str, Path)):

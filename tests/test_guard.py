@@ -115,23 +115,6 @@ class GuardTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 guard.as_blacklist_import((str(other),))
 
-    def test_k9_configured_exe(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            folder = Path(tmp)
-            k9 = folder / "k9.exe"
-            custom = folder / "from-env.exe"
-            notes = folder / "notes.txt"
-            missing = folder / "missing.exe"
-            k9.write_bytes(b"k9")
-            custom.write_bytes(b"cfg")
-            notes.write_text("no", encoding="utf-8")
-            self.assertEqual(guard.as_k9_exe(k9), k9)
-            self.assertEqual(guard.as_k9_exe(custom), custom)
-            self.assertIsNone(guard.as_k9_exe(notes))
-            self.assertIsNone(guard.as_k9_exe(missing))
-            self.assertIsNone(guard.as_k9_exe(folder))
-            self.assertIsNone(guard.as_k9_exe(None))
-
     def test_file_url_allows_only_the_ui_tree(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

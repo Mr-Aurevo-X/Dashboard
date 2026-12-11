@@ -53,11 +53,7 @@ class OpenProgramTests(unittest.TestCase):
                 with self.assertRaises((ValueError, FileNotFoundError)):
                     shell_open.open_program(bad)  # type: ignore[arg-type]
 
-    def test_k9_and_blackbox_use_open_program(self) -> None:
-        host = (ROOT / "host" / "host.py").read_text(encoding="utf-8")
-        fn = host[host.index("def open_k9"):host.index("def open_drive")]
-        self.assertIn("shell_open.open_program(exe)", fn)
-        self.assertNotIn("startfile", fn)
+    def test_blackbox_uses_open_program(self) -> None:
         blackbox = (ROOT / "host" / "blackbox.py").read_text(encoding="utf-8")
         self.assertIn("shell_open.open_program(exe)", blackbox)
         self.assertNotIn("startfile", blackbox)
