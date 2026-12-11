@@ -35,12 +35,21 @@ class ReleaseNoticeTests(unittest.TestCase):
             "https://github.com/Mr-Aurevo-X/Hub-Systeme/releases/latest"
         )
         self.assertFalse(rejected["ok"])
+        old_channel = release_notice.open_release_url(
+            "https://github.com/Mr-Aurevo-X/Dashboard-Releases/releases/latest"
+        )
+        self.assertFalse(old_channel["ok"])
         with mock.patch("release_notice.shell_open.open_url", return_value=None) as start:
             accepted = release_notice.open_release_url(
-                "https://github.com/Mr-Aurevo-X/Dashboard-Releases/releases/latest"
+                "https://github.com/Mr-Aurevo-X/Dashboard/releases/latest"
             )
         self.assertTrue(accepted["ok"])
         start.assert_called_once()
+
+    def test_single_channel_is_the_source_repo(self) -> None:
+        self.assertEqual(release_notice.REPO, "Mr-Aurevo-X/Dashboard")
+        with self.assertRaises(ValueError):
+            release_notice._api_latest_release("Mr-Aurevo-X/Dashboard-Releases")
 
     def test_disabled_check_does_not_call_github(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -59,7 +68,7 @@ class ReleaseNoticeTests(unittest.TestCase):
             (root / "VERSION").write_text("0.7.0\n", encoding="utf-8")
             payload = {
                 "tag_name": "v0.8.0",
-                "html_url": "https://github.com/Mr-Aurevo-X/Dashboard-Releases/releases/tag/v0.8.0",
+                "html_url": "https://github.com/Mr-Aurevo-X/Dashboard/releases/tag/v0.8.0",
                 "assets": [{"name": "Dashboard.zip"}],
             }
             with mock.patch.object(release_notice, "is_github_update_check_enabled", return_value=True), \

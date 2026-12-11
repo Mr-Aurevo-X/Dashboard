@@ -16,8 +16,10 @@ from typing import Any
 
 import shell_open
 
-REPO = "Mr-Aurevo-X/Dashboard-Releases"
-REPO_URL = "https://github.com/Mr-Aurevo-X/Dashboard-Releases"
+# Since 0.9.0 the source repository is the only release channel. Dashboard-Releases
+# carries 0.9.0 once more so that older installs find this build, then is archived.
+REPO = "Mr-Aurevo-X/Dashboard"
+REPO_URL = "https://github.com/Mr-Aurevo-X/Dashboard"
 ZIP_NAME = "Dashboard.zip"
 
 _ALLOWED_API_HOSTS = frozenset({"api.github.com"})
@@ -281,7 +283,7 @@ def open_release_url(url: str) -> dict[str, Any]:
         parsed.scheme != "https"
         or host not in _ALLOWED_RELEASE_HOSTS
         or org not in _ALLOWED_RELEASE_ORGS
-        or repo != "Dashboard-Releases"
+        or repo != "Dashboard"
         or "/releases" not in (parsed.path or "").lower()
     ):
         return {"ok": False, "error": "release URL rejected"}

@@ -83,10 +83,10 @@ class ShellOpenTests(unittest.TestCase):
     def test_admin_uses_explorer(self) -> None:
         with mock.patch.object(shell_open, "_is_admin", return_value=True), \
              mock.patch.object(shell_open.subprocess, "Popen") as popen:
-            shell_open.open_url("https://github.com/Mr-Aurevo-X/Dashboard-Releases/releases/latest")
+            shell_open.open_url("https://github.com/Mr-Aurevo-X/Dashboard/releases/latest")
         args = popen.call_args[0][0]
         self.assertTrue(args[0].lower().endswith("explorer.exe"))
-        self.assertEqual(args[1], "https://github.com/Mr-Aurevo-X/Dashboard-Releases/releases/latest")
+        self.assertEqual(args[1], "https://github.com/Mr-Aurevo-X/Dashboard/releases/latest")
 
     def test_rejects_non_https_and_injection(self) -> None:
         for bad in ("http://x.example", "file:///C:/Windows", 'https://a" /c calc', "https://a b", 3):

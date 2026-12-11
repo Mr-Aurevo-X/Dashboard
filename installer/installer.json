@@ -7,7 +7,7 @@
   "source": "dist/Dashboard.exe",
   "icon": "brand-icon.ico",
   "privileges": "admin",
-  "url": "https://github.com/Mr-Aurevo-X/Dashboard-Releases",
+  "url": "https://github.com/Mr-Aurevo-X/Dashboard",
   "extraFiles": [
     "LICENSE",
     "NOTICE",
