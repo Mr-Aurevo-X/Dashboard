@@ -3,6 +3,33 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Dashboard - 100% local
 
+from pathlib import Path
+
+from PyInstaller.utils.win32.versioninfo import (
+    FixedFileInfo, StringFileInfo, StringStruct, StringTable, VarFileInfo, VarStruct, VSVersionInfo,
+)
+
+_version = (Path(SPECPATH) / 'VERSION').read_text(encoding='utf-8').strip()
+_numbers = tuple(int(part) for part in (_version.split('.') + ['0', '0', '0'])[:3]) + (0,)
+version_info = VSVersionInfo(
+    ffi=FixedFileInfo(filevers=_numbers, prodvers=_numbers),
+    kids=[
+        StringFileInfo([StringTable('040904B0', [
+            StringStruct('CompanyName', 'Mr-Aurevo-X'),
+            StringStruct('FileDescription', 'Dashboard - local system monitor for Windows'),
+            StringStruct('FileVersion', _version),
+            StringStruct('InternalName', 'Dashboard'),
+            StringStruct('LegalCopyright', 'Copyright (C) 2026 Mr-Aurevo-X. GPL-3.0-or-later.'),
+            StringStruct('OriginalFilename', 'Dashboard.exe'),
+            StringStruct('ProductName', 'Dashboard'),
+            StringStruct('ProductVersion', _version),
+            StringStruct('Comments', 'Reads sensors, never steers them. https://github.com/Mr-Aurevo-X/Dashboard'),
+        ])]),
+        VarFileInfo([VarStruct('Translation', [0x0409, 1200])]),
+    ],
+)
+
+
 a = Analysis(
     ['host\\host.py'],
     pathex=['host'],
@@ -37,6 +64,7 @@ exe = EXE(
     codesign_identity=None,
     entitlements_file=None,
     icon=['brand-icon.ico'],
+    version=version_info,
     # Elevation is requested at runtime (host.relaunch_elevated) so the same exe
     # can start in standard mode with --standard. Double-click and Lancer.bat
     # still prompt for admin. uac_admin would force the prompt before Python

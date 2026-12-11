@@ -51,6 +51,13 @@ class ReleaseNoticeTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             release_notice._api_latest_release("Mr-Aurevo-X/Dashboard-Releases")
 
+    def test_user_agent_names_app_version_and_source(self) -> None:
+        self.assertEqual(
+            release_notice.user_agent("v0.9.0"),
+            "Dashboard/0.9.0 (+https://github.com/Mr-Aurevo-X/Dashboard)",
+        )
+        self.assertEqual(release_notice.user_agent("bad\r\nvalue").split(" ")[0], "Dashboard/0")
+
     def test_disabled_check_does_not_call_github(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "user-settings.json"

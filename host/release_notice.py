@@ -187,7 +187,12 @@ def _assert_api_url(url: str) -> None:
         raise ValueError(f"host not allowlisted: {host!r}")
 
 
-def _api_latest_release(repo: str) -> dict[str, Any]:
+def user_agent(version: str) -> str:
+    numbers = ".".join(str(part) for part in _version_tuple(version))
+    return f"Dashboard/{numbers} (+{REPO_URL})"
+
+
+def _api_latest_release(repo: str, version: str = "0.0.0") -> dict[str, Any]:
     if repo not in _ALLOWED_REPOS:
         raise ValueError(f"release repo not allowlisted: {repo!r}")
     url = f"https://api.github.com/repos/{repo}/releases/latest"
@@ -196,7 +201,7 @@ def _api_latest_release(repo: str) -> dict[str, Any]:
         url,
         headers={
             "Accept": "application/vnd.github+json",
-            "User-Agent": "Dashboard-ReleaseNotice",
+            "User-Agent": user_agent(version),
             "X-GitHub-Api-Version": "2022-11-28",
         },
     )
@@ -226,7 +231,7 @@ def check_latest(app_dir: Path) -> dict[str, Any]:
     last_err = None
     chosen: dict[str, Any] | None = None
     try:
-        raw = _api_latest_release(REPO)
+        raw = _api_latest_release(REPO, local)
         tag = str(raw.get("tag_name") or "").strip()
         html = str(raw.get("html_url") or "").strip() or f"{REPO_URL}/releases/latest"
         names = [str(item.get("name") or "") for item in (raw.get("assets") or []) if isinstance(item, dict)]
