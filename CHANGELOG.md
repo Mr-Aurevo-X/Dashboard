@@ -1,0 +1,63 @@
+# Changelog
+
+All notable changes to Dashboard. Versions before 0.9.0 were released under the
+PolyForm Noncommercial License 1.0.0 and keep it.
+
+## 0.9.0 — 2026-12
+
+- License changed to GPL-3.0-or-later. The source code is public in
+  Mr-Aurevo-X/Dashboard.
+- Updates: the update check now reads the releases of Mr-Aurevo-X/Dashboard,
+  which becomes the only release channel (Dashboard-Releases is archived).
+- Security: programs chosen by the user (K-9, BlackBox) and Explorer are no
+  longer started with Dashboard's administrator rights, and Windows folders are
+  resolved through the Windows API instead of environment variables.
+- About: license, "provided as is, without warranty" line and a link to the
+  source code. Terms, privacy policy, legal notice and third-party notices
+  rewritten for the GPL; the privacy policy lists every network flow.
+- Donations: notice that donations are voluntary, not a license fee and
+  irreversible; XRP marked "no destination tag".
+- Dashboard.exe carries version information (publisher, product, version).
+- THIRD_PARTY_NOTICES.md is installed next to the app.
+
+## 0.8.5 — 2026-12-11
+
+- Installer built with the shared installer kit 1.1.0; LICENSE and NOTICE
+  installed next to the app. Updating closes only the running Dashboard.
+- Portable zip carries an English README.txt.
+
+## 0.8.4 — 2026-12-11
+
+- Windows installer `Dashboard-Setup-<version>.exe`: WebView2 installed if
+  missing, PawnIO offered through winget, Npcap detected.
+- Battery tab fixed on laptops.
+
+## 0.8.3 — 2026-12-06
+
+- Administrator mode hardening: the exe only uses the UI and DLLs it carries,
+  LibreHardwareMonitor DLLs are checked (SHA-256) before loading, links open
+  without admin rights, shared settings written safely.
+
+## 0.8.2 — 2026-11-29
+
+- Country names of the Connections tab follow the FR | EN language.
+
+## 0.8.1 — 2026-11-29
+
+- FR | EN switch in the sidebar translates the whole interface.
+
+## 0.8.0 — 2026-11-29
+
+- Update banner when a newer release exists (nothing is downloaded).
+- About: terms, privacy, legal notice and notices written for Dashboard;
+  Discord and crypto tips.
+
+## 0.7.0 — 2026-11-29
+
+- AMD and Intel GPU gauges through LibreHardwareMonitor, multi-GPU selector.
+- Standard (non-admin) mode `--standard`; Npcap capture only on the
+  Connections tab; review fixes.
+
+## 0.6.0 — 2026-11-11
+
+- SMART disk health, Battery tab, temperature histories.

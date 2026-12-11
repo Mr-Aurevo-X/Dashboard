@@ -99,7 +99,7 @@ class ReleaseNoticeTests(unittest.TestCase):
         self.assertIs(data["checkGithubUpdates"], False)
 
     def test_shipped_version(self) -> None:
-        self.assertEqual((ROOT / "VERSION").read_text(encoding="utf-8").strip(), "0.8.5")
+        self.assertEqual((ROOT / "VERSION").read_text(encoding="utf-8").strip(), "0.9.0")
 
 
 class AboutLegalTests(unittest.TestCase):
