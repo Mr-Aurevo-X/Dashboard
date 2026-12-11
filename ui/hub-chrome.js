@@ -4,14 +4,14 @@
  * Author: Mr-Aurevo-X · https://github.com/Mr-Aurevo-X
  */
 /**
- * Hub-style frameless chrome wiring (launcher pattern).
+ * Frameless window chrome wiring.
  * Requires pywebview js_api from WindowChromeMixin:
  * window_start_drag, window_start_resize, get_window_bounds, set_window_bounds,
  * window_minimize, window_toggle_maximize, window_close.
  * Skips when ?embed=1 / body.pcd-embed.
  *
  * Resize prefers pointer-driven SetWindowPos (async-bridge safe). WM_NCLBUTTONDOWN
- * alone fails on FormBorderStyle.None / delayed bridge — same as the launcher hub.
+ * alone fails on FormBorderStyle.None / delayed bridge.
  */
 (function () {
   "use strict";
@@ -210,7 +210,7 @@
       });
     });
 
-    // Optional support strip (Discord / PayPal / Revolut) — same as hubs
+    // Optional support strip (Discord, crypto)
     document.querySelector(".hub-support")?.addEventListener("click", async (ev) => {
       const supportBtn = ev.target.closest("[data-support]");
       if (!supportBtn) return;

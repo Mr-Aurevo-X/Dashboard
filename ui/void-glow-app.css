@@ -2,9 +2,7 @@
  * Copyright (C) 2026 Mr-Aurevo-X
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
-/* Filament Void Glow — tool shell polish (no Accueil / dashboard).
- * Glow only, zero lift. Matches _ui-proposals-filament/void-glow.html.
- */
+/* Void Glow: tool shell polish (glow only, zero lift). */
 
 :root {
   --radius: 10px;

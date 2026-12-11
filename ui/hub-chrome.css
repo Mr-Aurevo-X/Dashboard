@@ -3,9 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  * Author: Mr-Aurevo-X · https://github.com/Mr-Aurevo-X
  */
-/* Filament Void Glow — frameless chrome for vitrine tools (tb-min).
- * Replaces legacy launcher pcd-nav look. App-local; not Accueil/dashboard.
- */
+/* Void Glow: frameless title bar with minimal window controls. */
 
 :root {
   --hub-titlebar-h: 44px;
