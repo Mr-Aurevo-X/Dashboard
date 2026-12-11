@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Author: Mr-Aurevo-X · https://github.com/Mr-Aurevo-X
 
-"""Open a web link in the user's browser without passing it the admin token.
+"""Open a web link or a user program without passing it the admin token.
 
 os.startfile from the elevated Dashboard would start the browser elevated too.
 explorer.exe hands the link to the user's running (non-elevated) shell instead.
@@ -12,7 +12,10 @@ from __future__ import annotations
 import ctypes
 import os
 import subprocess
+import sys
 from pathlib import Path
+
+_MAX_PATH = 32768
 
 
 def _is_admin() -> bool:
@@ -22,10 +25,36 @@ def _is_admin() -> bool:
         return False
 
 
+def _api_dir(name: str) -> Path | None:
+    if sys.platform != "win32":
+        return None
+    try:
+        func = getattr(ctypes.windll.kernel32, name)
+    except (AttributeError, OSError):
+        return None
+    buf = ctypes.create_unicode_buffer(_MAX_PATH)
+    size = func(buf, _MAX_PATH)
+    if not size or size >= _MAX_PATH:
+        return None
+    return Path(buf.value)
+
+
+def windows_dir() -> Path:
+    """The Windows folder, asked from the system, never from %WINDIR%.
+
+    A standard process of the same user can set WINDIR in HKCU\\Environment, and the
+    elevated Dashboard inherits it: a binary resolved from it would run as admin.
+    """
+    return _api_dir("GetSystemWindowsDirectoryW") or Path(r"C:\Windows")
+
+
+def system_dir() -> Path:
+    """System32, asked from the system (same reason as windows_dir)."""
+    return _api_dir("GetSystemDirectoryW") or windows_dir() / "System32"
+
+
 def _explorer() -> str:
-    windir = os.environ.get("WINDIR") or os.environ.get("SystemRoot") or r"C:\Windows"
-    path = Path(windir) / "explorer.exe"
-    return str(path) if path.is_file() else "explorer.exe"
+    return str(windows_dir() / "explorer.exe")
 
 
 def open_url(url: str) -> None:
@@ -39,3 +68,22 @@ def open_url(url: str) -> None:
         return
     # explorer.exe returns 1 even on success: only a failure to start is an error.
     subprocess.Popen([_explorer(), url], close_fds=True)  # noqa: S603
+
+
+def open_program(exe: Path) -> None:
+    """Start an existing .exe as the signed-in user, never with Dashboard's admin token.
+
+    The path comes from files the user (or any program running as the user) can
+    write, so it must not inherit elevation.
+    """
+    if not isinstance(exe, Path):
+        raise ValueError("programme refusé")
+    raw = str(exe)
+    if not exe.is_absolute() or exe.suffix.lower() != ".exe" or any(ord(c) < 32 or c == '"' for c in raw):
+        raise ValueError("programme refusé")
+    if not exe.is_file():
+        raise FileNotFoundError(raw)
+    if not _is_admin():
+        os.startfile(raw)  # type: ignore[attr-defined]
+        return
+    subprocess.Popen([_explorer(), raw], close_fds=True)  # noqa: S603

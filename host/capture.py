@@ -13,6 +13,8 @@ import time
 from ctypes import wintypes
 from pathlib import Path
 
+import shell_open
+
 _SNAPLEN = 96
 _TIMEOUT_MS = 200
 _DLT_EN10MB = 1
@@ -38,7 +40,7 @@ class _PcapPkthdr(ctypes.Structure):
 def _load_wpcap():
     if sys.platform != "win32":
         return None
-    npcap_dir = Path(os.environ.get("WINDIR", r"C:\Windows")) / "System32" / "Npcap"
+    npcap_dir = shell_open.system_dir() / "Npcap"
     try:
         if npcap_dir.is_dir():
             os.add_dll_directory(str(npcap_dir))

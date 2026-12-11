@@ -34,6 +34,7 @@ import memory
 import net
 import procs
 import release_notice
+import shell_open
 import sysinfo
 from webview_guard import apply_webview_settings, install_ui_guard
 from window_chrome import WindowChromeMixin, create_tool_window
@@ -332,9 +333,9 @@ class Api(WindowChromeMixin):
         if exe is None:
             return {"ok": False, "error": "k9.exe introuvable (K9_EXE ou k9.path)"}
         try:
-            os.startfile(str(exe))  # type: ignore[attr-defined]
+            shell_open.open_program(exe)
             return {"ok": True}
-        except OSError as exc:
+        except (OSError, ValueError) as exc:
             return {"ok": False, "error": str(exc)}
 
     def open_drive(self, letter: str = "") -> dict:

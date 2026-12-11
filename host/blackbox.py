@@ -11,11 +11,11 @@ Nothing is sent to BlackBox.
 """
 from __future__ import annotations
 
-import ctypes
 import json
 import os
-import subprocess
 from pathlib import Path
+
+import shell_open
 
 _MAX_BYTES = 64 * 1024
 _STALE_MS = 60_000
@@ -109,22 +109,9 @@ def status(now_ms: int) -> dict:
     return card
 
 
-def _is_admin() -> bool:
-    try:
-        return bool(ctypes.windll.shell32.IsUserAnAdmin())
-    except (AttributeError, OSError):
-        return False
-
-
 def open_app() -> None:
     """Start BlackBox without the Dashboard's admin token. Raises on failure."""
     exe = app_exe(_read_json(pointer_file()))
     if exe is None:
         raise FileNotFoundError("BlackBox introuvable : lance-le une fois pour qu'il s'enregistre.")
-    if not _is_admin():
-        os.startfile(str(exe))  # type: ignore[attr-defined]
-        return
-    windir = os.environ.get("WINDIR") or os.environ.get("SystemRoot") or r"C:\Windows"
-    explorer = Path(windir) / "explorer.exe"
-    # explorer.exe hands the exe to the user's (non-elevated) shell; it returns 1 even on success.
-    subprocess.Popen([str(explorer) if explorer.is_file() else "explorer.exe", str(exe)], close_fds=True)  # noqa: S603
+    shell_open.open_program(exe)
