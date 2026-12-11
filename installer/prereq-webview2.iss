@@ -1,3 +1,5 @@
+; Copyright (c) 2026 Mr-Aurevo-X. All rights reserved.
+; SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 ; =============================================================================
 ;  Optional prerequisite: Microsoft Edge WebView2 Runtime (Evergreen)
 ;  Included by app.iss when installer.json has  "prerequisites": { "webview2": true }

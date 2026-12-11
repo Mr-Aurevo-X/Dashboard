@@ -1,3 +1,5 @@
+; Copyright (c) 2026 Mr-Aurevo-X. All rights reserved.
+; SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 ; =============================================================================
 ;  Mr-Aurevo-X - shared Inno Setup script for Python/PyInstaller apps
 ;  SoT: installer-kit/app.iss
@@ -104,20 +106,21 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 ; StageDir = PyInstaller output (onefile exe or onedir folder) + extra files, prepared by Build-Installer.ps1
 Source: "{#StageDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
+; InstallDeleteIss = generated [InstallDelete] list from installer.json "installDelete"
+; (old files removed from {app} before the new ones are copied).
+#ifdef InstallDeleteIss
+  #include InstallDeleteIss
+#endif
+
 [Icons]
 Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#ExeName}"; WorkingDir: "{app}"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#ExeName}"; WorkingDir: "{app}"; Tasks: desktopicon
 
 #if RunAfterInstall
+; shellexec: an exe with a requireAdministrator manifest started from a per-user
+; (non-elevated) setup needs ShellExecute to get its UAC prompt; harmless otherwise.
 [Run]
-Filename: "{app}\{#ExeName}"; WorkingDir: "{app}"; Description: "{cm:LaunchProgram,{#StringChange(AppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
-#endif
-
-#if CloseRunningApp
-; The app may run elevated with a window Restart Manager cannot close (pywebview):
-; kill it on uninstall, otherwise the locked exe is left behind.
-[UninstallRun]
-Filename: "{sys}\taskkill.exe"; Parameters: "/F /T /IM {#ExeName}"; Flags: runhidden waituntilterminated; RunOnceId: "CloseRunningApp"
+Filename: "{app}\{#ExeName}"; WorkingDir: "{app}"; Description: "{cm:LaunchProgram,{#StringChange(AppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent shellexec
 #endif
 
 ; ---- optional includes -------------------------------------------------------
@@ -135,18 +138,42 @@ Filename: "{sys}\taskkill.exe"; Parameters: "/F /T /IM {#ExeName}"; Flags: runhi
 #endif
 
 [Code]
+#if CloseRunningApp
+// closeRunningApp: the app may run elevated with a window Restart Manager cannot
+// close (pywebview). Stop ONLY the processes whose image is {app}\<ExeName>
+// (same-named exes elsewhere are left alone), before install/upgrade and on uninstall.
+procedure CloseInstalledApp();
+var
+  ExePath, Cmd: String;
+  RC: Integer;
+begin
+  ExePath := ExpandConstant('{app}\{#ExeName}');
+  if not FileExists(ExePath) then Exit;
+  StringChangeEx(ExePath, '''', '''''', True);
+  Cmd := '-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "' +
+         'Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq ''' + ExePath + ''' } | ' +
+         'Stop-Process -Force -ErrorAction SilentlyContinue"';
+  Log('closeRunningApp: ' + Cmd);
+  if Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'), Cmd, '', SW_HIDE, ewWaitUntilTerminated, RC) then
+    Log(Format('closeRunningApp: exit code %d', [RC]))
+  else
+    Log('closeRunningApp: unable to start powershell.exe: ' + SysErrorMessage(RC));
+  Sleep(500);
+end;
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+begin
+  if CurUninstallStep = usUninstall then CloseInstalledApp();
+end;
+#endif
+
 // Runs in interactive AND silent mode, before any file is copied.
 // Returning a non-empty string aborts the install with that message.
 function PrepareToInstall(var NeedsRestart: Boolean): String;
-#if CloseRunningApp
-var
-  KillRC: Integer;
-#endif
 begin
   Result := '';
 #if CloseRunningApp
-  // Close a running instance before files are replaced (a silent upgrade would abort otherwise).
-  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /T /IM {#ExeName}', '', SW_HIDE, ewWaitUntilTerminated, KillRC);
+  CloseInstalledApp();
 #endif
 #if PrereqWebView2
   if Result = '' then Result := WebView2_Prepare();
