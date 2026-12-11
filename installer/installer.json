@@ -10,9 +10,10 @@
   "url": "https://github.com/Mr-Aurevo-X/Dashboard-Releases",
   "extraFiles": [
     "LICENSE",
-    "NOTICE"
+    "NOTICE",
+    "THIRD_PARTY_NOTICES.md"
   ],
-  "licenseFile": "",
+  "licenseFile": "LICENSE",
   "desktopIconChecked": false,
   "runAfterInstall": true,
   "prerequisites": {

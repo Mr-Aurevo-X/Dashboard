@@ -1,6 +1,6 @@
 @echo off
-REM Copyright (c) 2026 Mr-Aurevo-X. All rights reserved.
-REM SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+REM Copyright (C) 2026 Mr-Aurevo-X
+REM SPDX-License-Identifier: GPL-3.0-or-later
 rem Refresh GeoLite2-Country and GeoLite2-ASN. Overwrites data\geo (those files are committed and bundled).
 rem Key: MAXMIND_LICENSE_KEY, tools\maxmind.key, or
 rem %LOCALAPPDATA%\Mr-Aurevo-X\Dashboard\maxmind.key

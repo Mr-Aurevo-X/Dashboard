@@ -1,6 +1,6 @@
 @echo off
-REM Copyright (c) 2026 Mr-Aurevo-X. All rights reserved.
-REM SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+REM Copyright (C) 2026 Mr-Aurevo-X
+REM SPDX-License-Identifier: GPL-3.0-or-later
 REM Dashboard - mode standard, sans elevation
 REM Meme choix exe/Python que Lancer.bat (sources plus recentes = Python).
 REM Pas d'invite UAC. Le mode par defaut reste Lancer.bat.

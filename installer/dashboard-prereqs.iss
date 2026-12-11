@@ -17,8 +17,8 @@ Name: "pawnio"; Description: "{cm:PawnIOTask}"; GroupDescription: "{cm:PrereqGro
 Filename: "{cmd}"; Parameters: "/c """"{localappdata}\Microsoft\WindowsApps\winget.exe"" install -e --id namazso.PawnIO --source winget || pause"""; StatusMsg: "{cm:PawnIOStatus}"; Tasks: pawnio; Flags: waituntilterminated
 
 [Code]
-// Copyright (c) 2026 Mr-Aurevo-X. All rights reserved.
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// Copyright (C) 2026 Mr-Aurevo-X
+// SPDX-License-Identifier: GPL-3.0-or-later
 // The header sits here, not on line 1: this file is included right after another
 // [Code] section, where ';' comment lines before the first section header are invalid.
 //

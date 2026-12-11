@@ -1,156 +1,23 @@
-Required Notice: Copyright (c) 2026 Mr-Aurevo-X. https://github.com/Mr-Aurevo-X
+Dashboard
+Copyright (C) 2026 Mr-Aurevo-X
+https://github.com/Mr-Aurevo-X/Dashboard
 
-Copyright (c) 2026 Mr-Aurevo-X. All rights reserved.
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later
+version.
 
-This software is licensed under the PolyForm Noncommercial License 1.0.0.
-See the LICENSE file for the full terms.
+This program is distributed in the hope that it will be useful, but WITHOUT
+ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+Hardware readings depend on your hardware, its drivers and the PawnIO driver;
+they may be missing or wrong. You run the program at your own risk.
 
+You should have received a copy of the GNU General Public License along with
+this program (file LICENSE). If not, see <https://www.gnu.org/licenses/>.
 
-Third-party components
-======================
+Versions published before 0.9.0 stay under the PolyForm Noncommercial
+License 1.0.0 they were released with.
 
-This section credits the components shipped with Dashboard or downloaded by
-the scripts of its source repository. It does not relicense them: each one
-stays under its own license. The Dashboard code stays under PolyForm
-Noncommercial 1.0.0.
-
-
-1. LibreHardwareMonitorLib 0.9.6
-   Mozilla Public License 2.0
-   https://github.com/LibreHardwareMonitor/LibreHardwareMonitor
-   Source code of the version used:
-   https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/releases/tag/v0.9.6
-   MPL-2.0: https://www.mozilla.org/MPL/2.0/
-
-   Not stored in the source repository. tools/download_lhm.bat checks the
-   SHA-256 of LibreHardwareMonitorLib.dll and puts it in bin/ (ignored by git).
-   PyInstaller bundles it in Dashboard.exe. The executable form is accompanied
-   by the information above on how to obtain the source code (MPL-2.0,
-   section 3.2).
-
-   The official v0.9.6 archive also contains the DLLs that come with the
-   library (HidSharp, RAMSPDToolkit-NDD, DiskInfoToolkit, BlackSharp.Core and
-   the .NET assemblies listed in tools/download_lhm.bat). Their licenses are
-   those of that archive. Dashboard does not modify or relicense them.
-
-
-2. Bundled fonts - SIL Open Font License 1.1
-   Full text, with the copyright lines: ui/fonts/OFL.txt
-   https://openfontlicense.org
-
-   Outfit
-   Copyright 2021 The Outfit Project Authors (https://github.com/Outfitio/Outfit-Fonts)
-   Files: ui/fonts/outfit-latin-*-normal.woff2
-
-   JetBrains Mono
-   Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
-   Files: ui/fonts/jetbrains-mono-latin-*-normal.woff2
-
-   These woff2 files are a Latin subset (a modified version in the OFL sense:
-   subset and format). The upstream OFL headers copied in ui/fonts/OFL.txt
-   declare no Reserved Font Name.
-
-
-3. GeoLite2 data (MaxMind)
-   Editions: GeoLite2-Country, GeoLite2-ASN.
-   Location: data/geo, stored in the source repository and bundled in
-   Dashboard.exe with the data folder.
-   Optional refresh: tools/download_geo.bat overwrites data/geo.
-   Key: MAXMIND_LICENSE_KEY environment variable, or tools/maxmind.key, or
-   %LOCALAPPDATA%\Mr-Aurevo-X\Dashboard\maxmind.key
-   Optional account ID: MAXMIND_ACCOUNT_ID (the key then stays out of the URL).
-   The key is never committed.
-
-   This product includes GeoLite Data created by MaxMind, available from https://www.maxmind.com.
-
-   Terms: GeoLite End User License Agreement
-   https://www.maxmind.com/en/geolite/eula
-
-   The GeoLite license requires replacing outdated databases: stop using an
-   old version no later than 30 days after MaxMind publishes an update, and
-   keep the notices shipped with the archive. tools/download_geo.bat does this
-   replacement by overwriting data/geo. Without the databases, Dashboard
-   starts; country and ASN are then unavailable.
-
-
-4. Python packages bundled in Dashboard.exe
-
-   pywebview - BSD-3-Clause
-   Copyright (c) 2014-2017, Roman Sirokov
-   https://github.com/r0x0r/pywebview
-
-   Redistribution and use in source and binary forms, with or without
-   modification, are permitted provided that the following conditions are met:
-
-   * Redistributions of source code must retain the above copyright notice, this
-     list of conditions and the following disclaimer.
-
-   * Redistributions in binary form must reproduce the above copyright notice,
-     this list of conditions and the following disclaimer in the documentation
-     and/or other materials provided with the distribution.
-
-   * Neither the name of the copyright holder nor the names of its
-     contributors may be used to endorse or promote products derived from
-     this software without specific prior written permission.
-
-   THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
-   AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
-   IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
-   DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
-   FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
-   DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
-   SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
-   CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
-   OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
-   OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-
-   pythonnet - MIT
-   Copyright (c) 2006-2021 the contributors of the Python.NET project
-   https://github.com/pythonnet/pythonnet
-
-   Permission is hereby granted, free of charge, to any person obtaining a
-   copy of this software and associated documentation files (the "Software"),
-   to deal in the Software without restriction, including without limitation
-   the rights to use, copy, modify, merge, publish, distribute, sublicense,
-   and/or sell copies of the Software, and to permit persons to whom the
-   Software is furnished to do so, subject to the following conditions:
-
-   The above copyright notice and this permission notice shall be included
-   in all copies or substantial portions of the Software.
-
-   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
-   OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-   FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL
-   THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-   LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
-   FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
-   DEALINGS IN THE SOFTWARE.
-
-   PyInstaller (build tool; bootloader linked into Dashboard.exe)
-   Copyright (c) 2010-2023, PyInstaller Development Team
-   Copyright (c) 2005-2009, Giovanni Bajo
-   Based on previous work under copyright (c) 2002 McMillan Enterprises, Inc.
-   https://github.com/pyinstaller/pyinstaller
-
-   The bootloader is under the GNU GPL 2.0 (or later), with this exception:
-
-   In addition to the permissions in the GNU General Public License, the
-   authors give you unlimited permission to link or embed compiled bootloader
-   and related files into combinations with other programs, and to distribute
-   those combinations without any restriction coming from the use of those
-   files. (The General Public License restrictions do apply in other respects;
-   for example, they cover modification of the files, and distribution when
-   not linked into a combined executable.)
-
-   This exception does not relicense the Dashboard code. PyInstaller run-time
-   hooks that may be bundled are under Apache-2.0. Full text:
-   https://github.com/pyinstaller/pyinstaller/blob/develop/COPYING.txt
-
-
-5. Software installed separately, not included
-   WebView2 Runtime (Microsoft), the PawnIO driver, and Npcap
-   (https://npcap.com) for the per-connection rates of the Connections tab.
-   Their licenses are those of their publishers. The Windows installer may
-   download the WebView2 bootstrapper from Microsoft and may run
-   "winget install namazso.PawnIO" if the user ticks that option; it never
-   bundles PawnIO or Npcap.
+Third-party components and their licenses: THIRD_PARTY_NOTICES.md.
+Names and logos: TRADEMARK.md.

@@ -1,6 +1,6 @@
 @echo off
-REM Copyright (c) 2026 Mr-Aurevo-X. All rights reserved.
-REM SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+REM Copyright (C) 2026 Mr-Aurevo-X
+REM SPDX-License-Identifier: GPL-3.0-or-later
 REM Dashboard - 100% local
 cd /d "%~dp0"
 if exist "%~dp0.venv\Scripts\python.exe" (
@@ -12,6 +12,7 @@ if exist "dist\Dashboard.exe" (
   copy /Y "dist\Dashboard.exe" "Dashboard.exe" >nul
   copy /Y "LICENSE" "dist\LICENSE" >nul
   copy /Y "NOTICE" "dist\NOTICE" >nul
+  copy /Y "THIRD_PARTY_NOTICES.md" "dist\THIRD_PARTY_NOTICES.md" >nul
   echo OK: Dashboard.exe
 ) else (
   echo Build failed.

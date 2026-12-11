@@ -1,6 +1,6 @@
 @echo off
-REM Copyright (c) 2026 Mr-Aurevo-X. All rights reserved.
-REM SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+REM Copyright (C) 2026 Mr-Aurevo-X
+REM SPDX-License-Identifier: GPL-3.0-or-later
 REM Dashboard - 100% local
 REM Mode administrateur (defaut). Mode standard : Lancer-standard.bat
 REM Dashboard.exe starts only when it is at least as new as host\ and ui\ sources.

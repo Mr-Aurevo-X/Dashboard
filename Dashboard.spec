@@ -1,13 +1,13 @@
 # -*- mode: python ; coding: utf-8 -*-
-# Copyright (c) 2026 Mr-Aurevo-X. All rights reserved.
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Copyright (C) 2026 Mr-Aurevo-X
+# SPDX-License-Identifier: GPL-3.0-or-later
 # Dashboard - 100% local
 
 a = Analysis(
     ['host\\host.py'],
     pathex=['host'],
     binaries=[],
-    datas=[('ui', 'ui'), ('data', 'data'), ('bin', 'bin'), ('VERSION', '.'), ('LICENSE', '.'), ('NOTICE', '.'), ('host\\crypto_donations.json', 'host'), ('tools\\lhm-hashes.txt', 'tools')],
+    datas=[('ui', 'ui'), ('data', 'data'), ('bin', 'bin'), ('VERSION', '.'), ('LICENSE', '.'), ('NOTICE', '.'), ('THIRD_PARTY_NOTICES.md', '.'), ('host\\crypto_donations.json', 'host'), ('tools\\lhm-hashes.txt', 'tools')],
     hiddenimports=['clr', 'drives', 'disk_sensors', 'net', 'capture', 'conntable', 'connmon', 'mmdb', 'services', 'pdh', 'cpu', 'gpu', 'lhm', 'memory', 'procs', 'sysinfo', 'battery', 'window_chrome', 'release_notice', 'about_info', 'guard', 'webview_guard', 'shell_open'],
     hookspath=[],
     hooksconfig={},
