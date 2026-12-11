@@ -1,0 +1,3 @@
+[lint.per-file-ignores]
+# host.py puts its own folder on sys.path before importing the sibling modules.
+"host/host.py" = ["E402"]
