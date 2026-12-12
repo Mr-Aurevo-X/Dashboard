@@ -83,8 +83,81 @@ class FrozenPathTests(unittest.TestCase):
             self.assertFalse((app / "webview").exists())
             self.assertEqual(sorted(x.name for x in Path(tmp).iterdir()), ["Local", "Program Files"])
         src = (ROOT / "host" / "host.py").read_text(encoding="utf-8")
-        self.assertIn("webview.start(private_mode=True, storage_path=str(webview_storage_dir()))", src)
+        self.assertIn("storage = str(webview_storage_dir())\n    if is_admin():\n        keep_webview_profile_on_close()\n"
+                      "    webview.start(private_mode=True, storage_path=storage)", src)
         self.assertEqual(src.count("webview.start("), 1)
+
+    @staticmethod
+    def _fake_edge(private: bool = True):
+        import shutil
+        import types
+        calls: list[str] = []
+
+        class Proc:
+            def WaitForExit(self, ms):
+                calls.append(f"wait {ms}")
+
+        class Control:
+            CoreWebView2 = types.SimpleNamespace(BrowserProcessId=4242)
+
+            def Dispose(self):
+                calls.append("dispose")
+
+        class EdgeChrome:
+            def __init__(self, folder):
+                self.webview, self.user_data_folder = Control(), folder
+
+            def clear_user_data(self):  # what pywebview 6.2.1 does
+                if not private:
+                    return
+                self.webview.Dispose()
+                shutil.rmtree(self.user_data_folder)
+
+        edge = types.SimpleNamespace(
+            EdgeChrome=EdgeChrome, _state={"private_mode": private},
+            Process=types.SimpleNamespace(GetProcessById=lambda pid: calls.append(f"pid {pid}") or Proc()),
+            Convert=types.SimpleNamespace(ToInt32=int), logger=mock.Mock())
+        return edge, calls
+
+    def test_elevated_close_keeps_the_profile_folder(self) -> None:
+        with tempfile.TemporaryDirectory() as t:
+            folder = Path(t) / "WebView2" / "S-1-5-21-1-2-3-1001"
+            (folder / "EBWebView").mkdir(parents=True)
+            edge, calls = self._fake_edge()
+            original = edge.EdgeChrome(str(folder))
+            host.keep_webview_profile_on_close(edge)
+            host.keep_webview_profile_on_close(edge)  # once only
+            with mock.patch("shutil.rmtree") as rmtree:
+                edge.EdgeChrome(str(folder)).clear_user_data()
+            rmtree.assert_not_called()
+            self.assertTrue((folder / "EBWebView").is_dir())
+            self.assertEqual(calls, ["pid 4242", "dispose", "wait 3000"])  # the control still closes
+            self.assertIs(original.clear_user_data.__func__, edge.EdgeChrome.clear_user_data)
+
+    def test_elevated_close_tolerates_a_gone_webview(self) -> None:
+        edge, calls = self._fake_edge()
+        edge.Process.GetProcessById = mock.Mock(side_effect=RuntimeError("gone"))
+        host.keep_webview_profile_on_close(edge)
+        edge.EdgeChrome("x").clear_user_data()
+        edge.logger.warning.assert_called_once()
+        edge2, calls2 = self._fake_edge(private=False)
+        host.keep_webview_profile_on_close(edge2)
+        edge2.EdgeChrome("x").clear_user_data()
+        self.assertEqual(calls2, [])
+
+    def test_bundled_pywebview_deletes_the_profile_on_close(self) -> None:
+        # Why the patch exists, and where it applies: if pywebview changes this, look again.
+        import importlib.util
+        import inspect
+        edge_src = Path(importlib.util.find_spec("webview.platforms.edgechromium").origin).read_text(encoding="utf-8")
+        forms_src = Path(importlib.util.find_spec("webview.platforms.winforms").origin).read_text(encoding="utf-8")
+        method = edge_src[edge_src.index("    def clear_user_data(self):"):]
+        method = method[:method.index("\n    def ", 10)]
+        self.assertIn("shutil.rmtree(self.user_data_folder)", method)
+        self.assertEqual(edge_src.count("rmtree"), 1)
+        self.assertIn("self.browser.clear_user_data()", forms_src)
+        self.assertIn("class EdgeChrome", edge_src)
+        self.assertTrue(inspect.isfunction(host.keep_webview_profile_on_close))
 
     def test_refused_profile_folder_stops_startup(self) -> None:
         err = host.admin_folders.FolderError("link refused")

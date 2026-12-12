@@ -147,6 +147,36 @@ def _startup_error(text: str) -> None:
         pass
 
 
+def keep_webview_profile_on_close(edge=None) -> None:
+    """Elevated: close WebView2 without pywebview deleting its profile folder.
+
+    In private mode pywebview 6.2.1 ends EdgeChrome.clear_user_data() (called when
+    the window closes) with shutil.rmtree(user data folder). Elevated, that folder
+    is the WebView2 leaf in %ProgramData%, which the user can write to (WebView2
+    runs without the admin rights): a junction swapped in during the walk would
+    turn that delete into an admin delete elsewhere. So the elevated Dashboard
+    only closes the control and waits for its process, as pywebview does, and
+    deletes nothing; WebView2 runs InPrivate (nothing kept there).
+    """
+    if edge is None:
+        import webview.platforms.edgechromium as edge
+    if getattr(edge.EdgeChrome.clear_user_data, "_keeps_profile", False):
+        return
+
+    def clear_user_data(self) -> None:
+        if not edge._state["private_mode"]:
+            return
+        try:
+            process = edge.Process.GetProcessById(edge.Convert.ToInt32(self.webview.CoreWebView2.BrowserProcessId))
+            self.webview.Dispose()
+            process.WaitForExit(3000)
+        except Exception as exc:  # noqa: BLE001  (WebView2 already gone)
+            edge.logger.warning(f"Failed to close WebView2: {exc}")
+
+    clear_user_data._keeps_profile = True
+    edge.EdgeChrome.clear_user_data = clear_user_data
+
+
 def drop_webview2_environment(environ: dict | None = None) -> list[str]:
     """Remove the WEBVIEW2_* variables before WebView2 starts.
 
@@ -505,7 +535,10 @@ def main() -> None:
         background_color="#030304",
     )
     install_ui_guard(window, ui_dir())
-    webview.start(private_mode=True, storage_path=str(webview_storage_dir()))
+    storage = str(webview_storage_dir())
+    if is_admin():
+        keep_webview_profile_on_close()
+    webview.start(private_mode=True, storage_path=storage)
 
 
 if __name__ == "__main__":
