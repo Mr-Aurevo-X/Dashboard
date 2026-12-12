@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import ctypes
 import inspect
+import logging
 import os
 import sys
 import time
@@ -436,6 +437,66 @@ class PageApi:
         return sorted(object.__getattribute__(self, "_calls"))
 
 
+# Calls pywebview's own scripts make: only the move of a .pywebview-drag-region (index.html).
+# State sync, DOM events and async callbacks are not used by the tools and stay refused.
+_PYWEBVIEW_INTERNAL = frozenset({"pywebviewMoveWindow"})
+_bridge_names: set[str] = set()
+_log = logging.getLogger(__name__)
+
+
+def _move_params_ok(param: Any) -> bool:
+    return (
+        isinstance(param, list)
+        and len(param) == 2
+        and all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in param)
+    )
+
+
+def bridge_call_allowed(func_name: Any, param: Any) -> bool:
+    """True for a simple whitelisted name, or a pywebview internal call with sane params."""
+    if not isinstance(func_name, str):
+        return False
+    if func_name in _PYWEBVIEW_INTERNAL:
+        return func_name != "pywebviewMoveWindow" or _move_params_ok(param)
+    return func_name in _bridge_names
+
+
+def _guard(original: Callable[..., Any]) -> Callable[..., Any]:
+    if getattr(original, "_whitelist_guard", False):
+        return original
+
+    def js_bridge_call(window: Any, func_name: Any, param: Any, value_id: Any) -> Any:
+        if not bridge_call_allowed(func_name, param):
+            _log.warning("Refused a call from the page: not in the API whitelist")
+            return None
+        return original(window, func_name, param, value_id)
+
+    js_bridge_call._whitelist_guard = True  # type: ignore[attr-defined]
+    return js_bridge_call
+
+
+def install_bridge_guard(names: Iterable[str]) -> None:
+    """Put a whitelist in front of pywebview's js_bridge_call (webview.util and the backends).
+
+    pywebview resolves each call of the page with getattr along the dotted name, private
+    and dunder names included (get_nested_attribute). Only simple names (no dot) of the
+    whitelist, plus _PYWEBVIEW_INTERNAL, get through. The backends import js_bridge_call
+    from webview.util when they load: patching webview.util before webview.start() covers
+    them, and a backend already loaded is patched too.
+    """
+    names = list(names)
+    for name in names:
+        if not name.isidentifier() or name.startswith("_"):
+            raise ValueError(f"not a simple public name: {name!r}")
+    _bridge_names.update(names)
+    import webview.util as webview_util
+
+    webview_util.js_bridge_call = _guard(webview_util.js_bridge_call)
+    for mod_name, module in list(sys.modules.items()):
+        if mod_name.startswith("webview.platforms.") and hasattr(module, "js_bridge_call"):
+            module.js_bridge_call = _guard(module.js_bridge_call)
+
+
 def create_tool_window(
     *,
     title: str,
@@ -450,8 +511,11 @@ def create_tool_window(
 ) -> Any:
     """Create a frameless, resizable tool window and bind js_api._window.
 
-    The page reaches only the methods named in page_api (see PageApi).
+    The page reaches only the methods named in page_api (see PageApi and
+    install_bridge_guard).
     """
+    page_api = tuple(page_api)
+    install_bridge_guard(page_api)
     kwargs: dict[str, Any] = dict(
         title=title,
         url=url,

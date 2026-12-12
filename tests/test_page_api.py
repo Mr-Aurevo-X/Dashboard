@@ -29,6 +29,8 @@ import window_chrome  # noqa: E402
 with mock.patch.dict(sys.modules):
     import host  # noqa: E402
 
+PYWEBVIEW_BRIDGE_CALL = webview_util.js_bridge_call  # unguarded, saved before any test
+
 
 def pywebview_function_list(js_api: object) -> dict[str, list[str]]:
     """The list pywebview sends to the page, computed by its own get_functions()."""
@@ -62,7 +64,7 @@ def bridge_call(page: window_chrome.PageApi, name: str, params: list, wait: floa
     done = threading.Event()
     window = types.SimpleNamespace(_functions={}, _js_api=page, evaluate_js=lambda _code: done.set())
     with mock.patch.object(webview_util.logger, "error"):
-        webview_util.js_bridge_call(window, name, params, "1")
+        PYWEBVIEW_BRIDGE_CALL(window, name, params, "1")
     return done.wait(wait)
 
 
@@ -108,6 +110,70 @@ class PageApiTests(unittest.TestCase):
             page.hello = None  # type: ignore[method-assign]
 
 
+class BridgeGuardTests(unittest.TestCase):
+    """The guard in front of pywebview's js_bridge_call (REGLES-COMMUNES, apps pywebview)."""
+
+    def setUp(self) -> None:
+        patches = [
+            mock.patch.object(webview_util, "js_bridge_call", PYWEBVIEW_BRIDGE_CALL),
+            mock.patch.object(window_chrome, "_bridge_names", set()),
+            mock.patch.object(window_chrome._log, "warning"),
+        ]
+        for p in patches:
+            p.start()
+            self.addCleanup(p.stop)
+        self.target = _Target()
+        self.page = window_chrome.PageApi(self.target, ["hello"])
+        window_chrome.install_bridge_guard(["hello"])
+
+    def call(self, name: object, params: object, wait: float = 0.2) -> bool:
+        done = threading.Event()
+        window = types.SimpleNamespace(
+            _functions={}, _js_api=self.page, evaluate_js=lambda _code: done.set(),
+            move=lambda *xy: done.set(),
+        )
+        with mock.patch.object(webview_util.logger, "error"):
+            webview_util.js_bridge_call(window, name, params, "1")
+        return done.wait(wait)
+
+    def test_refused(self) -> None:
+        for name in ("_x.y", "_window.load_url", "__class__", "__setattr__", "unknown", "other",
+                     "hello.__globals__.clear", "hello.x", "pywebviewStateUpdate",
+                     "pywebviewStateDelete", "pywebviewEventHandler", "pywebviewAsyncCallback", None, 3):
+            with self.subTest(name=name):
+                self.assertFalse(self.call(name, ["x"]))
+        self.assertFalse(self.call("pywebviewMoveWindow", ["1", 2]))
+        self.assertFalse(self.call("pywebviewMoveWindow", [1, 2, 3]))
+        self.assertEqual(self.target.calls, [])
+        self.assertTrue(window_chrome._log.warning.called)
+
+    def test_whitelist_and_window_move_still_work(self) -> None:
+        self.assertTrue(self.call("hello", ["a", 3], wait=2))
+        self.assertEqual(self.target.calls, [("hello", "a", 3)])
+        self.assertTrue(self.call("pywebviewMoveWindow", [10, 20], wait=2))
+
+    def test_guard_is_installed_once_and_covers_loaded_backends(self) -> None:
+        guarded = webview_util.js_bridge_call
+        window_chrome.install_bridge_guard(["hello"])
+        self.assertIs(webview_util.js_bridge_call, guarded)
+        backend = types.ModuleType("webview.platforms.fake")
+        backend.js_bridge_call = PYWEBVIEW_BRIDGE_CALL
+        with mock.patch.dict(sys.modules, {"webview.platforms.fake": backend}):
+            window_chrome.install_bridge_guard(["hello"])
+        self.assertTrue(getattr(backend.js_bridge_call, "_whitelist_guard", False))
+        for bad in ("a.b", "_x", "__class__", ""):
+            with self.subTest(name=bad), self.assertRaises(ValueError):
+                window_chrome.install_bridge_guard([bad])
+
+    def test_every_dashboard_method_passes_the_guard(self) -> None:
+        with mock.patch.object(window_chrome, "_bridge_names", set()):
+            window_chrome.install_bridge_guard(host.PAGE_API)
+            for name in host.PAGE_API:
+                with self.subTest(name=name):
+                    self.assertTrue(window_chrome.bridge_call_allowed(name, []))
+            self.assertFalse(window_chrome.bridge_call_allowed("get_suite_language", []))
+
+
 class DashboardApiTests(unittest.TestCase):
     def test_public_methods_are_exactly_the_whitelist(self) -> None:
         public = {n for n, _ in inspect.getmembers(host.Api) if not n.startswith("_")}
@@ -133,6 +199,7 @@ class DashboardApiTests(unittest.TestCase):
     def test_window_is_created_with_the_guard(self) -> None:
         src = (ROOT / "host" / "window_chrome.py").read_text(encoding="utf-8")
         self.assertIn("js_api=PageApi(js_api, page_api)", src)
+        self.assertIn("install_bridge_guard(page_api)", src)
         self.assertIn("page_api=PAGE_API", (ROOT / "host" / "host.py").read_text(encoding="utf-8"))
 
 
