@@ -64,9 +64,9 @@ already compromised, and SmartScreen warnings on the unsigned binaries.
   (`SetKernelObjectSecurity`, nothing propagated, no link followed). Any other
   owner, or a link, is refused. Temporary files there are always new files
   (exclusive create).
-- **Use the installer.** The portable `Dashboard.zip` runs from the folder
-  where you unzip it; that folder is usually writable by any program of your
-  session, which could then change what Dashboard runs as administrator.
+- **Use the installer.** A portable copy built from the source code runs from
+  the folder where you put it; that folder is usually writable by any program
+  of your session, which could then change what Dashboard runs as administrator.
   Reports that only need write access to a portable folder are known and
   out of scope.
 - Links and BlackBox open through the user's shell,

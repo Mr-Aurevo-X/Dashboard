@@ -18,11 +18,11 @@ checks the prerequisites:
   offers to open https://npcap.com (see below).
 With the installer you can skip part A, except Npcap if you want the rates.
 
-Otherwise (Dashboard.zip), two cases. Unzip the whole Dashboard folder and
-keep _internal next to Dashboard.exe. Prefer the installer: an unzipped folder
-can usually be changed by any program of your session, and Dashboard runs as
-administrator.
-Dashboard.exe is already built: follow part A only.
+Otherwise, from the source code (README.md, "Build from source"), two cases.
+A copy you build yourself keeps _internal next to Dashboard.exe. Prefer the
+installer: a folder outside Program Files can usually be changed by any
+program of your session, and Dashboard runs as administrator.
+You built Dashboard.exe: follow part A only.
 You run the Python code: follow A, then B.
 
 

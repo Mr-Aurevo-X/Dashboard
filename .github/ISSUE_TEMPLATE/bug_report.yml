@@ -24,7 +24,6 @@ body:
       label: Build
       options:
         - Installer (Dashboard-Setup-<version>.exe)
-        - Portable zip (Dashboard.zip)
         - Built from source
     validations:
       required: true

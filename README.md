@@ -31,7 +31,6 @@ Dashboard runs as administrator by default, because SATA temperatures, SMART hea
 Get the latest version from [Releases](https://github.com/Mr-Aurevo-X/Dashboard/releases/latest):
 
 - **`Dashboard-Setup-<version>.exe`**: the installer (recommended). It installs to Program Files (UAC prompt), adds a Start menu shortcut and an uninstaller (Windows Settings › Apps). It installs WebView2 if it is missing, offers to install PawnIO with winget, and tells you if Npcap is missing. To update, run the newer installer.
-- **`Dashboard.zip`**: the portable version. Unzip the whole `Dashboard` folder, install the prerequisites listed in `README.txt`, then run `Dashboard.exe` (keep the `_internal` folder next to it). **Prefer the installer**: Dashboard runs as administrator, and an unzipped folder can usually be changed by any program of your session, which could then act with those rights. Program Files cannot.
 
 Check the download against the SHA-256 published with the release:
 
