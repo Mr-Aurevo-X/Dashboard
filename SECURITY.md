@@ -56,6 +56,14 @@ already compromised, and SmartScreen warnings on the unsigned binaries.
   left by an older version is read once, refusing any link, junction or hard
   link on the way. The installer's "launch" box starts Dashboard as the user
   who ran the setup, not with the setup's admin rights.
+- Any program can create folders in `%ProgramData%`. If one of these folders
+  already exists and belongs to the user (a program, or Dashboard started
+  without admin rights, created it first), the elevated Dashboard takes it
+  over instead of being blocked: opened without following a link, it gets
+  Administrators as owner and the rights above, on that folder only
+  (`SetKernelObjectSecurity`, nothing propagated, no link followed). Any other
+  owner, or a link, is refused. Temporary files there are always new files
+  (exclusive create).
 - **Use the installer.** The portable `Dashboard.zip` runs from the folder
   where you unzip it; that folder is usually writable by any program of your
   session, which could then change what Dashboard runs as administrator.

@@ -33,6 +33,7 @@ from __future__ import annotations
 
 import ctypes
 import os
+import secrets
 import uuid
 from ctypes import wintypes
 from pathlib import Path
@@ -197,8 +198,68 @@ def _create_dir(path: Path, sddl: str) -> None:
         k.LocalFree(sd)
 
 
-def _protected_dir(path: Path, sddl: str, trusted: frozenset[str]) -> None:
-    """Create path if missing, then check it is a plain folder owned by a trusted SID."""
+_READ_CONTROL = 0x20000
+_WRITE_DAC = 0x40000
+_WRITE_OWNER = 0x80000
+_FILE_READ_ATTRIBUTES = 0x80
+_PROTECTED_DACL_SECURITY_INFORMATION = 0x80000000
+
+
+def take_over_dir(path: Path, sddl: str, user_sid: str, new_owner: str) -> None:
+    """Make a folder the user created (by hand or by a program) an administrators' folder.
+
+    Only a plain folder owned by user_sid, opened without following a link. The new
+    owner and protected rights are set on that handle only (SetKernelObjectSecurity):
+    nothing is propagated to what the folder holds, so a link inside is never followed.
+    """
+    a, k = _advapi32(), _file_api()
+    a.GetSecurityInfo.argtypes = [wintypes.HANDLE, ctypes.c_int, wintypes.DWORD, ctypes.POINTER(ctypes.c_void_p),
+                                  ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p,
+                                  ctypes.POINTER(ctypes.c_void_p)]
+    a.GetSecurityInfo.restype = wintypes.DWORD
+    a.SetKernelObjectSecurity.argtypes = [wintypes.HANDLE, wintypes.DWORD, ctypes.c_void_p]
+    h = k.CreateFileW(str(path), _READ_CONTROL | _WRITE_DAC | _WRITE_OWNER | _FILE_READ_ATTRIBUTES, _SHARE_ALL,
+                      None, _OPEN_EXISTING, _FLAG_BACKUP_SEMANTICS | _FLAG_OPEN_REPARSE_POINT, None)
+    if h in (None, _INVALID_HANDLE):
+        raise FolderError(f"folder not owned by administrators: {path}")
+    try:
+        info = _FILE_INFO()
+        if not k.GetFileInformationByHandle(h, ctypes.byref(info)) or not info.attrs & _DIRECTORY:
+            raise FolderError(f"not a folder: {path}")
+        if info.attrs & _REPARSE_POINT:
+            raise FolderError(f"link refused: {path}")
+        owner, sd = ctypes.c_void_p(), ctypes.c_void_p()
+        if a.GetSecurityInfo(h, _SE_FILE_OBJECT, _OWNER_SECURITY_INFORMATION, ctypes.byref(owner),
+                             None, None, None, ctypes.byref(sd)) != 0:
+            raise FolderError(f"owner unreadable: {path}")
+        try:
+            current = _sid_string(owner)
+        finally:
+            k.LocalFree(sd)
+        if current != user_sid:
+            raise FolderError(f"folder not owned by administrators: {path}")
+        new_sd = ctypes.c_void_p()
+        if not a.ConvertStringSecurityDescriptorToSecurityDescriptorW(
+                f"O:{new_owner}{sddl}", 1, ctypes.byref(new_sd), None):
+            raise FolderError("bad security descriptor")
+        try:
+            if not a.SetKernelObjectSecurity(h, _OWNER_SECURITY_INFORMATION | _DACL_SECURITY_INFORMATION
+                                             | _PROTECTED_DACL_SECURITY_INFORMATION, new_sd):
+                raise FolderError(f"folder not owned by administrators: {path}")
+        finally:
+            k.LocalFree(new_sd)
+    finally:
+        k.CloseHandle(h)
+
+
+def _protected_dir(path: Path, sddl: str, trusted: frozenset[str],
+                   user_sid: str | None = None, new_owner: str = "BA") -> None:
+    """Create path if missing, then check it is a plain folder owned by a trusted SID.
+
+    Any program of the user can create these folders first under %ProgramData%
+    (Dashboard started without admin rights by mistake did that too). Such a folder,
+    owned by user_sid, is taken over (take_over_dir); any other owner is refused.
+    """
     k = _kernel32()
     if k.GetFileAttributesW(str(path)) == _INVALID_ATTRIBUTES:
         _create_dir(path, sddl)
@@ -207,12 +268,17 @@ def _protected_dir(path: Path, sddl: str, trusted: frozenset[str]) -> None:
         raise FolderError(f"not a folder: {path}")
     if attrs & _REPARSE_POINT:
         raise FolderError(f"link refused: {path}")
+    if owner_sid(path) in trusted:
+        return
+    if user_sid is None:
+        raise FolderError(f"folder not owned by administrators: {path}")
+    take_over_dir(path, sddl, user_sid, new_owner)
     if owner_sid(path) not in trusted:
         raise FolderError(f"folder not owned by administrators: {path}")
 
 
 def _elevated_dir(kind: str, leaf_sddl: str, base: Path | None, user_sid: str | None,
-                  trusted: frozenset[str], parent_sddl: str) -> Path:
+                  trusted: frozenset[str], parent_sddl: str, new_owner: str = "BA") -> Path:
     base = program_data() if base is None else base
     sid = current_user_sid() if user_sid is None else user_sid
     if not sid.startswith("S-1-") or not all(p.isdigit() for p in sid[4:].split("-")):
@@ -220,9 +286,9 @@ def _elevated_dir(kind: str, leaf_sddl: str, base: Path | None, user_sid: str | 
     folder = base
     for part in ("Mr-Aurevo-X", "Dashboard", kind):
         folder = folder / part
-        _protected_dir(folder, parent_sddl, trusted)
+        _protected_dir(folder, parent_sddl, trusted, sid, new_owner)
     leaf = folder / sid
-    _protected_dir(leaf, leaf_sddl.format(sid=sid), trusted)
+    _protected_dir(leaf, leaf_sddl.format(sid=sid), trusted, sid, new_owner)
     return leaf
 
 
@@ -267,16 +333,24 @@ def dashboard_data_dir() -> Path:
 
 
 def write_protected_file(path: Path, data: bytes) -> None:
-    """Write a file in an elevated_data_dir() folder: temp file, then replace."""
-    tmp = path.with_name(f"{path.name}.{os.getpid()}.tmp")
-    try:
-        tmp.write_bytes(data)
-        os.replace(tmp, path)
-    finally:
+    """Write a file in an elevated_data_dir() folder: new temp file, then replace.
+
+    The temp file is always a new file (exclusive create): a file or link left
+    there by someone else is never opened.
+    """
+    tmp = path.with_name(f"{path.name}.{os.getpid()}.{secrets.token_hex(8)}.tmp")
+    with open(tmp, "xb") as fh:  # raises if the name exists: nothing is opened or removed
         try:
+            fh.write(data)
+        except BaseException:
+            fh.close()
             tmp.unlink()
-        except OSError:
-            pass
+            raise
+    try:
+        os.replace(tmp, path)
+    except BaseException:
+        tmp.unlink()
+        raise
 
 
 class _FILETIME(ctypes.Structure):
