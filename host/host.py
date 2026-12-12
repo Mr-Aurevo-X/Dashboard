@@ -36,7 +36,7 @@ import procs
 import release_notice
 import sysinfo
 from webview_guard import apply_webview_settings, install_ui_guard
-from window_chrome import WindowChromeMixin, create_tool_window
+from window_chrome import WINDOW_API, WindowChromeMixin, create_tool_window
 
 _TEMP_KINDS = frozenset({"fixed", "removable"})
 
@@ -141,6 +141,38 @@ def relaunch_elevated() -> bool:
     rc = shell32.ShellExecuteW(None, "runas", exe, params, str(app_dir()), 1)
     code = 0 if rc is None else int(rc)
     return guard.elevation_accepted(code)
+
+
+# The only Api methods the page can call (window_chrome.PageApi refuses every other name).
+PAGE_API = WINDOW_API + (
+    "blackbox_status",
+    "check_latest_release",
+    "clear_blacklist",
+    "close_connection",
+    "conn_stats",
+    "conn_watch",
+    "copy_about_path",
+    "copy_crypto_address",
+    "copy_repo_url",
+    "disk_io",
+    "get_about_local_paths",
+    "get_legal_document",
+    "get_update_check_pref",
+    "get_version",
+    "import_blacklist",
+    "kill_process",
+    "list_crypto_donations",
+    "list_drives",
+    "net_stats",
+    "open_blackbox",
+    "open_drive",
+    "open_release_page",
+    "open_support_url",
+    "set_suite_language",
+    "set_update_check_pref",
+    "sys_stats",
+    "system_info",
+)
 
 
 class Api(WindowChromeMixin):
@@ -359,9 +391,6 @@ class Api(WindowChromeMixin):
             return {"ok": False, "error": str(exc)}
         return release_notice.set_github_update_check(flag)
 
-    def get_suite_language(self) -> dict:
-        return {"ok": True, "language": release_notice.suite_language()}
-
     def set_suite_language(self, language: str = "fr") -> dict:
         if not isinstance(language, str):
             return {"ok": False, "error": "language must be fr or en"}
@@ -420,6 +449,7 @@ def main() -> None:
         title="Dashboard — Mr-Aurevo-X",
         url=index.as_uri(),
         js_api=Api(),
+        page_api=PAGE_API,
         width=1080,
         height=720,
         min_size=MIN_SIZE,
