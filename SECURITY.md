@@ -37,8 +37,11 @@ already compromised, and SmartScreen warnings on the unsigned binaries.
   The exe only loads the UI, DLLs and data of its own folder.
 - The build is one folder (PyInstaller onedir), never a one-file exe that
   unpacks itself to `%TEMP%`. The installer always puts it in Program Files,
-  which only an administrator can change. Elevated, the WebView2 profile also
-  lives in that folder (`webview\`) instead of `%TEMP%`.
+  which only an administrator can change. The WebView2 profile (private mode,
+  nothing kept) is per user in `%LOCALAPPDATA%\Mr-Aurevo-X\Dashboard\WebView2`,
+  never in `%TEMP%`; WebView2 runs its own processes without the admin rights.
+  `WEBVIEW2_*` environment variables (browser folder, browser arguments, data
+  folder), which any program can set for the user, are removed at startup.
 - **Use the installer.** The portable `Dashboard.zip` runs from the folder
   where you unzip it; that folder is usually writable by any program of your
   session, which could then change what Dashboard runs as administrator.

@@ -89,29 +89,62 @@ def lhm_hash_file() -> Path:
     return base / "tools" / "lhm-hashes.txt"
 
 
+def _local_appdata() -> Path:
+    return Path(os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local"))
+
+
 def user_dir() -> Path:
-    local = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
-    return Path(local) / "Mr-Aurevo-X" / "Dashboard"
+    return _local_appdata() / "Mr-Aurevo-X" / "Dashboard"
 
 
-def webview_storage_dir() -> Path | None:
-    """WebView2 profile folder for the elevated exe, or None for pywebview's default.
+_REPARSE_POINT = 0x400  # FILE_ATTRIBUTE_REPARSE_POINT: symlink or junction
 
-    By default the profile goes to %TEMP%, which programs without admin rights can
-    write to, while the WebView2 processes of an elevated Dashboard run as admin.
-    Elevated, the exe keeps it in its own folder: in Program Files, only an admin can
-    write there.
-    """
-    if not getattr(sys, "frozen", False) or not is_admin():
-        return None
-    folder = app_dir() / "webview"
+
+def _is_link(path: Path) -> bool:
     try:
-        folder.mkdir(exist_ok=True)
+        return bool(getattr(os.lstat(path), "st_file_attributes", 0) & _REPARSE_POINT) or path.is_symlink()
     except OSError:
-        return None
-    if folder.is_symlink() or not os.access(folder, os.W_OK):
-        return None
+        return False
+
+
+def webview_storage_dir() -> Path:
+    """WebView2 profile folder: per user, under %LOCALAPPDATA%\\Mr-Aurevo-X\\Dashboard.
+
+    Never in the program folder: WebView2 drops the admin rights of an elevated
+    Dashboard for its own processes, so in Program Files it cannot write its
+    profile and shows "cannot read or write to its data directory". Never in
+    %TEMP% (pywebview's default in private mode). The page runs in private mode
+    either way: no cookies, cache or storage are kept there.
+    Elevated and standard runs get their own folder, so two copies started in
+    different modes do not share one WebView2 browser process.
+    Raises SystemExit if a folder on the way is a link (planted junction).
+    """
+    folder = user_dir() / "WebView2" / ("admin" if is_admin() else "standard")
+    base = _local_appdata()
+    try:
+        folder.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        raise SystemExit(f"WebView2 data folder cannot be created: {folder} ({exc.strerror})") from None
+    step = base
+    for part in folder.relative_to(base).parts:
+        step = step / part
+        if _is_link(step):
+            raise SystemExit(f"WebView2 data folder refused, link on the way: {step}")
     return folder
+
+
+def drop_webview2_environment(environ: dict | None = None) -> list[str]:
+    """Remove the WEBVIEW2_* variables before WebView2 starts.
+
+    WebView2 reads them (browser folder, extra browser arguments, data folder,
+    channel) and any program can set them in HKCU\\Environment, which an elevated
+    Dashboard inherits. Returns the names removed, never their values.
+    """
+    env = os.environ if environ is None else environ
+    names = [k for k in list(env) if k.upper().startswith("WEBVIEW2_")]
+    for k in names:
+        del env[k]
+    return names
 
 
 def read_version() -> str:
@@ -441,6 +474,7 @@ def main() -> None:
     standard = guard.standard_requested(sys.argv[1:], os.environ.get("DASHBOARD_STANDARD"))
     if not is_admin() and not standard and relaunch_elevated():
         return
+    drop_webview2_environment()
     apply_webview_settings(getattr(webview, "settings", None))
     index = ui_dir() / "index.html"
     if not index.is_file():
@@ -456,11 +490,7 @@ def main() -> None:
         background_color="#030304",
     )
     install_ui_guard(window, ui_dir())
-    storage = webview_storage_dir()
-    if storage is not None:
-        webview.start(storage_path=str(storage))
-    else:
-        webview.start()
+    webview.start(private_mode=True, storage_path=str(webview_storage_dir()))
 
 
 if __name__ == "__main__":
