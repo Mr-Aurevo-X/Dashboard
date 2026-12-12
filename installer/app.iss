@@ -59,8 +59,15 @@ VersionInfoCopyright=(c) {#Publisher}
 DefaultDirName={autopf}\{#AppName}
 DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes
+#if Privileges == "admin"
+; An app that runs as administrator always goes to Program Files, a folder only an
+; admin can write to: no folder choice, and an older copy elsewhere is not reused.
+DisableDirPage=yes
+UsePreviousAppDir=no
+#else
 DisableDirPage=auto
 UsePreviousAppDir=yes
+#endif
 UsePreviousLanguage=yes
 ShowLanguageDialog=auto
 
@@ -112,6 +119,13 @@ Source: "{#StageDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs c
   #include InstallDeleteIss
 #endif
 
+#if Privileges == "admin"
+[InstallDelete]
+; Desktop shortcut of an older copy installed elsewhere: removed, then created again
+; for the new folder if the desktop icon task is ticked.
+Type: files; Name: "{autodesktop}\{#AppName}.lnk"; Check: OldCopyElsewhere
+
+#endif
 [Icons]
 Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#ExeName}"; WorkingDir: "{app}"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#ExeName}"; WorkingDir: "{app}"; Tasks: desktopicon
@@ -205,11 +219,59 @@ begin
 end;
 #endif
 
+#if Privileges == "admin"
+// Folder of an earlier install with the same AppId, '' if none.
+function PreviousAppDir(): String;
+var
+  Key: String;
+begin
+  Result := '';
+  Key := 'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{' + '{#AppGuid}' + '}_is1';
+  if not RegQueryStringValue(HKLM64, Key, 'Inno Setup: App Path', Result) then
+    if not RegQueryStringValue(HKLM32, Key, 'Inno Setup: App Path', Result) then
+      Result := '';
+end;
+
+// True when an earlier copy is installed in another folder than this one.
+function OldCopyElsewhere(): Boolean;
+var
+  Old: String;
+begin
+  Old := PreviousAppDir();
+  Result := (Old <> '') and
+            (CompareText(RemoveBackslashUnlessRoot(Old), RemoveBackslashUnlessRoot(ExpandConstant('{app}'))) <> 0);
+end;
+
+// The older copy is not uninstalled from here: its uninstaller sits in a folder
+// that may be writable without admin rights, and this setup runs as admin.
+function OldCopyMessage(): String;
+begin
+  if ActiveLanguage() = 'fr' then
+    Result := 'Une ancienne copie de {#AppName} est install' + #$00E9 + 'e dans :' + #13#10 + PreviousAppDir() + #13#10#13#10 +
+              '{#AppName} s''installe maintenant dans :' + #13#10 + ExpandConstant('{app}') + #13#10 +
+              '(un dossier que seul un administrateur peut modifier).' + #13#10#13#10 +
+              'Vos r' + #$00E9 + 'glages sont conserv' + #$00E9 + 's. L''ancien dossier n''est plus utilis' + #$00E9 +
+              ' : vous pourrez le supprimer apr' + #$00E8 + 's l''installation.'
+  else
+    Result := 'An older copy of {#AppName} is installed in:' + #13#10 + PreviousAppDir() + #13#10#13#10 +
+              '{#AppName} now installs to:' + #13#10 + ExpandConstant('{app}') + #13#10 +
+              '(a folder only an administrator can change).' + #13#10#13#10 +
+              'Your settings are kept. The old folder is no longer used: you can delete it after the installation.';
+end;
+#endif
+
 // Runs in interactive AND silent mode, before any file is copied.
 // Returning a non-empty string aborts the install with that message.
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
   Result := '';
+#if Privileges == "admin"
+  if OldCopyElsewhere() then
+  begin
+    Log('Older copy in another folder: ' + PreviousAppDir());
+    SuppressibleMsgBox(OldCopyMessage(), mbInformation, MB_OK, IDOK);
+  end;
+#endif
 #if CloseRunningApp
   CloseInstalledApp();
   if InstalledAppIsRunning() then Result := StillRunningMessage();

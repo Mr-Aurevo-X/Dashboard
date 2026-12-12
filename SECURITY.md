@@ -34,7 +34,16 @@ already compromised, and SmartScreen warnings on the unsigned binaries.
 - No server, no account, no telemetry. The only automatic network request is
   the optional update check to `api.github.com` (see PRIVACY.md).
 - Every DLL in `bin\` is pinned by SHA-256 and checked before it is loaded.
-  The exe only loads the UI and DLLs it carries.
+  The exe only loads the UI, DLLs and data of its own folder.
+- The build is one folder (PyInstaller onedir), never a one-file exe that
+  unpacks itself to `%TEMP%`. The installer always puts it in Program Files,
+  which only an administrator can change. Elevated, the WebView2 profile also
+  lives in that folder (`webview\`) instead of `%TEMP%`.
+- **Use the installer.** The portable `Dashboard.zip` runs from the folder
+  where you unzip it; that folder is usually writable by any program of your
+  session, which could then change what Dashboard runs as administrator.
+  Reports that only need write access to a portable folder are known and
+  out of scope.
 - Links and BlackBox open through the user's shell,
   without the admin token.
 - The old WinRing0 driver (CVE-2020-14979) is not shipped and not used.

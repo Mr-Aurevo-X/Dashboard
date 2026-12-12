@@ -5,8 +5,11 @@ Windows 10 or 11, 64-bit.
 Open PowerShell and copy the commands. Accept the admin prompt when Lancer.bat asks.
 
 Easiest, if you have Dashboard-Setup-<version>.exe (releases from v0.8.4):
-run it and accept the admin prompt. It installs Dashboard to Program Files,
-adds a Start menu shortcut and an uninstaller (Settings > Apps). It also
+run it and accept the admin prompt. It installs Dashboard to Program Files
+(always there: only an administrator can change that folder, and Dashboard
+runs as administrator), adds a Start menu shortcut and an uninstaller
+(Settings > Apps). A copy installed elsewhere by an older setup is no longer
+used; the setup says where it is so you can delete it. Settings are kept. It also
 checks the prerequisites:
 - WebView2: installed automatically if missing (Microsoft download).
 - PawnIO: if missing, a ticked checkbox installs it with winget.
@@ -15,7 +18,10 @@ checks the prerequisites:
   offers to open https://npcap.com (see below).
 With the installer you can skip part A, except Npcap if you want the rates.
 
-Otherwise (Dashboard.zip), two cases.
+Otherwise (Dashboard.zip), two cases. Unzip the whole Dashboard folder and
+keep _internal next to Dashboard.exe. Prefer the installer: an unzipped folder
+can usually be changed by any program of your session, and Dashboard runs as
+administrator.
 Dashboard.exe is already built: follow part A only.
 You run the Python code: follow A, then B.
 
@@ -53,8 +59,8 @@ the sidebar, above the version.
 Country and ASN
 ---------------
 
-The databases are already in data\geo and in Dashboard.exe. Do not delete
-them.
+The databases are already in data\geo and in the built program
+(_internal\data\geo). Do not delete them.
 
 To replace them with the latest monthly copy from DB-IP (no key needed;
 the script overwrites data\geo):
@@ -81,8 +87,8 @@ Start
 
     Lancer.bat
 
-If a Dashboard.exe sits next to it and is at least as new as the host\ and
-ui\ sources, the exe starts.
+If dist\Dashboard\Dashboard.exe exists (Build.cmd) and is at least as new
+as the host\ and ui\ sources, the exe starts.
 If you changed those sources since the build, Lancer.bat starts Python.
 Without Python, the exe still starts.
 Accept the admin prompt: without it, no SATA disk temperature, no SMART

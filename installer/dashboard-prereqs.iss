@@ -14,7 +14,10 @@ fr.NpcapMissing=Npcap n'est pas installé.%n%nSans Npcap, l'onglet Connexions af
 Name: "pawnio"; Description: "{cm:PawnIOTask}"; GroupDescription: "{cm:PrereqGroup}"; Check: PawnIO_CanOffer
 
 [Run]
-Filename: "{cmd}"; Parameters: "/c """"{localappdata}\Microsoft\WindowsApps\winget.exe"" install -e --id namazso.PawnIO --source winget || pause"""; StatusMsg: "{cm:PawnIOStatus}"; Tasks: pawnio; Flags: waituntilterminated
+Filename: "{cmd}"; Parameters: "/c """"{localappdata}\Microsoft\WindowsApps\winget.exe"" install -e --id namazso.PawnIO --source winget || pause"""; StatusMsg: "{cm:PawnIOStatus}"; Tasks: pawnio; Flags: waituntilterminated runasoriginaluser
+
+[UninstallDelete]
+Type: filesandordirs; Name: "{app}\webview"
 
 [Code]
 // Copyright (C) 2026 Mr-Aurevo-X
@@ -26,7 +29,9 @@ Filename: "{cmd}"; Parameters: "/c """"{localappdata}\Microsoft\WindowsApps\wing
 // - PawnIO (GPL-2.0 driver; its signed setup has no redistribution grant): never bundled.
 //   Detected through its service / uninstall key. If missing, an interactive install offers
 //   a checked task that runs "winget install namazso.PawnIO" (the user sees and answers
-//   winget's prompts). No winget: information message pointing to https://pawnio.eu.
+//   winget's prompts). winget lives in the user's profile, so it runs without this
+//   setup's admin rights (the PawnIO setup asks for them itself). No winget:
+//   information message pointing to https://pawnio.eu.
 //   Silent installs never install it.
 // - Npcap (license forbids redistribution): detection only, message + link to npcap.com.
 
@@ -77,6 +82,6 @@ begin
   begin
     Log('Npcap: missing (not redistributable, see https://npcap.com).');
     if SuppressibleMsgBox(CustomMessage('NpcapMissing'), mbInformation, MB_YESNO, IDNO) = IDYES then
-      ShellExec('open', 'https://npcap.com/#download', '', '', SW_SHOWNORMAL, ewNoWait, ErrorCode);
+      ShellExecAsOriginalUser('open', 'https://npcap.com/#download', '', '', SW_SHOWNORMAL, ewNoWait, ErrorCode);
   end;
 end;

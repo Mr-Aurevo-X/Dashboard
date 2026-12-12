@@ -188,7 +188,8 @@ class LauncherTests(unittest.TestCase):
             root = Path(tmp)
             (root / "host").mkdir()
             (root / "ui").mkdir()
-            exe = root / "Dashboard.exe"
+            exe = root / "dist" / "Dashboard" / "Dashboard.exe"
+            exe.parent.mkdir(parents=True)
             host_py = root / "host" / "host.py"
             script = root / "ui" / "app.js"
             font = root / "ui" / "font.woff2"

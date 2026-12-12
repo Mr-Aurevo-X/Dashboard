@@ -31,7 +31,7 @@ Dashboard runs as administrator by default, because SATA temperatures, SMART hea
 Get the latest version from [Releases](https://github.com/Mr-Aurevo-X/Dashboard/releases/latest):
 
 - **`Dashboard-Setup-<version>.exe`**: the installer (recommended). It installs to Program Files (UAC prompt), adds a Start menu shortcut and an uninstaller (Windows Settings › Apps). It installs WebView2 if it is missing, offers to install PawnIO with winget, and tells you if Npcap is missing. To update, run the newer installer.
-- **`Dashboard.zip`**: the portable version. Unzip it, install the prerequisites listed in `README.txt`, then run `Dashboard.exe`.
+- **`Dashboard.zip`**: the portable version. Unzip the whole `Dashboard` folder, install the prerequisites listed in `README.txt`, then run `Dashboard.exe` (keep the `_internal` folder next to it). **Prefer the installer**: Dashboard runs as administrator, and an unzipped folder can usually be changed by any program of your session, which could then act with those rights. Program Files cannot.
 
 Check the download against the SHA-256 published with the release:
 
@@ -77,7 +77,7 @@ Build.cmd
 
 `tools\download_lhm.bat` downloads LibreHardwareMonitor 0.9.6 from GitHub and checks the SHA-256 of every DLL against `tools\lhm-hashes.txt`. Dashboard checks them again before loading them: a modified or extra DLL disables the sensors instead of running as administrator.
 
-`Build.cmd` builds `Dashboard.exe` with PyInstaller (UI, `bin\` DLLs and `data\geo` bundled). `Build.cmd setup` also builds `dist\Dashboard-Setup-<version>.exe` and the portable `dist\Dashboard.zip` (with `packaging\README.txt`). `Build.cmd` uses `.venv` when it exists; a global Python would bundle unrelated packages. `installer\installer.json` holds the app settings (never change the AppId); `app.iss`, `prereq-webview2.iss` and `Build-Installer.ps1` come from a shared installer kit.
+`Build.cmd` builds `dist\Dashboard\` with PyInstaller in one-folder mode: `Dashboard.exe` and an `_internal` folder with the UI, the `bin\` DLLs and `data\geo`. Nothing is unpacked to `%TEMP%` at startup. `Build.cmd setup` also builds `dist\Dashboard-Setup-<version>.exe`, which installs that folder to Program Files, and the portable `dist\Dashboard.zip` (with `packaging\README.txt`). `Build.cmd` uses `.venv` when it exists; a global Python would bundle unrelated packages. `installer\installer.json` holds the app settings (never change the AppId); `app.iss`, `prereq-webview2.iss` and `Build-Installer.ps1` come from a shared installer kit.
 
 Run from source: `Lancer.bat` (admin) or `Lancer-standard.bat` (standard mode). Step-by-step setup on another PC: [INSTALL.txt](INSTALL.txt).
 

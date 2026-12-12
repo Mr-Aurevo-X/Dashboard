@@ -2,8 +2,14 @@ Dashboard - Mr-Aurevo-X
 =======================
 
 Windows 10 or 11, 64-bit. Easiest: Dashboard-Setup-<version>.exe (installer,
-handles WebView2 and PawnIO). Zip version: extract this zip, install the
-prerequisites below, run Dashboard.exe and accept the admin prompt (UAC).
+handles WebView2 and PawnIO, installs to Program Files). Zip version: extract
+the whole Dashboard folder, install the prerequisites below, run Dashboard.exe
+and accept the admin prompt (UAC). Keep the _internal folder next to
+Dashboard.exe.
+
+Security: prefer the installer. Dashboard runs as administrator, and the
+folder where you extract this zip can usually be changed by any program of
+your session, which could then act with those rights. Program Files cannot.
 
 Prerequisites (PowerShell)
 --------------------------

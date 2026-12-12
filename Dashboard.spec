@@ -44,19 +44,20 @@ a = Analysis(
     optimize=0,
 )
 pyz = PYZ(a.pure)
+# onedir, not onefile: Dashboard runs as administrator, and a onefile exe unpacks
+# itself to %TEMP%\_MEI..., a folder any program of the session can write to.
+# The installer puts this folder in Program Files, where only an admin can write.
 exe = EXE(
     pyz,
     a.scripts,
-    a.binaries,
-    a.datas,
     [],
+    exclude_binaries=True,
     name='Dashboard',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
     upx=True,
     upx_exclude=[],
-    runtime_tmpdir=None,
     console=False,
     disable_windowed_traceback=False,
     argv_emulation=False,
@@ -70,4 +71,13 @@ exe = EXE(
     # still prompt for admin. uac_admin would force the prompt before Python
     # sees --standard, which makes that mode impossible.
     uac_admin=False,
+)
+coll = COLLECT(
+    exe,
+    a.binaries,
+    a.datas,
+    strip=False,
+    upx=True,
+    upx_exclude=[],
+    name='Dashboard',
 )

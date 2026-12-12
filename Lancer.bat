@@ -10,7 +10,7 @@ setlocal
 set DASHBOARD_STANDARD=
 
 set "ROOT=%~dp0"
-set "EXE=%ROOT%Dashboard.exe"
+set "EXE=%ROOT%dist\Dashboard\Dashboard.exe"
 
 if not exist "%EXE%" goto :run_python
 if not exist "%ROOT%host\host.py" goto :run_exe

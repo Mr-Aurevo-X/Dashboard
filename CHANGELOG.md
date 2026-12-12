@@ -22,6 +22,13 @@ PolyForm Noncommercial License 1.0.0 and keep it.
 - Translation: the screen-reader labels, the data credit and the threshold unit in
   Connections follow the FR / EN choice; a test checks that both languages
   have the same keys.
+- Security: the program is now a folder (Dashboard.exe and _internal) that the
+  installer always puts in Program Files. It no longer unpacks itself to
+  %TEMP%, a folder any program of the session can write to; elevated, the
+  WebView2 profile also stays in the program folder. A copy installed
+  elsewhere by an older setup is reported, settings are kept. The installer
+  runs winget and opens npcap.com without its admin rights. The portable zip
+  holds the same folder; prefer the installer.
 - Dashboard.exe carries version information (publisher, product, version).
 - THIRD_PARTY_NOTICES.md is installed next to the app.
 

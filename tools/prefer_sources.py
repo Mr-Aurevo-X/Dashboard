@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Author: Mr-Aurevo-X | https://github.com/Mr-Aurevo-X
 
-"""Exit 0 when host/ or ui/ sources are newer than Dashboard.exe, else 1.
+"""Exit 0 when host/ or ui/ sources are newer than dist/Dashboard/Dashboard.exe, else 1.
 
 Lancer.bat uses this so a freshly built exe still runs, while a later edit
 of the Python or UI sources is not silently ignored. No third-party imports.
@@ -18,7 +18,7 @@ _SOURCE_EXT = frozenset({".py", ".js", ".css", ".html"})
 def sources_newer_than_exe(root: Path) -> bool:
     """True when Python should run: no exe, or a source file is strictly newer."""
     root = Path(root)
-    exe = root / "Dashboard.exe"
+    exe = root / "dist" / "Dashboard" / "Dashboard.exe"
     host = root / "host" / "host.py"
     if not exe.is_file() or not host.is_file():
         return not exe.is_file()

@@ -68,9 +68,10 @@ def ui_dir() -> Path:
 
 
 def data_dir() -> Path:
-    for base in (app_dir(), Path(getattr(sys, "_MEIPASS", app_dir()))):
-        if (base / "data").is_dir():
-            return base / "data"
+    # Same rule as the UI: the exe reads only the databases it carries.
+    packed = bundle_dir()
+    if packed is not None:
+        return packed / "data"
     return app_dir() / "data"
 
 
@@ -91,6 +92,26 @@ def lhm_hash_file() -> Path:
 def user_dir() -> Path:
     local = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
     return Path(local) / "Mr-Aurevo-X" / "Dashboard"
+
+
+def webview_storage_dir() -> Path | None:
+    """WebView2 profile folder for the elevated exe, or None for pywebview's default.
+
+    By default the profile goes to %TEMP%, which programs without admin rights can
+    write to, while the WebView2 processes of an elevated Dashboard run as admin.
+    Elevated, the exe keeps it in its own folder: in Program Files, only an admin can
+    write there.
+    """
+    if not getattr(sys, "frozen", False) or not is_admin():
+        return None
+    folder = app_dir() / "webview"
+    try:
+        folder.mkdir(exist_ok=True)
+    except OSError:
+        return None
+    if folder.is_symlink() or not os.access(folder, os.W_OK):
+        return None
+    return folder
 
 
 def read_version() -> str:
@@ -405,7 +426,11 @@ def main() -> None:
         background_color="#030304",
     )
     install_ui_guard(window, ui_dir())
-    webview.start()
+    storage = webview_storage_dir()
+    if storage is not None:
+        webview.start(storage_path=str(storage))
+    else:
+        webview.start()
 
 
 if __name__ == "__main__":
