@@ -13,6 +13,7 @@ from ctypes import wintypes
 from pathlib import Path
 from typing import Any
 
+import admin_folders
 import release_notice
 import shell_open
 
@@ -48,7 +49,11 @@ def programs_install_dir() -> Path:
 
 
 def data_dir_path() -> Path:
-    return release_notice.localappdata_root() / "Mr-Aurevo-X" / "Dashboard"
+    """Where Dashboard keeps its files: %LOCALAPPDATA%, or the protected folder when elevated."""
+    try:
+        return admin_folders.dashboard_data_dir()
+    except admin_folders.FolderError:
+        return release_notice.localappdata_root() / "Mr-Aurevo-X" / "Dashboard"
 
 
 def _desktop_dirs() -> list[Path]:
@@ -120,14 +125,14 @@ def about_local_paths(app_dir: Path | None = None) -> dict[str, Any]:
             "id": "data",
             "label": "Données Dashboard",
             "path": str(data_dir_path()),
-            "hint": r"%LOCALAPPDATA%\Mr-Aurevo-X\Dashboard — liste noire importée.",
+            "hint": "Liste noire importée — %ProgramData% en administrateur, sinon %LOCALAPPDATA%.",
         }
     )
     entries.append(
         {
             "id": "settings",
             "label": "Préférences (langue, vérif. maj)",
-            "path": str(release_notice.user_settings_path()),
+            "path": str(release_notice.settings_write_path()),
             "hint": "Fichier partagé Mr-Aurevo-X — à garder si d’autres apps l’utilisent.",
         }
     )

@@ -9,10 +9,10 @@ Mr-Aurevo-X n’a aucun serveur pour Dashboard et ne collecte aucune donnée per
 Tout s’exécute en local (Python + WebView2). Les compteurs, les capteurs, la capture d’en-têtes Npcap et les recherches DB-IP (pays, ASN) ne quittent jamais le PC. La capture ne tourne que pendant que l’onglet Connexions est ouvert et rien n’en est enregistré.
 
 Enregistré sur le disque :
-- %LOCALAPPDATA%\Mr-Aurevo-X\Dashboard : liste noire importée (blacklist.txt) et dossier WebView2 utilisé sans droits administrateur (WebView2\).
-- %ProgramData%\Mr-Aurevo-X\Dashboard\WebView2\<identifiant de votre compte Windows> : dossier WebView2 utilisé en administrateur, dans des dossiers que seuls les administrateurs peuvent modifier.
-Les dossiers WebView2 contiennent les fichiers de travail du moteur de la fenêtre ; il tourne en mode privé, aucune donnée de navigation n’y est gardée.
 - %LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json : langue et case de vérification des mises à jour, partagé avec les autres apps Mr-Aurevo-X.
+- Sans droits administrateur : %LOCALAPPDATA%\Mr-Aurevo-X\Dashboard contient la liste noire importée (blacklist.txt) et le dossier WebView2 (WebView2\).
+- En administrateur, Dashboard n’écrit rien dans vos dossiers d’utilisateur. Il utilise %ProgramData%\Mr-Aurevo-X\Dashboard, dans des dossiers que seuls les administrateurs peuvent modifier : Data\<identifiant de votre compte Windows> contient la liste noire importée ainsi que la langue et la case de vérification choisies dans ce mode (elles passent avant user-settings.json, qu’il lit toujours) ; WebView2\<identifiant de votre compte Windows> est le dossier WebView2. Une liste noire importée par une version précédente y est copiée une fois.
+Les dossiers WebView2 contiennent les fichiers de travail du moteur de la fenêtre ; il tourne en mode privé, aucune donnée de navigation n’y est gardée.
 La fenêtre utilise WebView2 en mode privé : les réglages d’affichage (onglet, seuil, noms de ventilateurs, mode PRIVÉ) ne durent que jusqu’à sa fermeture.
 Pour tout effacer : désinstaller Dashboard, puis supprimer le dossier Dashboard de %LOCALAPPDATA%\Mr-Aurevo-X, le dossier Dashboard de %ProgramData%\Mr-Aurevo-X (droits administrateur nécessaires) et user-settings.json si aucune autre app Mr-Aurevo-X ne s’en sert.
 

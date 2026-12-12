@@ -35,7 +35,7 @@ import net
 import procs
 import release_notice
 import sysinfo
-import webview_profile
+import admin_folders
 from webview_guard import apply_webview_settings, install_ui_guard
 from window_chrome import WINDOW_API, WindowChromeMixin, create_tool_window
 
@@ -94,23 +94,48 @@ def _local_appdata() -> Path:
     return Path(os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local"))
 
 
-def user_dir() -> Path:
-    return _local_appdata() / "Mr-Aurevo-X" / "Dashboard"
-
-
 def webview_storage_dir() -> Path:
     """WebView2 profile folder, chosen by the real elevation of this process.
 
     Not elevated: %LOCALAPPDATA%. Elevated: %ProgramData%, in folders only
-    administrators can change (see webview_profile). Never the program folder
+    administrators can change (see admin_folders). Never the program folder
     (WebView2 runs without admin rights and cannot write there), never %TEMP%.
     """
     try:
         if is_admin():
-            return webview_profile.elevated_profile_dir()
-        return webview_profile.user_profile_dir(_local_appdata())
-    except webview_profile.ProfileFolderError as exc:
+            return admin_folders.elevated_profile_dir()
+        return admin_folders.user_profile_dir(_local_appdata())
+    except admin_folders.FolderError as exc:
         _startup_error(f"WebView2 data folder refused: {exc}")
+        raise SystemExit(1) from None
+
+
+def blacklist_path() -> Path:
+    """Imported blocklist: %LOCALAPPDATA%, or the protected folder when elevated."""
+    return admin_folders.dashboard_data_dir() / "blacklist.txt"
+
+
+def prepare_admin_data() -> None:
+    """Elevated: check the protected data folder, and copy a blocklist imported earlier.
+
+    Older versions, elevated too, wrote the blocklist in %LOCALAPPDATA%. It is read
+    once (a marker file records it), refusing any link or junction on the way; that
+    file is left as it is.
+    """
+    if not is_admin():
+        return
+    try:
+        target = blacklist_path()
+        marker = target.with_name("blacklist-copied")
+        if marker.exists():
+            return
+        data = admin_folders.read_file_no_link(
+            _local_appdata(), ("Mr-Aurevo-X", "Dashboard", "blacklist.txt"), guard.BLACKLIST_MAX_BYTES)
+        if data and not target.exists():
+            admin_folders.write_protected_file(target, data)
+        admin_folders.write_protected_file(marker, b"")
+    except admin_folders.FolderError as exc:
+        _startup_error(f"Dashboard data folder refused: {exc}")
         raise SystemExit(1) from None
 
 
@@ -214,7 +239,7 @@ class Api(WindowChromeMixin):
         # arrive together when the tab opens: build the monitor once.
         with self._conn_lock:
             if self._conn is None:
-                self._conn = connmon.ConnectionMonitor(data_dir() / "geo", user_dir() / "blacklist.txt")
+                self._conn = connmon.ConnectionMonitor(data_dir() / "geo", blacklist_path())
             return self._conn
 
     def list_drives(self) -> dict:
@@ -401,7 +426,7 @@ class Api(WindowChromeMixin):
         return {
             "ok": True,
             "checkGithubUpdates": release_notice.is_github_update_check_enabled(),
-            "path": str(release_notice.user_settings_path()),
+            "path": str(release_notice.settings_write_path()),
             "repoUrl": release_notice.REPO_URL,
             "language": release_notice.suite_language(),
         }
@@ -464,6 +489,7 @@ def main() -> None:
     if not is_admin() and not standard and relaunch_elevated():
         return
     drop_webview2_environment()
+    prepare_admin_data()
     apply_webview_settings(getattr(webview, "settings", None))
     index = ui_dir() / "index.html"
     if not index.is_file():

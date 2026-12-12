@@ -9,10 +9,10 @@ Mr-Aurevo-X runs no server for Dashboard and collects no personal data. No accou
 Everything runs locally (Python + WebView2). Counters, sensors, the Npcap header capture and the DB-IP lookups (country, ASN) never leave the PC. Capture runs only while the Connections tab is open and nothing from it is stored.
 
 Stored on disk:
-- %LOCALAPPDATA%\Mr-Aurevo-X\Dashboard: imported blocklist (blacklist.txt), and the WebView2 folder used without admin rights (WebView2\).
-- %ProgramData%\Mr-Aurevo-X\Dashboard\WebView2\<your Windows account ID>: the WebView2 folder used as administrator, in folders only administrators can change.
-The WebView2 folders hold the window engine's working files; it runs in private mode, so no browsing data is kept there.
 - %LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json: language and the update-check box, shared with other Mr-Aurevo-X apps.
+- Without administrator rights: %LOCALAPPDATA%\Mr-Aurevo-X\Dashboard holds the imported blocklist (blacklist.txt) and the WebView2 folder (WebView2\).
+- As administrator, Dashboard writes nothing in your user folders. It uses %ProgramData%\Mr-Aurevo-X\Dashboard, in folders only administrators can change: Data\<your Windows account ID> holds the imported blocklist and the language and update-check choices made there (they win over user-settings.json, which it still reads); WebView2\<your Windows account ID> is the WebView2 folder. A blocklist imported by an earlier version is copied there once.
+The WebView2 folders hold the window engine's working files; it runs in private mode, so no browsing data is kept there.
 The window runs WebView2 in private mode: display settings (tab, threshold, fan names, PRIVATE mode) last only until it closes.
 To erase everything: uninstall Dashboard, then delete the Dashboard folder in %LOCALAPPDATA%\Mr-Aurevo-X, the Dashboard folder in %ProgramData%\Mr-Aurevo-X (administrator rights needed), and user-settings.json if no other Mr-Aurevo-X app uses it.
 

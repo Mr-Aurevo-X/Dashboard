@@ -29,7 +29,11 @@ PolyForm Noncommercial License 1.0.0 and keep it.
   it ("cannot read or write to its data directory"): without admin rights it
   is in %LOCALAPPDATA%\Mr-Aurevo-X\Dashboard\WebView2; as administrator in
   %ProgramData%\Mr-Aurevo-X\Dashboard\WebView2\<user SID>, in folders only
-  administrators can change. WEBVIEW2_* variables are removed at startup. A copy installed
+  administrators can change. WEBVIEW2_* variables are removed at startup. As
+  administrator, Dashboard writes nothing in %LOCALAPPDATA%: the imported
+  blocklist and the settings changed in that mode go to
+  %ProgramData%\Mr-Aurevo-X\Dashboard\Data\<user SID>. The "launch" box at
+  the end of the setup no longer starts it with the setup's admin rights. A copy installed
   elsewhere by an older setup is reported, settings are kept. The installer
   runs winget and opens npcap.com without its admin rights. The portable zip
   holds the same folder; prefer the installer.

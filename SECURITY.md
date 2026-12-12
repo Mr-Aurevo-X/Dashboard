@@ -48,6 +48,14 @@ already compromised, and SmartScreen warnings on the unsigned binaries.
   (WebView2) write inside it. Never `%TEMP%`, never the program folder.
   `WEBVIEW2_*` environment variables (browser folder, browser arguments, data
   folder), which any program can set for the user, are removed at startup.
+- As administrator, Dashboard also keeps its own files out of the user's
+  folders: the imported blocklist and the settings changed in that mode go to
+  `%ProgramData%\Mr-Aurevo-X\Dashboard\Data\<user SID>` (same checks; only
+  administrators can write there, the user can read). The shared
+  `%LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json` is only read; a blocklist
+  left by an older version is read once, refusing any link, junction or hard
+  link on the way. The installer's "launch" box starts Dashboard as the user
+  who ran the setup, not with the setup's admin rights.
 - **Use the installer.** The portable `Dashboard.zip` runs from the folder
   where you unzip it; that folder is usually writable by any program of your
   session, which could then change what Dashboard runs as administrator.

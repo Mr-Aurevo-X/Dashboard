@@ -14,6 +14,7 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
+import admin_folders
 import shell_open
 
 # Since 0.9.0 the source repository is the only release channel. Dashboard-Releases
@@ -75,8 +76,19 @@ class SettingsUnreadable(Exception):
     """user-settings.json exists but could not be parsed. Writing would erase it."""
 
 
-def _load_user_settings() -> dict[str, Any]:
-    path = user_settings_path()
+def admin_settings_path() -> Path | None:
+    """Elevated: Dashboard's own settings file in its protected folder, else None.
+
+    An elevated Dashboard never writes in %LOCALAPPDATA% (admin_folders). It still
+    reads the shared user-settings.json, and keeps its own changes in this file,
+    which wins over the shared one.
+    """
+    if not admin_folders.is_elevated():
+        return None
+    return admin_folders.dashboard_data_dir() / "user-settings.json"
+
+
+def _parse_settings(path: Path) -> dict[str, Any]:
     if not path.is_file():
         return {}
     try:
@@ -88,10 +100,23 @@ def _load_user_settings() -> dict[str, Any]:
     return data
 
 
+def _load_user_settings() -> dict[str, Any]:
+    data = _parse_settings(user_settings_path())
+    admin = admin_settings_path()
+    if admin is not None:
+        data.update(_parse_settings(admin))
+    return data
+
+
+def settings_write_path() -> Path:
+    """The file this process writes its settings to."""
+    return admin_settings_path() or user_settings_path()
+
+
 def read_user_settings() -> dict[str, Any]:
     try:
         return _load_user_settings()
-    except SettingsUnreadable:
+    except (SettingsUnreadable, OSError):
         return {}
 
 
@@ -102,6 +127,13 @@ def write_user_settings_merge(patch: dict[str, Any]) -> dict[str, Any]:
     untouched (SettingsUnreadable) rather than replaced by `patch` alone, and the new
     content goes through a temp file + os.replace so a crash never leaves half a file.
     """
+    admin = admin_settings_path()
+    if admin is not None:
+        own = _parse_settings(admin)
+        own.update(patch or {})
+        admin_folders.write_protected_file(
+            admin, (json.dumps(own, indent=2, ensure_ascii=False) + "\n").encode("utf-8"))
+        return _load_user_settings()
     current = _load_user_settings()
     current.update(patch or {})
     path = user_settings_path()
@@ -119,7 +151,7 @@ def write_user_settings_merge(patch: dict[str, Any]) -> dict[str, Any]:
 
 
 def _settings_error(exc: Exception) -> dict[str, Any]:
-    return {"ok": False, "error": f"user-settings.json illisible, non modifié ({exc})", "path": str(user_settings_path())}
+    return {"ok": False, "error": f"user-settings.json illisible, non modifié ({exc})", "path": str(settings_write_path())}
 
 
 def is_github_update_check_enabled() -> bool:
@@ -137,7 +169,7 @@ def set_github_update_check(enabled: bool) -> dict[str, Any]:
     return {
         "ok": True,
         "checkGithubUpdates": bool(enabled),
-        "path": str(user_settings_path()),
+        "path": str(settings_write_path()),
         "repoUrl": REPO_URL,
     }
 
@@ -155,7 +187,7 @@ def set_suite_language(language: str) -> dict[str, Any]:
         write_user_settings_merge({"language": lang})
     except (SettingsUnreadable, OSError) as exc:
         return _settings_error(exc)
-    return {"ok": True, "language": lang, "path": str(user_settings_path())}
+    return {"ok": True, "language": lang, "path": str(settings_write_path())}
 
 
 def read_local_version(app_dir: Path) -> str:
