@@ -25,9 +25,11 @@ PolyForm Noncommercial License 1.0.0 and keep it.
 - Security: the program is now a folder (Dashboard.exe and _internal) that the
   installer always puts in Program Files. It no longer unpacks itself to
   %TEMP%, a folder any program of the session can write to. The WebView2
-  profile is per user in %LOCALAPPDATA%\Mr-Aurevo-X\Dashboard\WebView2 (in
-  the program folder, WebView2 could not write it: "cannot read or write to
-  its data directory"), and WEBVIEW2_* variables are removed at startup. A copy installed
+  profile is no longer in the program folder, where WebView2 could not write
+  it ("cannot read or write to its data directory"): without admin rights it
+  is in %LOCALAPPDATA%\Mr-Aurevo-X\Dashboard\WebView2; as administrator in
+  %ProgramData%\Mr-Aurevo-X\Dashboard\WebView2\<user SID>, in folders only
+  administrators can change. WEBVIEW2_* variables are removed at startup. A copy installed
   elsewhere by an older setup is reported, settings are kept. The installer
   runs winget and opens npcap.com without its admin rights. The portable zip
   holds the same folder; prefer the installer.

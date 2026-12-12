@@ -60,43 +60,39 @@ class FrozenPathTests(unittest.TestCase):
                 self.assertEqual(host.data_dir(), internal / "data")
                 self.assertEqual(host.lhm_dir(), internal / "bin")
 
-    def test_webview_profile_is_per_user_never_program_folder_or_temp(self) -> None:
-        # WebView2 runs without the admin rights of an elevated Dashboard: a profile
-        # in Program Files cannot be written ("cannot read or write to its data
-        # directory"). It lives under %LOCALAPPDATA%, one folder per mode.
+    def test_webview_profile_follows_real_elevation(self) -> None:
+        # Not elevated: %LOCALAPPDATA%. Elevated: the protected %ProgramData% folder.
+        # Never the program folder (WebView2 de-elevates and cannot write there), never %TEMP%.
         with tempfile.TemporaryDirectory() as tmp:
             local, app = Path(tmp) / "Local", Path(tmp) / "Program Files" / "Dashboard"
             app.mkdir(parents=True)
-            for admin, mode in ((True, "admin"), (False, "standard")):
-                with self.subTest(admin=admin), \
-                     mock.patch.dict("os.environ", {"LOCALAPPDATA": str(local), "TEMP": tmp}), \
-                     mock.patch.object(sys, "frozen", True, create=True), \
-                     mock.patch.object(sys, "executable", str(app / "Dashboard.exe")), \
-                     mock.patch.object(host, "is_admin", return_value=admin):
-                    folder = host.webview_storage_dir()
-                    self.assertEqual(folder, local / "Mr-Aurevo-X" / "Dashboard" / "WebView2" / mode)
-                    self.assertTrue(folder.is_dir())
+            common = (mock.patch.dict("os.environ", {"LOCALAPPDATA": str(local), "TEMP": tmp}),
+                      mock.patch.object(sys, "frozen", True, create=True),
+                      mock.patch.object(sys, "executable", str(app / "Dashboard.exe")))
+            with common[0], common[1], common[2], mock.patch.object(host, "is_admin", return_value=False):
+                folder = host.webview_storage_dir()
+                self.assertEqual(folder, local / "Mr-Aurevo-X" / "Dashboard" / "WebView2")
+                self.assertTrue(folder.is_dir())
+            protected = Path(tmp) / "ProgramData" / "x"
+            with common[0], common[1], common[2], mock.patch.object(host, "is_admin", return_value=True), \
+                 mock.patch.object(host.webview_profile, "elevated_profile_dir", return_value=protected) as elev, \
+                 mock.patch.object(host.webview_profile, "user_profile_dir") as user:
+                self.assertEqual(host.webview_storage_dir(), protected)
+                elev.assert_called_once_with()
+                user.assert_not_called()
             self.assertFalse((app / "webview").exists())
+            self.assertEqual(sorted(x.name for x in Path(tmp).iterdir()), ["Local", "Program Files"])
         src = (ROOT / "host" / "host.py").read_text(encoding="utf-8")
         self.assertIn("webview.start(private_mode=True, storage_path=str(webview_storage_dir()))", src)
         self.assertEqual(src.count("webview.start("), 1)
 
-    def test_webview_profile_refuses_a_planted_link(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            local, elsewhere = Path(tmp) / "Local", Path(tmp) / "elsewhere"
-            elsewhere.mkdir()
-            (local / "Mr-Aurevo-X").mkdir(parents=True)
-            link = local / "Mr-Aurevo-X" / "Dashboard"
-            import subprocess
-            made = subprocess.run(["cmd", "/c", "mklink", "/J", str(link), str(elsewhere)],
-                                  capture_output=True, check=False)
-            if made.returncode != 0:
-                self.skipTest("junction not available")
-            with mock.patch.dict("os.environ", {"LOCALAPPDATA": str(local)}), \
-                 mock.patch.object(host, "is_admin", return_value=True), \
-                 self.assertRaises(SystemExit):
-                host.webview_storage_dir()
-            link.rmdir()
+    def test_refused_profile_folder_stops_startup(self) -> None:
+        err = host.webview_profile.ProfileFolderError("link refused")
+        with mock.patch.object(host, "is_admin", return_value=True), \
+             mock.patch.object(host.webview_profile, "elevated_profile_dir", side_effect=err), \
+             mock.patch.object(host, "_startup_error") as shown, self.assertRaises(SystemExit):
+            host.webview_storage_dir()
+        shown.assert_called_once()
 
     def test_webview2_variables_are_dropped(self) -> None:
         env = {"WEBVIEW2_BROWSER_EXECUTABLE_FOLDER": "x", "webview2_additional_browser_arguments": "y",

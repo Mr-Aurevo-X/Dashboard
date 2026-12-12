@@ -9,10 +9,12 @@ Mr-Aurevo-X n’a aucun serveur pour Dashboard et ne collecte aucune donnée per
 Tout s’exécute en local (Python + WebView2). Les compteurs, les capteurs, la capture d’en-têtes Npcap et les recherches DB-IP (pays, ASN) ne quittent jamais le PC. La capture ne tourne que pendant que l’onglet Connexions est ouvert et rien n’en est enregistré.
 
 Enregistré sur le disque :
-- %LOCALAPPDATA%\Mr-Aurevo-X\Dashboard : liste noire importée (blacklist.txt) et dossier WebView2 (WebView2\, fichiers de travail du moteur de la fenêtre ; mode privé, aucune donnée de navigation n’y est gardée).
+- %LOCALAPPDATA%\Mr-Aurevo-X\Dashboard : liste noire importée (blacklist.txt) et dossier WebView2 utilisé sans droits administrateur (WebView2\).
+- %ProgramData%\Mr-Aurevo-X\Dashboard\WebView2\<identifiant de votre compte Windows> : dossier WebView2 utilisé en administrateur, dans des dossiers que seuls les administrateurs peuvent modifier.
+Les dossiers WebView2 contiennent les fichiers de travail du moteur de la fenêtre ; il tourne en mode privé, aucune donnée de navigation n’y est gardée.
 - %LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json : langue et case de vérification des mises à jour, partagé avec les autres apps Mr-Aurevo-X.
 La fenêtre utilise WebView2 en mode privé : les réglages d’affichage (onglet, seuil, noms de ventilateurs, mode PRIVÉ) ne durent que jusqu’à sa fermeture.
-Pour tout effacer : désinstaller Dashboard, puis supprimer le dossier Dashboard ci-dessus (et user-settings.json si aucune autre app Mr-Aurevo-X ne s’en sert).
+Pour tout effacer : désinstaller Dashboard, puis supprimer le dossier Dashboard de %LOCALAPPDATA%\Mr-Aurevo-X, le dossier Dashboard de %ProgramData%\Mr-Aurevo-X (droits administrateur nécessaires) et user-settings.json si aucune autre app Mr-Aurevo-X ne s’en sert.
 
 3. Connexions réseau
 - « Vérifier les mises à jour » cochée (par défaut) : au démarrage, une requête HTTPS vers api.github.com pour la dernière release de https://github.com/Mr-Aurevo-X/Dashboard. GitHub (Microsoft) reçoit votre adresse IP ainsi que le nom et la version de l’app. Rien n’est téléchargé. Décochée : aucune requête.

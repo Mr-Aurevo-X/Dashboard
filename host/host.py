@@ -35,6 +35,7 @@ import net
 import procs
 import release_notice
 import sysinfo
+import webview_profile
 from webview_guard import apply_webview_settings, install_ui_guard
 from window_chrome import WINDOW_API, WindowChromeMixin, create_tool_window
 
@@ -97,40 +98,28 @@ def user_dir() -> Path:
     return _local_appdata() / "Mr-Aurevo-X" / "Dashboard"
 
 
-_REPARSE_POINT = 0x400  # FILE_ATTRIBUTE_REPARSE_POINT: symlink or junction
-
-
-def _is_link(path: Path) -> bool:
-    try:
-        return bool(getattr(os.lstat(path), "st_file_attributes", 0) & _REPARSE_POINT) or path.is_symlink()
-    except OSError:
-        return False
-
-
 def webview_storage_dir() -> Path:
-    """WebView2 profile folder: per user, under %LOCALAPPDATA%\\Mr-Aurevo-X\\Dashboard.
+    """WebView2 profile folder, chosen by the real elevation of this process.
 
-    Never in the program folder: WebView2 drops the admin rights of an elevated
-    Dashboard for its own processes, so in Program Files it cannot write its
-    profile and shows "cannot read or write to its data directory". Never in
-    %TEMP% (pywebview's default in private mode). The page runs in private mode
-    either way: no cookies, cache or storage are kept there.
-    Elevated and standard runs get their own folder, so two copies started in
-    different modes do not share one WebView2 browser process.
-    Raises SystemExit if a folder on the way is a link (planted junction).
+    Not elevated: %LOCALAPPDATA%. Elevated: %ProgramData%, in folders only
+    administrators can change (see webview_profile). Never the program folder
+    (WebView2 runs without admin rights and cannot write there), never %TEMP%.
     """
-    folder = user_dir() / "WebView2" / ("admin" if is_admin() else "standard")
-    base = _local_appdata()
     try:
-        folder.mkdir(parents=True, exist_ok=True)
-    except OSError as exc:
-        raise SystemExit(f"WebView2 data folder cannot be created: {folder} ({exc.strerror})") from None
-    step = base
-    for part in folder.relative_to(base).parts:
-        step = step / part
-        if _is_link(step):
-            raise SystemExit(f"WebView2 data folder refused, link on the way: {step}")
-    return folder
+        if is_admin():
+            return webview_profile.elevated_profile_dir()
+        return webview_profile.user_profile_dir(_local_appdata())
+    except webview_profile.ProfileFolderError as exc:
+        _startup_error(f"WebView2 data folder refused: {exc}")
+        raise SystemExit(1) from None
+
+
+def _startup_error(text: str) -> None:
+    # The exe has no console: show why it stops.
+    try:
+        ctypes.windll.user32.MessageBoxW(None, text, "Dashboard", 0x10)
+    except (AttributeError, OSError):
+        pass
 
 
 def drop_webview2_environment(environ: dict | None = None) -> list[str]:
