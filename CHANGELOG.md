@@ -3,6 +3,15 @@
 All notable changes to Dashboard. Versions before 0.9.0 were released under the
 PolyForm Noncommercial License 1.0.0 and keep it.
 
+## 0.9.1
+
+- Build: the app now requires pywebview 6.2.1. An installer built with an older pywebview opened a window where no button worked; the build now stops instead.
+- Installer: the app starts after setup with your normal user rights.
+- English: the legal tabs read "Legal notice" and "Notices", and the update option "Check for new versions on GitHub".
+- Legal: the in-app terms now say they are governed by Belgian law, like `TERMS.md`.
+
+Windows builds are not code-signed; SmartScreen may warn. Each asset is listed with its SHA-256 in `SHA256SUMS.txt`.
+
 ## 0.9.0 — 2026-12
 
 - License changed to GPL-3.0-or-later. The source code is public in
