@@ -99,7 +99,10 @@ class ReleaseNoticeTests(unittest.TestCase):
         self.assertIs(data["checkGithubUpdates"], False)
 
     def test_shipped_version(self) -> None:
-        self.assertEqual((ROOT / "VERSION").read_text(encoding="utf-8").strip(), "0.9.0")
+        version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+        self.assertRegex(version, r"^\d+\.\d+\.\d+$")
+        changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+        self.assertIn(f"\n## {version}", changelog, "VERSION has no CHANGELOG entry")
 
 
 class AboutLegalTests(unittest.TestCase):
