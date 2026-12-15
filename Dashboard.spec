@@ -3,11 +3,18 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Dashboard - 100% local
 
+from importlib.metadata import version as _dist_version
 from pathlib import Path
 
 from PyInstaller.utils.win32.versioninfo import (
     FixedFileInfo, StringFileInfo, StringStruct, StringTable, VarFileInfo, VarStruct, VSVersionInfo,
 )
+
+# window_chrome.PageApi hands the page plain functions: pywebview lists those since 6.2 only.
+# With an older one the window opens and none of its buttons reach Python.
+_pywebview = tuple(int(part) for part in _dist_version('pywebview').split('.')[:2])
+if _pywebview < (6, 2):
+    raise SystemExit(f"pywebview {_dist_version('pywebview')} is too old: install requirements.txt (6.2 or later)")
 
 _version = (Path(SPECPATH) / 'VERSION').read_text(encoding='utf-8').strip()
 _numbers = tuple(int(part) for part in (_version.split('.') + ['0', '0', '0'])[:3]) + (0,)
