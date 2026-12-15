@@ -3,7 +3,6 @@
 ; =============================================================================
 ;  Optional prerequisite: Microsoft Edge WebView2 Runtime (Evergreen)
 ;  Included by app.iss when installer.json has  "prerequisites": { "webview2": true }
-;  SoT: installer-kit/prereq-webview2.iss
 ;
 ;  - Detects the runtime through the EdgeUpdate registry keys (per-machine and
 ;    per-user), as documented by Microsoft for WebView2 distribution.

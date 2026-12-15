@@ -2,8 +2,8 @@
 ; SPDX-License-Identifier: GPL-3.0-or-later
 ; =============================================================================
 ;  Mr-Aurevo-X - shared Inno Setup script for Python/PyInstaller apps
-;  SoT: installer-kit/app.iss
-;  DO NOT EDIT the vendored copy inside an app: edit the SoT, then sync.
+;  Shared installer kit: edit the kit, not an app's copy (the next sync replaces it).
+;  App-specific parts go in the CustomIss file and installer/installer.json.
 ;
 ;  Not meant to be compiled by hand: installer/Build-Installer.ps1 stages the
 ;  PyInstaller output, writes a generated params file and calls
@@ -113,8 +113,9 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 ; StageDir = PyInstaller output (onefile exe or onedir folder) + extra files, prepared by Build-Installer.ps1
 Source: "{#StageDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
-; InstallDeleteIss = generated [InstallDelete] list from installer.json "installDelete"
-; (old files removed from {app} before the new ones are copied).
+; InstallDeleteIss = generated [InstallDelete] / [UninstallDelete] lists from installer.json
+; "installDelete" (old files removed from {app} before the new ones are copied) and
+; "uninstallDelete" (data the app writes in {app}, removed on uninstall).
 #ifdef InstallDeleteIss
   #include InstallDeleteIss
 #endif
@@ -133,6 +134,8 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#ExeName}"; WorkingDir: "{ap
 #if RunAfterInstall
 ; shellexec: an exe with a requireAdministrator manifest started from a per-user
 ; (non-elevated) setup needs ShellExecute to get its UAC prompt; harmless otherwise.
+; runasoriginaluser: the setup runs as administrator; the app must start as the user
+; who ran it (not with the setup's admin token and environment) and ask for UAC itself.
 [Run]
 Filename: "{app}\{#ExeName}"; WorkingDir: "{app}"; Description: "{cm:LaunchProgram,{#StringChange(AppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent shellexec runasoriginaluser
 #endif
@@ -229,7 +232,19 @@ begin
   Key := 'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{' + '{#AppGuid}' + '}_is1';
   if not RegQueryStringValue(HKLM64, Key, 'Inno Setup: App Path', Result) then
     if not RegQueryStringValue(HKLM32, Key, 'Inno Setup: App Path', Result) then
-      Result := '';
+      if not RegQueryStringValue(HKCU, Key, 'Inno Setup: App Path', Result) then
+        Result := '';
+end;
+
+// True when the earlier copy was installed for the current user only.
+function OldCopyPerUser(): Boolean;
+var
+  Key, Dummy: String;
+begin
+  Key := 'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{' + '{#AppGuid}' + '}_is1';
+  Result := RegQueryStringValue(HKCU, Key, 'Inno Setup: App Path', Dummy) and
+            not RegQueryStringValue(HKLM64, Key, 'Inno Setup: App Path', Dummy) and
+            not RegQueryStringValue(HKLM32, Key, 'Inno Setup: App Path', Dummy);
 end;
 
 // True when an earlier copy is installed in another folder than this one.
@@ -257,6 +272,19 @@ begin
               '{#AppName} now installs to:' + #13#10 + ExpandConstant('{app}') + #13#10 +
               '(a folder only an administrator can change).' + #13#10#13#10 +
               'Your settings are kept. The old folder is no longer used: you can delete it after the installation.';
+  if OldCopyPerUser() then
+  begin
+    if ActiveLanguage() = 'fr' then
+      Result := Result + #13#10#13#10 +
+                'Cette ancienne copie a ' + #$00E9 + 't' + #$00E9 + ' install' + #$00E9 + 'e pour votre compte seulement. ' +
+                'D' + #$00E9 + 'sinstallez-la ensuite dans Param' + #$00E8 + 'tres > Applications > Applications install' + #$00E9 + 'es ' +
+                '(l''entr' + #$00E9 + 'e {#AppName} la plus ancienne) : vos r' + #$00E9 + 'glages et vos donn' + #$00E9 + 'es restent en place.'
+    else
+      Result := Result + #13#10#13#10 +
+                'This older copy was installed for your account only. ' +
+                'Uninstall it afterwards in Settings > Apps > Installed apps (the older {#AppName} entry): ' +
+                'your settings and data stay in place.';
+  end;
 end;
 #endif
 
