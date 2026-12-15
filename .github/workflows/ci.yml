@@ -1,0 +1,25 @@
+# Copyright (C) 2026 Mr-Aurevo-X
+# SPDX-License-Identifier: GPL-3.0-or-later
+# CI : appelle le workflow partagé de Mr-Aurevo-X/DevTree-CI (vérifie seulement, ne publie rien).
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# Un nouveau commit annule le run encore en cours sur la même branche.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: Mr-Aurevo-X/DevTree-CI/.github/workflows/python.yml@main
+    with:
+      spec: Dashboard.spec
