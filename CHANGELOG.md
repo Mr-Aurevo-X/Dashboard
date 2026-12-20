@@ -3,10 +3,12 @@
 All notable changes to Dashboard. Versions before 0.9.0 were released under the
 PolyForm Noncommercial License 1.0.0 and keep it.
 
-## Unreleased
+## 0.9.5
 
 - GPU: the shared memory in use is now shown when LibreHardwareMonitor reports it but not the shared total (seen on an RTX 4060).
 - Diagnostic: the report records NVML's answer to the GPU power and energy queries, to tell a driver that does not expose them (as with driver 621.40, where `nvidia-smi` shows N/A too) from a Dashboard bug.
+
+Windows builds are not code-signed; SmartScreen may warn. Each asset is listed with its SHA-256 in `SHA256SUMS.txt`.
 
 ## 0.9.4
 
