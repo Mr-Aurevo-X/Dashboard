@@ -98,6 +98,14 @@ class _Nvml:
             return None
         return out.value
 
+    def rc(self, fn: str, handle) -> int | None:
+        """Raw NVML return code of a one-value query (3 = not supported), for the diagnostic export."""
+        func = getattr(self.lib, fn, None)
+        if func is None:
+            return None
+        out = ctypes.c_ulonglong(0)
+        return int(func(handle, ctypes.byref(out)))
+
     def _energy(self, handle) -> int | None:
         """Total energy consumed since driver load, in millijoules (unsupported on some GeForce cards)."""
         out = ctypes.c_ulonglong(0)
@@ -276,7 +284,8 @@ def _overlay_lhm(nvml: dict, lhm: dict) -> dict:
         out["vram_used"] = lhm["vram_used"]
     if not out["vram_shared_total"] and lhm.get("vram_shared_total"):
         out["vram_shared_total"] = lhm["vram_shared_total"]
-        out["vram_shared_used"] = lhm.get("vram_shared_used")
+    if out.get("vram_shared_used") is None and lhm.get("vram_shared_used") is not None:
+        out["vram_shared_used"] = lhm["vram_shared_used"]
     for key in ("power_default_w", "power_min_w", "power_max_w", "pcie_gen", "pcie_width", "pcie_max_gen", "pcie_max_width"):
         if not out.get(key) and lhm.get(key):
             out[key] = lhm[key]
@@ -565,6 +574,10 @@ class GpuSampler:
                 "count_rc": nv.count_rc,
                 "devices": len(nv.handles),
                 "static": static,
+                "power_rc": [
+                    {fn: nv.rc(fn, h) for fn in ("nvmlDeviceGetPowerUsage", "nvmlDeviceGetTotalEnergyConsumption")}
+                    for h in nv.handles
+                ],
             },
             "adapters": _dxgi_adapters(),
         }

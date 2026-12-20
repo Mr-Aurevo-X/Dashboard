@@ -164,6 +164,18 @@ class LhmDevicesTest(unittest.TestCase):
 
 
 class CombineTest(unittest.TestCase):
+    def test_shared_used_from_lhm_when_only_dxgi_has_the_total(self):
+        # RTX 4060 report: LHM gives "D3D Shared Memory Used" but no shared total; DXGI gives the total.
+        name = "NVIDIA GeForce RTX 4060"
+        nvml = gpu.nvml_view(0, {"name": name, "vram_total": 8 * 1024 ** 3, "vram_used": 1024 ** 3})
+        lhm_card = lhm.gpu_devices([
+            sensor("/gpu-nvidia/0/smalldata/4", name, "GpuNvidia", "SmallData", "D3D Shared Memory Used", 199),
+        ])[0]
+        adapters = [{"name": name, "vendor_id": 0x10DE, "luid": "0:1", "dedicated": 8 * 1024 ** 3, "shared": 16000 * _MIB}]
+        card = gpu.combine_gpus([nvml], [lhm_card], adapters)[0]
+        self.assertEqual(card["vram_shared_total"], 16000 * _MIB)
+        self.assertEqual(card["vram_shared_used"], 199 * _MIB)
+
     def test_nvml_wins_and_lhm_fills_gaps(self):
         name = "NVIDIA GeForce RTX 4070"
         nvml = gpu.nvml_view(0, {

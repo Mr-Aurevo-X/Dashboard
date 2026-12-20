@@ -3,6 +3,11 @@
 All notable changes to Dashboard. Versions before 0.9.0 were released under the
 PolyForm Noncommercial License 1.0.0 and keep it.
 
+## Unreleased
+
+- GPU: the shared memory in use is now shown when LibreHardwareMonitor reports it but not the shared total (seen on an RTX 4060).
+- Diagnostic: the report records NVML's answer to the GPU power and energy queries, to tell a driver that does not expose them (as with driver 621.40, where `nvidia-smi` shows N/A too) from a Dashboard bug.
+
 ## 0.9.4
 
 - New **Export a diagnostic** button (sidebar): saves a JSON report of what Dashboard sees on the PC (LHM sensors and hardware, NVML, DXGI adapters, display drivers, PawnIO, PC model) to send when a GPU, fan or temperature is missing or wrong, notably on laptops. User, PC and profile names are replaced by `<redacted>`; no serial number or IP address.
