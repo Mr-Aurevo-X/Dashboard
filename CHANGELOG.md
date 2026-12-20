@@ -3,6 +3,10 @@
 All notable changes to Dashboard. Versions before 0.9.0 were released under the
 PolyForm Noncommercial License 1.0.0 and keep it.
 
+## Unreleased
+
+- New **Export a diagnostic** button (sidebar): saves a JSON report of what Dashboard sees on the PC (LHM sensors and hardware, NVML, DXGI adapters, display drivers, PawnIO, PC model) to send when a GPU, fan or temperature is missing or wrong, notably on laptops. User, PC and profile names are replaced by `<redacted>`; no serial number or IP address.
+
 ## 0.9.3
 
 Security patch release.
