@@ -3,6 +3,14 @@
 All notable changes to Dashboard. Versions before 0.9.0 were released under the
 PolyForm Noncommercial License 1.0.0 and keep it.
 
+## 0.9.3
+
+Security patch release.
+
+- Build: the executable is no longer compressed with UPX, which some antivirus engines wrongly flag as suspicious packing.
+
+Windows builds are not code-signed; SmartScreen may warn. Each asset is listed with its SHA-256 in `SHA256SUMS.txt`.
+
 ## 0.9.2
 
 Security patch release.
