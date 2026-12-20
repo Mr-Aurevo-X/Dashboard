@@ -245,7 +245,7 @@
     const top = Math.max(1, ...list.map((p) => p.usage));
     $("gpuProcs").innerHTML = list
       .map((p) =>
-        `<tr><td>${esc(p.name)}</td><td class="mono num">${p.pid}</td>` +
+        `<tr><td>${esc(p.name)}</td><td class="mono num">${esc(p.pid)}</td>` +
         `<td class="bar-cell"><div class="mini-bar"><i style="width:${((p.usage / Math.max(top, 25)) * 100).toFixed(1)}%;--c:${colorAt(p.usage / 100)}"></i></div><span class="mono">${fmtPct(p.usage, 1)}</span></td>` +
         `<td class="mono num">${p.vram ? fmtBytes(p.vram) : "—"}</td></tr>`
       )

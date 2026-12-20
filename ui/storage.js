@@ -72,7 +72,7 @@
     el.title = t("openDrive", { root: d.root });
     el.innerHTML =
       '<div class="drive-head">' +
-      `<span class="drive-letter">${d.letter}:</span>` +
+      `<span class="drive-letter">${window.Dash.esc(d.letter)}:</span>` +
       '<div class="drive-name"><strong></strong><span></span></div>' +
       '<span class="chip"></span>' +
       "</div>" +
