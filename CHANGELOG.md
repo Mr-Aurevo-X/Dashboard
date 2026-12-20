@@ -3,6 +3,15 @@
 All notable changes to Dashboard. Versions before 0.9.0 were released under the
 PolyForm Noncommercial License 1.0.0 and keep it.
 
+## 0.9.2
+
+Security patch release.
+
+- Security: process, port, network and drive values are escaped before display, and chart colours are checked before they are used.
+- Crypto tips: the dialog now works the same way in every app; the Discord and tips buttons no longer open twice per click; XRP and XLM are shown with no destination tag or memo.
+
+Windows builds are not code-signed; SmartScreen may warn. Each asset is listed with its SHA-256 in `SHA256SUMS.txt`.
+
 ## 0.9.1
 
 - Build: the app now requires pywebview 6.2.1. An installer built with an older pywebview opened a window where no button worked; the build now stops instead.
