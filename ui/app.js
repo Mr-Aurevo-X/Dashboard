@@ -270,6 +270,7 @@
     window.Dash.network.boot();
     window.Dash.connections.boot();
     window.Dash.blackbox.boot();
+    window.Dash.diagnostic.boot();
     showTab(localStorage.getItem(PREF_TAB));
     wireAbout();
     const bridge = api();

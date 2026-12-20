@@ -25,6 +25,7 @@ import battery
 import blackbox
 import connmon
 import cpu
+import diagnostic
 import disk_sensors
 import drives
 import gpu
@@ -34,12 +35,14 @@ import memory
 import net
 import procs
 import release_notice
+import shell_open
 import sysinfo
 import admin_folders
 from webview_guard import apply_webview_settings, install_ui_guard
 from window_chrome import WINDOW_API, WindowChromeMixin, create_tool_window
 
 _TEMP_KINDS = frozenset({"fixed", "removable"})
+_LHM_WAIT_S = 10.0
 
 MIN_SIZE = (720, 520)
 
@@ -232,6 +235,7 @@ PAGE_API = WINDOW_API + (
     "copy_crypto_address",
     "copy_repo_url",
     "disk_io",
+    "export_diagnostic",
     "get_about_local_paths",
     "get_legal_document",
     "get_update_check_pref",
@@ -448,6 +452,60 @@ class Api(WindowChromeMixin):
             return {"ok": True}
         except (OSError, ValueError) as exc:
             return {"ok": False, "error": str(exc)}
+
+    def _diagnostic_report(self) -> dict:
+        hw = self._hw
+        hw.start()
+        deadline = time.monotonic() + _LHM_WAIT_S
+        while hw.status()["status"] == "loading" or (hw.status()["status"] == "ready" and not hw.sensors()):
+            if time.monotonic() >= deadline:
+                break
+            time.sleep(0.25)
+        gpu_list = hw.gpus()
+        published = self._gpu.sample(False, {}, gpu_list)["gpus"]
+        return diagnostic.build(
+            version=read_version(),
+            admin=is_admin(),
+            standard=not is_admin(),
+            lhm_status=hw.status(),
+            lhm_hardware=hw.hardware(),
+            sensors=hw.sensors(),
+            gpu_diag=self._gpu.diag(),
+            published_gpus=published,
+            fans=hw.fans(),
+            battery=battery.sample(),
+            hidden=diagnostic.secrets(),
+        )
+
+    def export_diagnostic(self) -> dict:
+        """Ask where to save, then write the hardware diagnostic the user can send."""
+        if not self._window:
+            return {"ok": False, "error": "fenêtre absente"}
+        picked = self._window.create_file_dialog(
+            webview.SAVE_DIALOG,
+            save_filename=diagnostic.default_name(),
+            file_types=("Diagnostic JSON (*.json)",),
+        )
+        if not picked:
+            return {"ok": False, "cancelled": True}
+        try:
+            path = diagnostic.as_save_path(picked)
+            report = self._diagnostic_report()
+            size = diagnostic.write(path, report)
+        except (OSError, ValueError) as exc:
+            return {"ok": False, "error": str(exc)}
+        try:
+            shell_open.reveal_file(path)
+        except (OSError, ValueError):
+            pass
+        return {
+            "ok": True,
+            "path": str(path),
+            "bytes": size,
+            "sensors": report["lhm"]["sensor_count"],
+            "gpus": len(report["published"]["gpus"]),
+            "fans": len(report["published"]["fans"]),
+        }
 
     def get_version(self) -> dict:
         return {"ok": True, "version": read_version()}

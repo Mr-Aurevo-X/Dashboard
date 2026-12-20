@@ -48,6 +48,11 @@ body:
     attributes:
       label: Hardware involved (for sensor problems)
       description: CPU, GPU or motherboard model, and whether PawnIO / Npcap are installed.
+  - type: markdown
+    attributes:
+      value: |
+        **Sensor missing or wrong (GPU, fans, temperatures)?** Click **Export a diagnostic** in the sidebar
+        and drag the `.json` file into the box below. It holds no user name, PC name, serial number or IP address.
   - type: textarea
     id: what
     attributes:

@@ -87,3 +87,14 @@ def open_program(exe: Path) -> None:
         os.startfile(raw)  # type: ignore[attr-defined]
         return
     subprocess.Popen([_explorer(), raw], close_fds=True)  # noqa: S603
+
+
+def reveal_file(path: Path) -> None:
+    """Show an existing file selected in Explorer, as the signed-in user."""
+    if not isinstance(path, Path) or not path.is_absolute() or not path.is_file():
+        raise ValueError("fichier refusé")
+    raw = str(path)
+    if any(ord(c) < 32 or c == '"' for c in raw):
+        raise ValueError("fichier refusé")
+    # explorer.exe returns 1 even on success: only a failure to start is an error.
+    subprocess.Popen(f'"{_explorer()}" /select,"{raw}"', close_fds=True)  # noqa: S603

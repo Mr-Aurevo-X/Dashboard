@@ -294,6 +294,7 @@ class HardwareMonitor:
         self._hash_file = hash_file
         self._lock = threading.Lock()
         self._sensors: list[dict] = []
+        self._hardware: list[dict] = []
         self._status = "idle"
         self._error = ""
         self._thread: threading.Thread | None = None
@@ -330,11 +331,14 @@ class HardwareMonitor:
 
     def _read(self, computer) -> list[dict]:
         out: list[dict] = []
+        tree: list[dict] = []
 
-        def walk(hw) -> None:
+        def walk(hw, depth: int = 0) -> None:
             hw.Update()
             kind = str(hw.HardwareType)
             group = _group(kind)
+            tree.append({"name": str(hw.Name), "kind": kind, "id": str(hw.Identifier), "depth": depth,
+                         "sensors": len(list(hw.Sensors))})
             for s in hw.Sensors:
                 value = s.Value
                 out.append({
@@ -349,10 +353,12 @@ class HardwareMonitor:
                     "max": None if s.Max is None else float(s.Max),
                 })
             for sub in hw.SubHardware:
-                walk(sub)
+                walk(sub, depth + 1)
 
         for hw in computer.Hardware:
             walk(hw)
+        with self._lock:
+            self._hardware = tree
         return out
 
     def _run(self) -> None:
@@ -382,6 +388,11 @@ class HardwareMonitor:
     def sensors(self) -> list[dict]:
         with self._lock:
             return list(self._sensors)
+
+    def hardware(self) -> list[dict]:
+        """Every device LHM enumerated, sensors or not (an embedded controller with none still shows)."""
+        with self._lock:
+            return list(self._hardware)
 
     def status(self) -> dict:
         return {"status": self._status, "error": self._error}

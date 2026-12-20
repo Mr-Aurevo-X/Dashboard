@@ -76,12 +76,15 @@ def _load_nvml() -> ctypes.CDLL | None:
 class _Nvml:
     def __init__(self) -> None:
         self.lib = _load_nvml()
-        self.ok = bool(self.lib) and self.lib.nvmlInit_v2() == _NVML_SUCCESS
+        self.init_rc: int | None = None if not self.lib else int(self.lib.nvmlInit_v2())
+        self.count_rc: int | None = None
+        self.ok = self.init_rc == _NVML_SUCCESS
         self.handles: list[ctypes.c_void_p] = []
         if not self.ok:
             return
         count = ctypes.c_uint(0)
-        if self.lib.nvmlDeviceGetCount_v2(ctypes.byref(count)) != _NVML_SUCCESS:
+        self.count_rc = int(self.lib.nvmlDeviceGetCount_v2(ctypes.byref(count)))
+        if self.count_rc != _NVML_SUCCESS:
             return
         for i in range(count.value):
             handle = ctypes.c_void_p()
@@ -549,6 +552,22 @@ class GpuSampler:
     @property
     def nvml(self) -> bool:
         return self._nvml.ok and bool(self._nvml.handles)
+
+    def diag(self) -> dict:
+        """What NVML and DXGI report, for the diagnostic export. DXGI is asked again, not cached."""
+        nv = self._nvml
+        with self._lock:
+            static = [dict(s) for s in self._static]
+        return {
+            "nvml": {
+                "dll_found": bool(nv.lib),
+                "init_rc": nv.init_rc,
+                "count_rc": nv.count_rc,
+                "devices": len(nv.handles),
+                "static": static,
+            },
+            "adapters": _dxgi_adapters(),
+        }
 
     def _adapter_list(self) -> list[dict]:
         if self._adapters or self._adapter_tries >= 5:
