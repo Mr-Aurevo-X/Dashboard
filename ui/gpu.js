@@ -134,7 +134,7 @@
 
   function setSpecs(g) {
     const lang = window.DashI18n ? window.DashI18n.getLang() : "fr";
-    const key = [lang, g.id, g.name, g.driver, g.pcie_gen, g.pcie_width, g.vram_total, g.source].join("|");
+    const key = [lang, g.id, g.name, g.driver, g.pcie_gen, g.pcie_width, g.vram_total, g.vram_shared_total, g.source].join("|");
     if (key === specsKey) return;
     specsKey = key;
     $("gpuName").textContent = g.name || D.t("gpuCard");
@@ -155,7 +155,7 @@
       [D.t("specVendor"), g.vendor],
       [D.t("specSource"), sourceLabel(g)],
       [D.t("specVram"), mem && !mem.shared ? fmtBytes(mem.total) : ""],
-      [D.t("specShared"), mem?.shared ? fmtBytes(mem.total) : ""],
+      [D.t("specShared"), g.vram_shared_total ? fmtBytes(g.vram_shared_total) : ""],
       [D.t("specDriver"), g.driver],
       ["VBIOS", g.vbios],
       [D.t("specPcie"), [
@@ -183,6 +183,7 @@
       { id: "tx", label: "PCIe ↑", color: "#b06bff" },
       { id: "enc", i18n: "kpiEnc", color: "#ff6e3c" },
       { id: "dec", i18n: "kpiDec", color: "#ff2d55" },
+      { id: "shared", i18n: "kpiShared", color: "#c77dff" },
       { id: "memtemp", i18n: "kpiMemTemp", color: "#8be04e" },
       { id: "energy", i18n: "kpiEnergy", color: "#f0b446" },
     ]);
@@ -364,6 +365,7 @@
       paintKpi("tx", g.pcie_tx != null ? fmtRate(g.pcie_tx) : "—");
       paintKpi("enc", g.encoder != null ? fmtPct(g.encoder) : "—");
       paintKpi("dec", g.decoder != null ? fmtPct(g.decoder) : "—");
+      paintKpi("shared", g.vram_shared_total ? vramPair(g.vram_shared_used, g.vram_shared_total) : "—");
       paintKpi("memtemp", fmtTemp(g.mem_junction));
       paintKpi("energy", fmtWh(g.energy_wh));
       renderThrottle(g.throttle || []);

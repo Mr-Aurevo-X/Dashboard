@@ -3,6 +3,10 @@
 All notable changes to Dashboard. Versions before 0.9.0 were released under the
 PolyForm Noncommercial License 1.0.0 and keep it.
 
+## Unreleased
+
+- GPU: shared memory (in use / total) gets its own tile next to the encoder and decoder, and the specifications show its total whenever the card reports one.
+
 ## 0.9.5
 
 - GPU: the shared memory in use is now shown when LibreHardwareMonitor reports it but not the shared total (seen on an RTX 4060).
