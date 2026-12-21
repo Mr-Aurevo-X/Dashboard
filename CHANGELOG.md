@@ -3,9 +3,11 @@
 All notable changes to Dashboard. Versions before 0.9.0 were released under the
 PolyForm Noncommercial License 1.0.0 and keep it.
 
-## Unreleased
+## 0.9.6
 
 - GPU: shared memory (in use / total) gets its own tile next to the encoder and decoder, and the specifications show its total whenever the card reports one.
+
+Windows builds are not code-signed; SmartScreen may warn. Each asset is listed with its SHA-256 in `SHA256SUMS.txt`.
 
 ## 0.9.5
 
