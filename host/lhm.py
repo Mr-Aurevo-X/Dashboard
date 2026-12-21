@@ -49,6 +49,11 @@ _ENGINE_LOADS = (
 _MIB = 1024 * 1024
 # Generic NCT6687D map (MSI boards): these labels are guesses and read ~40 °C too high on e.g. B450M-A PRO MAX II.
 _UNRELIABLE_TEMPS = {"/lpc/nct6687d": frozenset({"vrm mos", "pch", "pcie x1"})}
+# Above these a reading is a driver glitch, not a value: Intel Arc Pro A30M (IGCL) reports 8532 MHz,
+# 5.12 V and a fan-less "GPU Fan" whose max is 358 million rpm. Fastest GPUs boost to ~3.2 GHz.
+_MAX_GPU_CLOCK_MHZ = 4000.0
+_MAX_GPU_VOLT = 2.0
+_MAX_FAN_RPM = 20000.0
 _GROUPS = {"Cpu": "cpu", "Memory": "memory", "Motherboard": "board", "SuperIO": "board", "EmbeddedController": "board"}
 
 
@@ -82,6 +87,21 @@ def _pos(sensor: dict | None) -> float | None:
     """Drop 0: without its driver LHM still lists the sensor and reports 0."""
     value = _val(sensor)
     return None if value is None or value <= 0 else value
+
+
+def _gpu_clock(sensor: dict | None) -> float | None:
+    value = _pos(sensor)
+    return None if value is None or value > _MAX_GPU_CLOCK_MHZ else value
+
+
+def _gpu_volt(sensor: dict | None) -> float | None:
+    value = _pos(sensor)
+    return None if value is None or value > _MAX_GPU_VOLT else value
+
+
+def _real_fan(sensor: dict) -> bool:
+    """A reading (or LHM's running max) no fan can reach means the sensor is not a fan."""
+    return all(v is None or v <= _MAX_FAN_RPM for v in (sensor.get("value"), sensor.get("max")))
 
 
 def _device_key(sensor_id: str) -> str:
@@ -189,12 +209,12 @@ def gpu_devices(sensors: list[dict]) -> list[dict]:
             "power_min_w": 0,
             "power_max_w": 0,
             "clocks": {
-                "graphics": _pos(_pick(clocks, ("gpu core",))) or _pos(_pick(clocks, ("gpu shader",))),
+                "graphics": _gpu_clock(_pick(clocks, ("gpu core",))) or _gpu_clock(_pick(clocks, ("gpu shader",))),
                 "memory": _pos(_pick(clocks, ("gpu memory",))),
-                "soc": _pos(_pick(clocks, ("gpu soc",))),
-                "shader": _pos(_pick(clocks, ("gpu shader",))),
-                "sm": _pos(_pick(clocks, ("gpu shader",))),
-                "video": _pos(_pick(clocks, ("gpu video",))),
+                "soc": _gpu_clock(_pick(clocks, ("gpu soc",))),
+                "shader": _gpu_clock(_pick(clocks, ("gpu shader",))),
+                "sm": _gpu_clock(_pick(clocks, ("gpu shader",))),
+                "video": _gpu_clock(_pick(clocks, ("gpu video",))),
             },
             "max_clocks": {},
             "fans_pct": [
@@ -203,7 +223,7 @@ def gpu_devices(sensors: list[dict]) -> list[dict]:
                     s["name"].lower().startswith("gpu fan") or s["name"].lower() == "gpu"
                 )
             ],
-            "fan_rpm": [s["value"] for s in rows if s["type"] == "Fan" and s["value"] is not None],
+            "fan_rpm": [s["value"] for s in rows if s["type"] == "Fan" and s["value"] is not None and _real_fan(s)],
             "pstate": -1,
             "pcie_gen": 0,
             "pcie_width": 0,
@@ -211,7 +231,7 @@ def gpu_devices(sensors: list[dict]) -> list[dict]:
             "pcie_max_width": 0,
             "encoder": None if encoder is None else min(100.0, max(0.0, encoder)),
             "decoder": None if decoder is None else min(100.0, max(0.0, decoder)),
-            "voltage": _pos(_pick(volts, ("gpu core voltage", "gpu core"))),
+            "voltage": _gpu_volt(_pick(volts, ("gpu core voltage", "gpu core"))),
             "pcie_rx": _val(_pick(throughput, ("gpu pcie rx",))),
             "pcie_tx": _val(_pick(throughput, ("gpu pcie tx",))),
             "energy_wh": None,
@@ -441,7 +461,7 @@ class HardwareMonitor:
                 "pct": controls.get((s["hw"], s["name"])),
             }
             for s in sensors
-            if s["type"] == "Fan"
+            if s["type"] == "Fan" and _real_fan(s)
         ]
 
     def temperatures(self) -> list[dict]:
@@ -463,7 +483,7 @@ class HardwareMonitor:
                 out.append({"id": s["id"], "name": s["name"], "group": "board", "value": s["value"], "nominal": _BOARD_VOLTAGES[key]})
             elif s["group"] == "cpu" and key in _CPU_VCORE_NAMES[:2] + _CPU_SOC_NAMES and _svi(s) is not None:
                 out.append({"id": s["id"], "name": "CPU " + s["name"].split(" ")[0], "group": "cpu", "value": s["value"], "nominal": None})
-            elif s["group"] == "gpu" and key in ("gpu core voltage", "gpu core") and _pos(s) is not None:
+            elif s["group"] == "gpu" and key in ("gpu core voltage", "gpu core") and _gpu_volt(s) is not None:
                 gpu_cores.append(s)
         multi = len(gpu_cores) > 1
         for s in gpu_cores:

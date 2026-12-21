@@ -86,6 +86,74 @@ def nvidia_lhm_rows(index, name, hotspot):
     ]
 
 
+def arc_a30m_rows():
+    # ThinkPad P16 Gen 2 report (2026-12-21): LHM gives 8532 MHz, 5.12 V and a fan-less "GPU Fan".
+    root = "/gpu-intel/0x56B0"
+    hw = "Intel(R) Arc(TM) Pro A30M Graphics"
+    rows = [
+        sensor(f"{root}/temperature/0", hw, "GpuIntel", "Temperature", "GPU Core", 38),
+        sensor(f"{root}/clock/0", hw, "GpuIntel", "Clock", "GPU Core", 8532.0),
+        sensor(f"{root}/clock/1", hw, "GpuIntel", "Clock", "GPU Memory", 1749.5),
+        sensor(f"{root}/voltage/0", hw, "GpuIntel", "Voltage", "GPU Core", 5.117),
+        sensor(f"{root}/fan/0", hw, "GpuIntel", "Fan", "GPU Fan", 0.0),
+        sensor(f"{root}/power/0", hw, "GpuIntel", "Power", "GPU Package", 1.1),
+        sensor(f"{root}/load/0", hw, "GpuIntel", "Load", "GPU Core", 0.01),
+    ]
+    rows[4]["max"] = 358034976.0
+    return rows
+
+
+class ImplausibleReadingsTest(unittest.TestCase):
+    def test_arc_clock_voltage_and_phantom_fan_are_dropped(self):
+        card = lhm.gpu_devices(arc_a30m_rows())[0]
+        self.assertFalse(card["integrated"])
+        self.assertIsNone(card["clocks"]["graphics"])
+        self.assertEqual(card["clocks"]["memory"], 1749.5)
+        self.assertIsNone(card["voltage"])
+        self.assertEqual(card["fan_rpm"], [])
+        self.assertEqual(card["temp"], 38)
+
+    def test_phantom_fan_and_voltage_stay_out_of_the_lists(self):
+        mon = lhm.HardwareMonitor(Path("."))
+        mon._sensors = arc_a30m_rows() + amd_rows()
+        self.assertEqual([f["hw"] for f in mon.fans()], ["AMD Radeon RX 7800 XT"])
+        volts = [row["value"] for row in mon.voltages() if row["group"] == "gpu"]
+        self.assertEqual(volts, [1.05])
+
+    def test_real_values_are_kept(self):
+        card = lhm.gpu_devices(amd_rows())[0]
+        self.assertEqual(card["clocks"]["graphics"], 2475)
+        self.assertEqual(card["voltage"], 1.05)
+        self.assertEqual(card["fan_rpm"], [1200])
+
+
+class RegistryDriverTest(unittest.TestCase):
+    DRIVERS = [
+        {"DriverDesc": "Intel(R) Arc(TM) Pro A30M Graphics", "DriverVersion": "32.0.101.8804",
+         "MatchingDeviceId": "PCI\\VEN_8086&DEV_56B0&SUBSYS_230817AA"},
+        {"DriverDesc": "Intel(R) UHD Graphics", "DriverVersion": "32.0.101.7095",
+         "MatchingDeviceId": "PCI\\VEN_8086&DEV_A788"},
+    ]
+
+    def test_intel_cards_get_their_driver_version(self):
+        igpu_id = "/gpu-intel-integrated/%5C%5C%3F%5CPCI%23VEN_8086%26DEV_A788%26SUBSYS_230817AA%26REV_04%233"
+        rows = arc_a30m_rows() + [
+            sensor(f"{igpu_id}/clock/0", "Intel(R) UHD Graphics", "GpuIntel", "Clock", "GPU Core", 750),
+        ]
+        cards = gpu.combine_gpus([], lhm.gpu_devices(rows), [], self.DRIVERS)
+        self.assertEqual([c["driver"] for c in cards], ["32.0.101.8804", "32.0.101.7095"])
+
+    def test_name_match_when_the_id_has_no_device(self):
+        card = lhm.gpu_devices(amd_rows())[0]
+        drivers = [{"DriverDesc": "AMD Radeon RX 7800 XT", "DriverVersion": "32.0.12033.1030", "MatchingDeviceId": "PCI\\VEN_1002&DEV_747E"}]
+        self.assertEqual(gpu.combine_gpus([], [card], [], drivers)[0]["driver"], "32.0.12033.1030")
+
+    def test_nvml_driver_wins(self):
+        nvml = gpu.nvml_view(0, {"name": "NVIDIA GeForce RTX 4070", "driver": "566.36"})
+        drivers = [{"DriverDesc": "NVIDIA GeForce RTX 4070", "DriverVersion": "32.0.15.6636", "MatchingDeviceId": "PCI\\VEN_10DE&DEV_2786"}]
+        self.assertEqual(gpu.combine_gpus([nvml], [], [], drivers)[0]["driver"], "566.36")
+
+
 class LhmDevicesTest(unittest.TestCase):
     def test_amd_card_is_usable_without_nvml(self):
         devices = lhm.gpu_devices(amd_rows())
@@ -278,6 +346,7 @@ class SamplerTest(unittest.TestCase):
         self.enterContext(mock.patch.object(gpu, "_load_nvml", return_value=None))
         self.enterContext(mock.patch.object(gpu, "PdhQuery", return_value=pdh))
         self.enterContext(mock.patch.object(gpu, "_dxgi_adapters", return_value=[]))
+        self.enterContext(mock.patch.object(gpu, "_registry_drivers", return_value=[]))
         sampler = gpu.GpuSampler()
         out = sampler.sample(True, {7: "app.exe"}, lhm.gpu_devices(amd_rows() + intel_igpu_rows()))
         self.assertFalse(out["nvml"])

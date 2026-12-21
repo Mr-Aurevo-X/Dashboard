@@ -342,7 +342,47 @@ def _attach_adapters(gpus: list[dict], adapters: list[dict]) -> None:
             take(gpu, hits[0])
 
 
-def combine_gpus(nvml_gpus: list[dict], lhm_gpus: list[dict], adapters: list[dict] | None = None) -> list[dict]:
+_PCI_DEV_RE = re.compile(r"DEV_([0-9A-F]{4})", re.IGNORECASE)
+_LHM_DEV_RE = re.compile(r"^/gpu-[a-z-]+/0x([0-9a-f]{4})$", re.IGNORECASE)
+
+
+def _gpu_pci_dev(gpu: dict) -> str:
+    """PCI device id LHM put in the card id: /gpu-intel/0x56B0, or DEV_A788 inside an iGPU path."""
+    gid = gpu.get("id") or ""
+    match = _LHM_DEV_RE.match(gid) or _PCI_DEV_RE.search(gid.replace("%26", "&"))
+    return match.group(1).upper() if match else ""
+
+
+def _attach_drivers(gpus: list[dict], drivers: list[dict]) -> None:
+    """Driver version from the registry for cards NVML does not cover (AMD, Intel)."""
+    used: set[int] = set()
+    for gpu in gpus:
+        if gpu.get("driver"):
+            continue
+        dev = _gpu_pci_dev(gpu)
+        hit = next((
+            i for i, d in enumerate(drivers)
+            if i not in used and dev and (m := _PCI_DEV_RE.search(d.get("MatchingDeviceId") or "")) and m.group(1).upper() == dev
+        ), None)
+        if hit is None:
+            hit = next((
+                i for i, d in enumerate(drivers)
+                if i not in used and _norm_gpu_name(d.get("DriverDesc") or "") == _norm_gpu_name(gpu.get("name") or "")
+            ), None)
+        if hit is not None and drivers[hit].get("DriverVersion"):
+            used.add(hit)
+            gpu["driver"] = str(drivers[hit]["DriverVersion"])
+
+
+def _registry_drivers() -> list[dict]:
+    import diagnostic  # noqa: PLC0415 — registry reader lives there
+
+    return diagnostic.display_drivers()
+
+
+def combine_gpus(
+    nvml_gpus: list[dict], lhm_gpus: list[dict], adapters: list[dict] | None = None, drivers: list[dict] | None = None,
+) -> list[dict]:
     """NVML cards first, LHM fills the gaps and adds AMD / Intel. Integrated GPUs sort last."""
     used: set[int] = set()
     paired: list[tuple[dict, dict | None]] = []
@@ -362,6 +402,7 @@ def combine_gpus(nvml_gpus: list[dict], lhm_gpus: list[dict], adapters: list[dic
     out = [_overlay_lhm(nvml, lhm) if lhm else _copy_gpu(nvml) for nvml, lhm in paired]
     out.extend(_copy_gpu(lhm) for i, lhm in enumerate(lhm_gpus) if i not in used)
     _attach_adapters(out, adapters or [])
+    _attach_drivers(out, drivers or [])
     out.sort(key=lambda gpu: bool(gpu.get("integrated")))
     return out
 
@@ -553,6 +594,7 @@ class GpuSampler:
         self._energy_base: dict[int, int] = {}
         self._adapters: list[dict] = []
         self._adapter_tries = 0
+        self._drivers: list[dict] | None = None
         self._pdh = PdhQuery({
             "engine": r"\GPU Engine(*)\Utilization Percentage",
             "proc_mem": r"\GPU Process Memory(*)\Dedicated Usage",
@@ -589,6 +631,14 @@ class GpuSampler:
         self._adapters = _dxgi_adapters()
         return self._adapters
 
+    def _driver_list(self) -> list[dict]:
+        if self._drivers is None:
+            try:
+                self._drivers = _registry_drivers()
+            except OSError:
+                self._drivers = []
+        return self._drivers
+
     def sample(self, detailed: bool, names: dict[int, str], lhm_gpus: list[dict] | None = None) -> dict:
         with self._lock:
             nvml = []
@@ -602,7 +652,7 @@ class GpuSampler:
                     else:
                         live["energy_wh"] = None
                     nvml.append(nvml_view(index, {**static, **live, "vendor": "NVIDIA"}))
-            gpus = combine_gpus(nvml, list(lhm_gpus or []), self._adapter_list())
+            gpus = combine_gpus(nvml, list(lhm_gpus or []), self._adapter_list(), self._driver_list())
         parts: dict[str, dict] = {}
         if detailed:
             with self._pdh.lock:
