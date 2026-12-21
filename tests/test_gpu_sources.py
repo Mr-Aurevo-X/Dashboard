@@ -127,6 +127,33 @@ class ImplausibleReadingsTest(unittest.TestCase):
         self.assertEqual(card["fan_rpm"], [1200])
 
 
+class LaptopIdleGpuFanTest(unittest.TestCase):
+    """Second P16 report (0.9.7): the Arc's "GPU Fan" reads 0 rpm with a max of 0, so it passed the bounds."""
+
+    @staticmethod
+    def idle_arc_rows():
+        rows = arc_a30m_rows()
+        rows[1]["value"], rows[3]["value"], rows[4]["max"] = 400.0, 0.68, 0.0
+        return rows
+
+    def test_never_spun_gpu_fan_is_hidden_on_a_laptop(self):
+        self.assertEqual(lhm.gpu_devices(self.idle_arc_rows(), laptop=True)[0]["fan_rpm"], [])
+        mon = lhm.HardwareMonitor(Path("."))
+        mon._sensors, mon._laptop = self.idle_arc_rows(), True
+        self.assertEqual(mon.fans(), [])
+
+    def test_gpu_fan_shows_once_it_has_spun(self):
+        rows = self.idle_arc_rows()
+        rows[4]["max"] = 2100.0
+        self.assertEqual(lhm.gpu_devices(rows, laptop=True)[0]["fan_rpm"], [0.0])
+
+    def test_desktop_keeps_a_stopped_gpu_fan(self):
+        self.assertEqual(lhm.gpu_devices(self.idle_arc_rows())[0]["fan_rpm"], [0.0])
+        mon = lhm.HardwareMonitor(Path("."))
+        mon._sensors, mon._laptop = self.idle_arc_rows(), False
+        self.assertEqual([f["rpm"] for f in mon.fans()], [0.0])
+
+
 class RegistryDriverTest(unittest.TestCase):
     DRIVERS = [
         {"DriverDesc": "Intel(R) Arc(TM) Pro A30M Graphics", "DriverVersion": "32.0.101.8804",

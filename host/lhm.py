@@ -104,6 +104,16 @@ def _real_fan(sensor: dict) -> bool:
     return all(v is None or v <= _MAX_FAN_RPM for v in (sensor.get("value"), sensor.get("max")))
 
 
+def _shown_fan(sensor: dict, laptop: bool) -> bool:
+    """On a laptop a GPU has no fan of its own: a GPU "fan" that never turned since start (LHM max 0)
+    is a driver placeholder (Intel Arc Pro A30M). On a desktop a stopped fan is a real zero-rpm fan."""
+    if not _real_fan(sensor):
+        return False
+    if laptop and (sensor.get("group") == "gpu" or sensor.get("kind") in _GPU_KINDS):
+        return any(v for v in (sensor.get("value"), sensor.get("max")))
+    return True
+
+
 def _device_key(sensor_id: str) -> str:
     parts = [p for p in sensor_id.split("/") if p]
     if len(parts) >= 2:
@@ -145,7 +155,7 @@ def _engine_loads(loads: list[dict]) -> list[dict]:
     return rows
 
 
-def gpu_devices(sensors: list[dict]) -> list[dict]:
+def gpu_devices(sensors: list[dict], laptop: bool = False) -> list[dict]:
     """One snapshot per GPU LibreHardwareMonitor enumerated (NVIDIA, AMD or Intel)."""
     groups: dict[str, list[dict]] = {}
     for sensor in sensors:
@@ -223,7 +233,7 @@ def gpu_devices(sensors: list[dict]) -> list[dict]:
                     s["name"].lower().startswith("gpu fan") or s["name"].lower() == "gpu"
                 )
             ],
-            "fan_rpm": [s["value"] for s in rows if s["type"] == "Fan" and s["value"] is not None and _real_fan(s)],
+            "fan_rpm": [s["value"] for s in rows if s["type"] == "Fan" and s["value"] is not None and _shown_fan(s, laptop)],
             "pstate": -1,
             "pcie_gen": 0,
             "pcie_width": 0,
@@ -319,6 +329,19 @@ class HardwareMonitor:
         self._error = ""
         self._thread: threading.Thread | None = None
         self._stop = threading.Event()
+        self._laptop: bool | None = None
+
+    @property
+    def laptop(self) -> bool:
+        """A battery means a laptop (checked once)."""
+        if self._laptop is None:
+            try:
+                import battery  # noqa: PLC0415
+
+                self._laptop = battery.sample() is not None
+            except Exception:  # noqa: BLE001 — a failed probe must not take the fans down
+                self._laptop = False
+        return self._laptop
 
     def start(self) -> None:
         if self._thread is not None:
@@ -442,7 +465,7 @@ class HardwareMonitor:
         return {"dimms": len(dimms), "temps": temps}
 
     def gpus(self) -> list[dict]:
-        return gpu_devices(self.sensors())
+        return gpu_devices(self.sensors(), self.laptop)
 
     def gpu(self) -> dict:
         return legacy_gpu(self.gpus())
@@ -461,7 +484,7 @@ class HardwareMonitor:
                 "pct": controls.get((s["hw"], s["name"])),
             }
             for s in sensors
-            if s["type"] == "Fan" and _real_fan(s)
+            if s["type"] == "Fan" and _shown_fan(s, self.laptop)
         ]
 
     def temperatures(self) -> list[dict]:
