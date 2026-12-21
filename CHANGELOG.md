@@ -3,6 +3,12 @@
 All notable changes to Dashboard. Versions before 0.9.0 were released under the
 PolyForm Noncommercial License 1.0.0 and keep it.
 
+## 0.9.8
+
+- Fans: on a laptop, a GPU fan that has never turned since Dashboard started is no longer shown; laptop GPUs have no fan of their own, and some drivers report one at 0 rpm (seen on an Intel Arc Pro A30M). It appears as soon as it spins. Desktops still show stopped fans.
+
+Windows builds are not code-signed; SmartScreen may warn. Each asset is listed with its SHA-256 in `SHA256SUMS.txt`.
+
 ## 0.9.7
 
 - GPU: readings no GPU can produce are now treated as missing instead of displayed: a core clock above 4000 MHz, a core voltage above 2 V, a fan above 20,000 rpm (seen on an Intel Arc Pro A30M laptop: 8532 MHz, 5.12 V and a fan the card does not have).
