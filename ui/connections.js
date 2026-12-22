@@ -6,7 +6,7 @@
 (function () {
   "use strict";
 
-  const { $, api, fmtBytes, colorAt, toast, isPrivate, priv, t } = window.Dash;
+  const { $, api, fmtBytes, colorAt, toast, isPrivate, priv, t, host } = window.Dash;
 
   const POLL_MS = 2000;
   const TOP_N = 6;
@@ -105,7 +105,7 @@
   function rowMatches(c, q) {
     if (proto !== "all" && c.proto !== proto) return false;
     if (!q) return true;
-    return [c.program, c.remote, c.host, c.asn, c.service, c.country, countryName(c.country, c.country_name), String(c.rport)]
+    return [c.program, c.remote, c.host, host(c.asn), c.service, c.country, countryName(c.country, c.country_name), String(c.rport)]
       .some((v) => String(v || "").toLowerCase().includes(q));
   }
 
@@ -144,7 +144,7 @@
       renderAlerts();
       refresh();
     } else {
-      toast(t("cutFail", { err: res?.error || t("err") }), "remove");
+      toast(t("cutFail", { err: host(res?.error) || t("err") }), "remove");
       btn.disabled = false;
     }
   }
@@ -161,8 +161,8 @@
           `<td><span class="prog-dot" style="--c:${hashColor(c.program)}"></span>${esc(c.program === CLOSED_PROGRAM ? t("closedProg") : c.program)}<small>${esc(c.pid)}</small></td>` +
           `<td><span class="proto ${esc(c.proto)}">${esc(String(c.proto).toUpperCase())}</span></td>` +
           `<td class="mono"><span class="sensitive">${esc(c.remote)}</span><small>:${esc(c.rport)}</small></td>` +
-          `<td class="ellip" title="${esc(isPrivate() ? c.asn : [c.host, c.asn].filter(Boolean).join("\n"))}">` +
-          `${c.host && !isPrivate() ? `<span class="sensitive">${esc(c.host)}</span>` : esc(c.asn || "—")}</td>` +
+          `<td class="ellip" title="${esc(isPrivate() ? host(c.asn) : [c.host, host(c.asn)].filter(Boolean).join("\n"))}">` +
+          `${c.host && !isPrivate() ? `<span class="sensitive">${esc(c.host)}</span>` : esc(host(c.asn) || "—")}</td>` +
           `<td>${c.country ? `<span class="cc" title="${esc(countryName(c.country, c.country_name))}">${esc(c.country)}</span>` : "—"}</td>` +
           `<td>${esc(c.service || "—")}</td>` +
           `<td><span class="state s-${esc((c.state || "").toLowerCase())}">${esc(c.state || "—")}</span></td>` +
@@ -184,7 +184,7 @@
     const cap = res.capture || {};
     let text = "";
     if (!cap.available) text = t("noNpcap");
-    else if (cap.error) text = t("npcapErr", { err: cap.error });
+    else if (cap.error) text = t("npcapErr", { err: host(cap.error) });
     else if (!res.geo) text = t("noGeo");
     if (res.admin === false) {
       const note = t("cxStandard");
@@ -298,7 +298,7 @@
       toast(res.count ? t("blCount", { n: res.count }) : t("blEmpty"), "add");
       refresh();
     } else if (res && res.error) {
-      toast(t("blErr", { err: res.error }), "remove");
+      toast(t("blErr", { err: host(res.error) }), "remove");
     }
   }
 

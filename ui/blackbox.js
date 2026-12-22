@@ -72,7 +72,7 @@
     const a = D.api();
     if (!a || !a.open_blackbox) return;
     const res = await a.open_blackbox();
-    if (!res || !res.ok) D.toast((res && res.error) || D.t("bbNotFound"), "remove");
+    if (!res || !res.ok) D.toast(D.host(res && res.error) || D.t("bbNotFound"), "remove");
   }
 
   function boot() {

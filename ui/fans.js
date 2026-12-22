@@ -194,7 +194,7 @@
 
   function hintText(s, admin) {
     if (!s || s.status === "loading" || s.status === "idle") return D.t("sensorsInit");
-    if (s.status === "unavailable") return D.t("sensorsDown", { err: s.error || D.t("sensorsUnknown") });
+    if (s.status === "unavailable") return D.t("sensorsDown", { err: D.host(s.error) || D.t("sensorsUnknown") });
     if (!admin) return D.t("fanAdmin");
     return "";
   }

@@ -404,7 +404,10 @@ class Api(WindowChromeMixin):
 
     def import_blacklist(self) -> dict:
         picked = self._window.create_file_dialog(
-            webview.OPEN_DIALOG, file_types=("Liste d'IP (*.txt;*.list;*.csv)", "Tous les fichiers (*.*)")
+            webview.OPEN_DIALOG,
+            file_types=("IP list (*.txt;*.list;*.csv)", "All files (*.*)")
+            if release_notice.suite_language() == "en"
+            else ("Liste d'IP (*.txt;*.list;*.csv)", "Tous les fichiers (*.*)"),
         ) if self._window else None
         if not picked:
             return {"ok": False, "cancelled": True}

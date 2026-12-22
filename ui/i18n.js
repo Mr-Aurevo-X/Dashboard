@@ -438,6 +438,22 @@
       bbLastIncident: "Dernier incident : {title}, il y a {ago}",
       bbReports: "{n} rapport(s)",
       bbNotFound: "BlackBox introuvable : lance-le une fois pour qu’il s’enregistre.",
+      thr_idle: "Au repos",
+      thr_power: "Limite de puissance",
+      thr_hw_slowdown: "Ralentissement matériel",
+      thr_sw_thermal: "Limite thermique (logiciel)",
+      thr_hw_thermal: "Limite thermique (matériel)",
+      thr_power_brake: "Frein d'alimentation",
+      thr_sync_boost: "Sync Boost",
+      thr_app_clocks: "Fréquences applicatives",
+      thr_display: "Horloge d'affichage",
+      eng_3d: "3D",
+      eng_copy: "Copie",
+      eng_videodecode: "Décodage vidéo",
+      eng_videoencode: "Encodage vidéo",
+      eng_compute: "Calcul",
+      eng_overlay: "Superposition",
+      eng_videoprocessing: "Traitement vidéo",
       bbKind_crash: "Arrêt inattendu",
       bbKind_bsod: "Écran bleu",
       bbKind_materiel: "Erreur matérielle",
@@ -885,6 +901,22 @@
       bbLastIncident: "Last incident: {title}, {ago} ago",
       bbReports: "{n} report(s)",
       bbNotFound: "BlackBox not found: start it once so it registers itself.",
+      thr_idle: "Idle",
+      thr_power: "Power limit",
+      thr_hw_slowdown: "Hardware slowdown",
+      thr_sw_thermal: "Thermal limit (software)",
+      thr_hw_thermal: "Thermal limit (hardware)",
+      thr_power_brake: "Power brake",
+      thr_sync_boost: "Sync Boost",
+      thr_app_clocks: "Application clocks",
+      thr_display: "Display clock",
+      eng_3d: "3D",
+      eng_copy: "Copy",
+      eng_videodecode: "Video decode",
+      eng_videoencode: "Video encode",
+      eng_compute: "Compute",
+      eng_overlay: "Overlay",
+      eng_videoprocessing: "Video processing",
       bbKind_crash: "Unexpected shutdown",
       bbKind_bsod: "Blue screen",
       bbKind_materiel: "Hardware error",
@@ -902,6 +934,54 @@
       agoDay: "{n} d",
     },
   };
+
+  /** English for the sentences the Python host writes in French (errors, a few values). */
+  const HOST_EN = {
+    "Réseau local": "Local network",
+    "Soudée": "Soldered",
+    "Seules les connexions TCP IPv4 peuvent être coupées.": "Only IPv4 TCP connections can be closed.",
+    "Droits administrateur requis.": "Administrator rights required.",
+    "Connexion déjà fermée.": "Connection already closed.",
+    "Confirmation requise.": "Confirmation required.",
+    "Non pris en charge": "Not supported",
+    "Processus déjà terminé.": "The process has already ended.",
+    "Le PID a changé de programme, action annulée.": "That PID now belongs to another program; nothing was done.",
+    "BlackBox introuvable : lance-le une fois pour qu'il s'enregistre.": "BlackBox not found: start it once so that it registers itself.",
+    "lhm-hashes.txt absent : DLL non vérifiables": "lhm-hashes.txt is missing: the DLLs cannot be checked",
+    "LibreHardwareMonitorLib.dll absent (dossier bin)": "LibreHardwareMonitorLib.dll is missing (bin folder)",
+    "liste de hash vide": "empty hash list",
+    "GlobalMemoryStatusEx indisponible": "GlobalMemoryStatusEx unavailable",
+    "Compteurs PDH indisponibles": "PDH counters unavailable",
+    "fenêtre absente": "no window",
+    "document inconnu": "unknown document",
+    "document introuvable": "document not found",
+    "document trop long": "document too long",
+    "fichier invalide": "invalid file",
+    "fichier introuvable": "file not found",
+    "fichier trop volumineux": "file too large",
+    "fichier refusé": "file refused",
+    "format attendu : .txt, .list ou .csv": "expected format: .txt, .list or .csv",
+    "chemin absolu attendu": "absolute path expected",
+    "dossier introuvable": "folder not found",
+    "rapport trop volumineux": "report too large",
+    "paramètre invalide": "invalid parameter",
+    "vue invalide": "invalid view",
+    "entier attendu": "integer expected",
+    "PID invalide": "invalid PID",
+    "port invalide": "invalid port",
+    "nom de processus invalide": "invalid process name",
+    "lettre de lecteur invalide": "invalid drive letter",
+    "URL refusée": "URL refused",
+    "programme refusé": "program refused",
+  };
+  const HOST_EN_RULES = [
+    [/^Erreur Windows (.+)$/, "Windows error $1"],
+    [/^Accès refusé \(erreur (.+)\)\.$/, "Access denied (error $1)."],
+    [/^Échec \(erreur (.+)\)\.$/, "Failed (error $1)."],
+    [/^(.+) est protégé \(processus système ou Dashboard\)\.$/, "$1 is protected (system process or Dashboard)."],
+    [/^liste de hash invalide : (.+)$/, "invalid hash list: $1"],
+    [/^user-settings\.json illisible, non modifié \((.*)\)$/, "user-settings.json could not be read, left unchanged ($1)"],
+  ];
 
   let lang = "fr";
 
@@ -927,6 +1007,21 @@
       }
     }
     return text;
+  }
+
+  /** Text written by the host, in the language of the page; an unknown text stays as it is. */
+  function host(text) {
+    const s = String(text ?? "");
+    if (getLang() !== "en") return s;
+    if (Object.hasOwn(HOST_EN, s)) return HOST_EN[s];
+    const rule = HOST_EN_RULES.find(([re]) => re.test(s));
+    return rule ? s.replace(rule[0], rule[1]) : s;
+  }
+
+  /** Label of a known id (`thr_idle`), else the one the host sent. */
+  function named(prefix, id, fallback) {
+    const key = `${prefix}_${id}`;
+    return Object.hasOwn(DICT.fr, key) ? t(key) : host(fallback);
   }
 
   function applyDom(root) {
@@ -961,5 +1056,5 @@
     document.dispatchEvent(new CustomEvent("dash:lang", { detail: lang }));
   }
 
-  window.DashI18n = { t, getLang, locale, setLang, applyDom, DICT };
+  window.DashI18n = { t, host, named, getLang, locale, setLang, applyDom, DICT };
 })();

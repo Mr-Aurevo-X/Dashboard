@@ -166,7 +166,7 @@
       lastProcs = lastProcs.filter((p) => p.pid !== pid);
       renderProcs(lastProcs);
     } else {
-      D.toast(D.t("killFail", { err: res?.error || D.t("err") }), "remove");
+      D.toast(D.t("killFail", { err: D.host(res?.error) || D.t("err") }), "remove");
       btn.disabled = false;
     }
   }

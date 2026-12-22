@@ -32,6 +32,15 @@
     return i18n() ? i18n().t(key, vars) : key;
   }
 
+  /** Text written by the host (an error, a value), in the language of the page. */
+  function host(text) {
+    return i18n() ? i18n().host(text) : String(text ?? "");
+  }
+
+  function named(prefix, id, fallback) {
+    return i18n() ? i18n().named(prefix, id, fallback) : String(fallback ?? "");
+  }
+
   function sep() {
     return i18n() && i18n().getLang() === "en" ? "." : ",";
   }
@@ -272,7 +281,7 @@
   }
 
   window.Dash = {
-    $, api, esc, t, numFixed, fmtBytes, fmtBits, fmtNum, fmtPct, fmtMHz, fmtDuration, fmtTemp, fmtVolt, colorAt, heatAt, cssVar, safeColor,
+    $, api, esc, t, host, named, numFixed, fmtBytes, fmtBits, fmtNum, fmtPct, fmtMHz, fmtDuration, fmtTemp, fmtVolt, colorAt, heatAt, cssVar, safeColor,
     gaugeMarkup, setSegments, setReadout, drawChart, kpiTiles, specList, toast, isPrivate, priv, bootPrivacy,
   };
 })();

@@ -4,6 +4,7 @@
 """French and English carry exactly the same keys, and the page uses no unknown key."""
 from __future__ import annotations
 
+import ast
 import re
 import unittest
 from pathlib import Path
@@ -71,6 +72,39 @@ class I18nTests(unittest.TestCase):
             for lang in ("fr", "en"):
                 with self.subTest(key=key, lang=lang):
                     self.assertIn(key, keys[lang])
+
+    def test_french_texts_of_the_host_have_an_english_version(self) -> None:
+        """The host answers in French; the page translates what it shows (HOST_EN, HOST_EN_RULES, ids)."""
+        ui = (UI / "i18n.js").read_text(encoding="utf-8")
+        french = re.compile(r"[éèàêçôùÉ]|\b(attendu|invalide|introuvable|absente?|requise?|indisponibles?|trop)\b", re.I)
+        # Not shown as they are: about_info has i18n keys, gpu and lhm labels go by id (tested below).
+        skipped = {"about_info.py": None, "gpu.py": None, "blackbox.py": {"absent"}, "connmon.py": {"(fermée)"}}
+        labels = {"Décodage vidéo", "Encodage vidéo", "Traitement vidéo"}
+        for path in sorted((UI.parent / "host").glob("*.py")):
+            if skipped.get(path.name, ()) is None:
+                continue
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+            docs = {id(n.value) for n in ast.walk(tree) if isinstance(n, ast.Expr)}
+            for node in ast.walk(tree):
+                if not (isinstance(node, ast.Constant) and isinstance(node.value, str)) or id(node) in docs:
+                    continue
+                text = node.value.strip()
+                if not french.search(text) or text in labels or text in skipped.get(path.name, ()):
+                    continue
+                with self.subTest(file=path.name, text=text):
+                    known = f'"{text}": "' in ui or re.sub(r"([().])", r"\\\1", text) in ui
+                    self.assertTrue(known, "add it to HOST_EN in ui/i18n.js")
+
+    def test_every_gpu_label_has_a_name_in_both_languages(self) -> None:
+        keys = _lang_keys((UI / "i18n.js").read_text(encoding="utf-8"), "DICT")
+        gpu = (UI.parent / "host" / "gpu.py").read_text(encoding="utf-8")
+        ids = [f"thr_{i}" for i in re.findall(r'^    \(0x[0-9a-f]+, "(\w+)", ', gpu, re.M)]
+        engines = re.search(r"_ENGINE_LABELS = \{(.*?)\}", gpu, re.S)
+        assert engines
+        ids += [f"eng_{i}" for i in re.findall(r'"(\w+)": ', engines.group(1))]
+        self.assertEqual(len(ids), 16)
+        for lang in ("fr", "en"):
+            self.assertEqual(sorted(set(ids) - keys[lang]), [], lang)
 
     def test_legal_texts_exist_in_both_languages(self) -> None:
         names = {p.name for p in (UI / "legal").glob("*.md")}
