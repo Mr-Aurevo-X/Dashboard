@@ -16,6 +16,7 @@ from typing import Any
 
 import admin_folders
 import shell_open
+import test_build
 
 # Since 0.9.0 the source repository is the only release channel. Dashboard-Releases
 # carries 0.9.0 once more so that older installs find this build, then is archived.
@@ -155,6 +156,8 @@ def _settings_error(exc: Exception) -> dict[str, Any]:
 
 
 def is_github_update_check_enabled() -> bool:
+    if test_build.is_test_build():
+        return False  # no update offered to a "(Test)" variant
     value = read_user_settings().get("checkGithubUpdates")
     if value is None:
         return True

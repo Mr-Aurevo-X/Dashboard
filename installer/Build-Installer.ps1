@@ -26,6 +26,10 @@
   Explicit path to ISCC.exe (else $env:ISCC, PATH, registry, default folders).
 .PARAMETER StageOnly
   Stage files and write params.iss, print the ISCC command, do not compile.
+.PARAMETER TestBuild
+  Build the "<App> (Test)" variant of an administrator app, installed next to the public one:
+  own name, own testAppId, a test-build.json marker next to the exe (the app then keeps its
+  settings apart). Everything goes to build/installer-test, never to dist.
 
 .EXAMPLE
   powershell -NoProfile -ExecutionPolicy Bypass -File installer\Build-Installer.ps1
@@ -35,7 +39,8 @@ param(
   [string]$Config = "",
   [string]$Version = "",
   [string]$IsccPath = "",
-  [switch]$StageOnly
+  [switch]$StageOnly,
+  [switch]$TestBuild
 )
 
 $ErrorActionPreference = "Stop"
@@ -131,6 +136,18 @@ if ($guid -notmatch '^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4
   throw "installer.json: appId must be a real GUID (generate once with [guid]::NewGuid() and keep it forever)."
 }
 $exeName = [string](Get-Prop $cfg 'exeName' "$appName.exe")
+$setupName = $appName
+if ($TestBuild) {
+  # The public appId stays as it is: the variant has its own, just as permanent.
+  $testGuid = ([string](Get-Prop $cfg 'testAppId' '')).Trim().Trim('{', '}')
+  if ($testGuid -notmatch '^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$' -or $testGuid -eq '00000000-0000-0000-0000-000000000000') {
+    throw "installer.json: -TestBuild needs testAppId, a real GUID (generate once with [guid]::NewGuid() and keep it forever)."
+  }
+  if ($testGuid -eq $guid) { throw "installer.json: testAppId must differ from appId, or the test build would replace the public app." }
+  if ([string](Get-Prop $cfg 'privileges' 'lowest') -ne 'admin') { throw "-TestBuild is only for administrator apps (privileges 'admin')." }
+  $guid = $testGuid
+  $setupName = "$appName-Test"
+}
 $layout = ([string](Get-Prop $cfg 'layout' 'onefile')).ToLowerInvariant()
 if ($layout -notin 'onefile', 'onedir') { throw "installer.json: layout must be 'onefile' or 'onedir'" }
 $defaultSource = if ($layout -eq 'onefile') { "dist/$exeName" } else { "dist/$appName" }
@@ -152,7 +169,7 @@ while ($numParts.Count -lt 4) { $numParts += '0' }
 $versionNumeric = ($numParts[0..3] -join '.')
 
 # ---- staging ---------------------------------------------------------------------
-$workDir = Join-Path $AppRoot 'build\installer'
+$workDir = Join-Path $AppRoot $(if ($TestBuild) { 'build\installer-test' } else { 'build\installer' })
 $stage = Join-Path $workDir 'stage'
 if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force }
 New-Item -ItemType Directory -Force -Path $stage | Out-Null
@@ -175,9 +192,15 @@ foreach ($rel in @(Get-Prop $cfg 'extraFiles' @())) {
   }
 }
 
-$outDir = Join-Path $AppRoot 'dist'
+if ($TestBuild) {
+  $marker = [ordered]@{ app = $appName; version = $Version } | ConvertTo-Json -Compress
+  [IO.File]::WriteAllText((Join-Path $stage 'test-build.json'), $marker, (New-Object System.Text.UTF8Encoding($false)))
+  $appName = "$appName (Test)"
+}
+
+$outDir = if ($TestBuild) { Join-Path $workDir 'out' } else { Join-Path $AppRoot 'dist' }
 New-Item -ItemType Directory -Force -Path $outDir | Out-Null
-$outBase = "$appName-Setup-$Version"
+$outBase = "$setupName-Setup-$Version"
 
 # ---- params.iss -------------------------------------------------------------------
 $defs = [ordered]@{
@@ -238,6 +261,7 @@ $lines.Add(('#define PrereqWebView2 {0}' -f [int]$webview2))
 $lines.Add(('#define DesktopIconChecked {0}' -f [int][bool](Get-Prop $cfg 'desktopIconChecked' $false)))
 $lines.Add(('#define RunAfterInstall {0}' -f [int][bool](Get-Prop $cfg 'runAfterInstall' $true)))
 $lines.Add(('#define CloseRunningApp {0}' -f [int][bool](Get-Prop $cfg 'closeRunningApp' $false)))
+if ($TestBuild) { $lines.Add('#define TestBuild 1') }
 $paramsFile = Join-Path $workDir 'params.iss'
 [IO.File]::WriteAllText($paramsFile, (($lines -join "`r`n") + "`r`n"), (New-Object System.Text.UTF8Encoding($true)))
 

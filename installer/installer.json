@@ -1,7 +1,8 @@
 {
-  "_comment": "App-local Inno Setup settings (installer-kit). appId is permanent: never change it.",
+  "_comment": "App-local Inno Setup settings (installer-kit). appId and testAppId (\"(Test)\" variant, see the kit's -TestBuild) are permanent: never change them.",
   "appName": "Dashboard",
   "appId": "8C99B442-7578-4BC5-A096-0B672B39C283",
+  "testAppId": "060386EF-3350-4805-B5B3-9584555392DF",
   "exeName": "Dashboard.exe",
   "layout": "onedir",
   "source": "dist/Dashboard",

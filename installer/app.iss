@@ -120,6 +120,13 @@ Source: "{#StageDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs c
   #include InstallDeleteIss
 #endif
 
+#ifdef TestBuild
+; "<App> (Test)" variant only: its settings go away with it (links are not followed).
+; The public setup never removes settings.
+[UninstallDelete]
+Type: filesandordirs; Name: "{commonappdata}\{#Publisher}\{#AppName}"
+
+#endif
 #if Privileges == "admin"
 [InstallDelete]
 ; Desktop shortcut of an older copy installed elsewhere: removed, then created again

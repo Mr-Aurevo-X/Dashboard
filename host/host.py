@@ -37,6 +37,7 @@ import procs
 import release_notice
 import shell_open
 import sysinfo
+import test_build
 import admin_folders
 from webview_guard import apply_webview_settings, install_ui_guard
 from window_chrome import WINDOW_API, WindowChromeMixin, create_tool_window
@@ -123,12 +124,14 @@ def prepare_admin_data() -> None:
 
     Older versions, elevated too, wrote the blocklist in %LOCALAPPDATA%. It is read
     once (a marker file records it), refusing any link or junction on the way; that
-    file is left as it is.
+    file is left as it is. The "(Test)" variant starts empty: nothing is copied.
     """
     if not is_admin():
         return
     try:
         target = blacklist_path()
+        if test_build.is_test_build():
+            return
         marker = target.with_name("blacklist-copied")
         if marker.exists():
             return
@@ -511,7 +514,7 @@ class Api(WindowChromeMixin):
         }
 
     def get_version(self) -> dict:
-        return {"ok": True, "version": read_version()}
+        return {"ok": True, "version": read_version(), "test": test_build.is_test_build()}
 
     def get_update_check_pref(self) -> dict:
         return {
@@ -586,7 +589,7 @@ def main() -> None:
     if not index.is_file():
         raise SystemExit(f"UI missing: {index}")
     window = create_tool_window(
-        title="Dashboard — Mr-Aurevo-X",
+        title=test_build.label("Dashboard — Mr-Aurevo-X"),
         url=index.as_uri(),
         js_api=Api(),
         page_api=PAGE_API,

@@ -53,7 +53,7 @@ def data_dir_path() -> Path:
     try:
         return admin_folders.dashboard_data_dir()
     except admin_folders.FolderError:
-        return release_notice.localappdata_root() / "Mr-Aurevo-X" / "Dashboard"
+        return release_notice.localappdata_root() / "Mr-Aurevo-X" / admin_folders.APP_NAME
 
 
 def _desktop_dirs() -> list[Path]:

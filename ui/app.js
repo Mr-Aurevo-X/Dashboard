@@ -22,6 +22,11 @@
     return window.DashI18n.getLang();
   }
 
+  // Same program for both: the host says when it is the "(Test)" variant.
+  function versionText(r) {
+    return `v${r.version}${r.test ? " (Test)" : ""}`;
+  }
+
   let openDoc = "";
   let aboutVer = "";
   let aboutPaths = [];
@@ -213,7 +218,7 @@
       const ver = bridge.get_version ? await bridge.get_version() : null;
       if (ver && ver.ok) {
         aboutVer = String(ver.version || "");
-        $("version").textContent = `v${aboutVer}`;
+        $("version").textContent = versionText(ver);
       }
     } catch (_) {}
     try {
@@ -275,7 +280,7 @@
     wireAbout();
     const bridge = api();
     if (bridge && bridge.get_version) {
-      bridge.get_version().then((r) => r && r.ok && ($("version").textContent = `v${r.version}`));
+      bridge.get_version().then((r) => r && r.ok && ($("version").textContent = versionText(r)));
     }
     if (bridge && bridge.get_update_check_pref) {
       bridge.get_update_check_pref().then((pref) => {

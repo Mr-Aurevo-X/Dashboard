@@ -38,6 +38,10 @@ import uuid
 from ctypes import wintypes
 from pathlib import Path
 
+import test_build
+
+# Name of the data folder; the "(Test)" variant has its own.
+APP_NAME = test_build.label("Dashboard")
 SYSTEM_SID = "S-1-5-18"
 ADMINS_SID = "S-1-5-32-544"
 TRUSTED_OWNERS = frozenset({SYSTEM_SID, ADMINS_SID})
@@ -284,7 +288,7 @@ def _elevated_dir(kind: str, leaf_sddl: str, base: Path | None, user_sid: str | 
     if not sid.startswith("S-1-") or not all(p.isdigit() for p in sid[4:].split("-")):
         raise FolderError("unexpected user SID")
     folder = base
-    for part in ("Mr-Aurevo-X", "Dashboard", kind):
+    for part in ("Mr-Aurevo-X", APP_NAME, kind):
         folder = folder / part
         _protected_dir(folder, parent_sddl, trusted, sid, new_owner)
     leaf = folder / sid
@@ -326,7 +330,7 @@ def dashboard_data_dir() -> Path:
     """
     global _data_dir
     if not is_elevated():
-        return local_appdata() / "Mr-Aurevo-X" / "Dashboard"
+        return local_appdata() / "Mr-Aurevo-X" / APP_NAME
     if _data_dir is None:
         _data_dir = elevated_data_dir()
     return _data_dir
@@ -435,7 +439,7 @@ def user_profile_dir(local_appdata: Path | None = None) -> Path:
     """Profile folder for a Dashboard running without admin rights."""
     if local_appdata is None:
         local_appdata = Path(os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local"))
-    folder = local_appdata / "Mr-Aurevo-X" / "Dashboard" / "WebView2"
+    folder = local_appdata / "Mr-Aurevo-X" / APP_NAME / "WebView2"
     try:
         folder.mkdir(parents=True, exist_ok=True)
     except OSError as exc:
