@@ -3,6 +3,14 @@
 All notable changes to Dashboard. Versions before 0.9.0 were released under the
 PolyForm Noncommercial License 1.0.0 and keep it.
 
+## 0.9.10
+
+- New app icon.
+- CPU and GPU names stay after a language change.
+- Close button translated.
+
+Windows builds are not code-signed; SmartScreen may warn. Each asset is listed with its SHA-256 in `SHA256SUMS.txt`.
+
 ## 0.9.9
 
 - **Importing an IP block list works.** The button did nothing: the window to choose the file never opened.
