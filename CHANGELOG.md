@@ -3,6 +3,16 @@
 All notable changes to Dashboard. Versions before 0.9.0 were released under the
 PolyForm Noncommercial License 1.0.0 and keep it.
 
+## 0.9.9
+
+- **Importing an IP block list works.** The button did nothing: the window to choose the file never opened.
+- **English interface: texts that were still in French are translated**: error messages, "Local network" in
+  Connections, soldered memory, GPU engines and the reasons why the GPU is limited.
+- French interface, GPU page: the "Overlay" engine is now called "Superposition".
+- When the "check for updates" choice cannot be saved, the box goes back to its previous state and a message says so.
+
+Windows builds are not code-signed; SmartScreen may warn. Each asset is listed with its SHA-256 in `SHA256SUMS.txt`.
+
 ## 0.9.8
 
 - Fans: on a laptop, a GPU fan that has never turned since Dashboard started is no longer shown; laptop GPUs have no fan of their own, and some drivers report one at 0 rpm (seen on an Intel Arc Pro A30M). It appears as soon as it spins. Desktops still show stopped fans.
