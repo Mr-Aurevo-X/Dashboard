@@ -406,11 +406,12 @@ class Api(WindowChromeMixin):
             return {"ok": False, "error": str(exc)}
 
     def import_blacklist(self) -> dict:
+        # pywebview only takes letters, digits and spaces before the parenthesis (test_page_api).
         picked = self._window.create_file_dialog(
             webview.OPEN_DIALOG,
             file_types=("IP list (*.txt;*.list;*.csv)", "All files (*.*)")
             if release_notice.suite_language() == "en"
-            else ("Liste d'IP (*.txt;*.list;*.csv)", "Tous les fichiers (*.*)"),
+            else ("Liste IP (*.txt;*.list;*.csv)", "Tous les fichiers (*.*)"),
         ) if self._window else None
         if not picked:
             return {"ok": False, "cancelled": True}

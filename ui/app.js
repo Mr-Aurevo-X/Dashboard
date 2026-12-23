@@ -125,10 +125,19 @@
   async function setUpdatePref(on) {
     const bridge = api();
     setUpdateBoxes(on);
+    let saved = true;
     try {
-      if (bridge && bridge.set_update_check_pref) await bridge.set_update_check_pref(on);
+      const res = bridge && bridge.set_update_check_pref ? await bridge.set_update_check_pref(on) : null;
+      saved = !res || res.ok !== false;
     } catch (_) {
+      saved = false;
+    }
+    // The open About dialog covers the toasts: the message is also written next to its box.
+    const aboutHint = $("aboutUpdateHint");
+    if (aboutHint) aboutHint.textContent = tAbout(saved ? "aboutHint" : "notSaved");
+    if (!saved) {
       setUpdateBoxes(!on);
+      window.Dash.toast(tAbout("notSaved"), "remove");
       return;
     }
     if (!on) hideBanner();

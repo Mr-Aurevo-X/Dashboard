@@ -98,6 +98,19 @@ class ReleaseNoticeTests(unittest.TestCase):
         self.assertEqual(data["language"], "en")
         self.assertIs(data["checkGithubUpdates"], False)
 
+    def test_unreadable_settings_are_left_and_empty_ones_are_filled(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "user-settings.json"
+            with mock.patch.object(release_notice, "user_settings_path", return_value=path), mock.patch.object(
+                release_notice, "admin_settings_path", return_value=None
+            ):
+                path.write_bytes(b"{broken")
+                self.assertFalse(release_notice.set_github_update_check(False)["ok"])
+                self.assertEqual(path.read_bytes(), b"{broken")
+                path.write_bytes(b"")
+                self.assertTrue(release_notice.set_github_update_check(False)["ok"])
+                self.assertEqual(json.loads(path.read_text(encoding="utf-8")), {"checkGithubUpdates": False})
+
     def test_shipped_version(self) -> None:
         version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
         self.assertRegex(version, r"^\d+\.\d+\.\d+$")

@@ -82,7 +82,7 @@
       const key = `${c.program}|${c.remote}`;
       if (flaggedSeen.has(key)) continue;
       flaggedSeen.add(key);
-      pushAlert("crit", t("blackHit", { name: c.program, ip: "{ip}", asn: c.asn ? ` · ${c.asn}` : "" }), c.remote);
+      pushAlert("crit", t("blackHit", { name: c.program, ip: "{ip}", asn: c.asn ? ` · ${host(c.asn)}` : "" }), c.remote);
     }
   }
 

@@ -203,5 +203,22 @@ class DashboardApiTests(unittest.TestCase):
         self.assertIn("page_api=PAGE_API", (ROOT / "host" / "host.py").read_text(encoding="utf-8"))
 
 
+class FileDialogTests(unittest.TestCase):
+    def test_block_list_import_opens_the_window_in_both_languages(self) -> None:
+        """pywebview refuses a file type whose name has punctuation, and the window never opens."""
+        for lang in ("fr", "en"):
+            opened: list[tuple] = []
+
+            def dialog(_kind: object, file_types: tuple = (), opened: list = opened) -> None:
+                for file_type in file_types:
+                    webview_util.parse_file_type(file_type)  # what Window.create_file_dialog does first
+                opened.append(file_types)
+
+            page = types.SimpleNamespace(_window=types.SimpleNamespace(create_file_dialog=dialog))
+            with mock.patch.object(host.release_notice, "suite_language", return_value=lang):
+                self.assertEqual(host.Api.import_blacklist(page), {"ok": False, "cancelled": True})
+            self.assertEqual(len(opened), 1)
+
+
 if __name__ == "__main__":
     unittest.main()

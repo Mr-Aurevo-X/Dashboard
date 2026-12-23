@@ -93,7 +93,8 @@ def _parse_settings(path: Path) -> dict[str, Any]:
     if not path.is_file():
         return {}
     try:
-        data = json.loads(path.read_text(encoding="utf-8-sig"))
+        text = path.read_text(encoding="utf-8-sig")
+        data = json.loads(text) if text.strip() else {}  # an empty file holds nothing to lose
     except (OSError, UnicodeError, json.JSONDecodeError) as exc:
         raise SettingsUnreadable(str(exc)) from exc
     if not isinstance(data, dict):
