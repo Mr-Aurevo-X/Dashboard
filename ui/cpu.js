@@ -38,6 +38,7 @@
     info = res;
     const c = res.cpu;
     $("cpuName").textContent = c.name;
+    $("cpuName").removeAttribute("data-i18n"); // a language change must not put the generic title back
     const cores = c.hybrid
       ? D.t("coresHybrid", { n: c.cores, p: c.p_cores, e: c.e_cores })
       : D.t("coresWord", { n: c.cores });

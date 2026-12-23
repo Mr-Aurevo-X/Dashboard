@@ -132,12 +132,20 @@
     if (tile) tile.classList.toggle("is-missing", text === "—");
   }
 
+  /** Name of the card, or the generic title, the only one a language change may rewrite. */
+  function setName(name) {
+    const el = $("gpuName");
+    el.textContent = name || D.t("gpuCard");
+    if (name) el.removeAttribute("data-i18n");
+    else el.setAttribute("data-i18n", "gpuCard");
+  }
+
   function setSpecs(g) {
     const lang = window.DashI18n ? window.DashI18n.getLang() : "fr";
     const key = [lang, g.id, g.name, g.driver, g.pcie_gen, g.pcie_width, g.vram_total, g.vram_shared_total, g.source].join("|");
     if (key === specsKey) return;
     specsKey = key;
-    $("gpuName").textContent = g.name || D.t("gpuCard");
+    setName(g.name);
     const mem = memoryOf(g);
     $("gpuMeta").textContent = [
       g.integrated ? D.t("igpu") : D.t("dedicated"),
@@ -290,7 +298,7 @@
       hint.textContent = text;
       $("gpuGauges").hidden = true;
       $("gpuChartMem").textContent = "VRAM";
-      $("gpuName").textContent = D.t("gpuCard");
+      setName("");
       $("gpuMeta").textContent = text;
       specsKey = "";
       $("gpuThrottle").innerHTML = "";
