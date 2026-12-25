@@ -3,11 +3,14 @@
 All notable changes to Dashboard. Versions before 0.9.0 were released under the
 PolyForm Noncommercial License 1.0.0 and keep it.
 
-## Unreleased
+## 0.9.11
 
 - Processor and memory subtitles no longer go back to "Reading counters…" after a language change or when About is
   opened.
 - Battery: the text inside the Health dial now fits in it (whole Wh; the Capacity tile keeps the exact values).
+- Terms and legal notice: they no longer mention a portable zip, which releases do not include.
+
+Windows builds are not code-signed; SmartScreen may warn. Each asset is listed with its SHA-256 in `SHA256SUMS.txt`.
 
 ## 0.9.10
 

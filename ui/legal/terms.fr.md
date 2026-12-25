@@ -8,7 +8,7 @@ Copyright (C) 2026 Mr-Aurevo-X
 
 Dashboard est un logiciel libre sous licence GNU General Public License v3.0 ou ultérieure (`LICENSE`). Vous pouvez l’utiliser, l’étudier, le modifier et le partager selon cette licence. Ces conditions décrivent le fonctionnement des versions officielles ; elles n’ajoutent aucune restriction à la GPL.
 
-Code source et versions officielles : https://github.com/Mr-Aurevo-X/Dashboard (installeur `Dashboard-Setup-<version>.exe` ou version portable `Dashboard.zip`).
+Code source et versions officielles : https://github.com/Mr-Aurevo-X/Dashboard (installeur `Dashboard-Setup-<version>.exe` ; une version portable se compile depuis le code source).
 
 Les versions publiées avant la 0.9.0 restent sous la licence PolyForm Noncommercial 1.0.0 avec laquelle elles ont été diffusées.
 
