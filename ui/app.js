@@ -134,7 +134,10 @@
     }
     // The open About dialog covers the toasts: the message is also written next to its box.
     const aboutHint = $("aboutUpdateHint");
-    if (aboutHint) aboutHint.textContent = tAbout(saved ? "aboutHint" : "notSaved");
+    if (aboutHint) {
+      aboutHint.dataset.i18n = saved ? "aboutHint" : "notSaved"; // a language change keeps the same message
+      aboutHint.textContent = tAbout(aboutHint.dataset.i18n);
+    }
     if (!saved) {
       setUpdateBoxes(!on);
       window.Dash.toast(tAbout("notSaved"), "remove");
@@ -143,8 +146,8 @@
     if (!on) hideBanner();
   }
 
+  // No page-wide translation here: setLang() has done it before the tabs put their values back.
   function applyAboutChrome() {
-    window.DashI18n.applyDom();
     if (aboutVer) $("aboutVersion").textContent = tAbout("version", { ver: aboutVer });
   }
 

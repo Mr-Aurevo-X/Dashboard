@@ -66,6 +66,13 @@ class I18nTests(unittest.TestCase):
         self.assertTrue(used)
         self.assertEqual(sorted(used - keys), [])
 
+    def test_only_a_language_change_translates_the_whole_page(self) -> None:
+        """applyDom() writes the waiting texts over live values. setLang() runs it before the tabs put their
+        values back; any later call would leave "Reading counters…" on screen."""
+        callers = [p.name for p in sorted(UI.glob("*.js"))
+                   if p.name != "i18n.js" and "applyDom(" in p.read_text(encoding="utf-8")]
+        self.assertEqual(callers, [])
+
     def test_texts_added_for_the_gpl_release_exist_in_both_languages(self) -> None:
         keys = _lang_keys((UI / "i18n.js").read_text(encoding="utf-8"), "DICT")
         for key in ("aboutLicense", "aboutGeo", "aboutRepo", "aboutRepoAria", "cxCredit"):

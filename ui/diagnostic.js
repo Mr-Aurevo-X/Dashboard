@@ -15,6 +15,7 @@
     if (busy || !a || !a.export_diagnostic) return;
     busy = true;
     btn.disabled = true;
+    btn.dataset.i18n = "diagBusy"; // a language change must not put the idle label back meanwhile
     btn.textContent = D.t("diagBusy");
     try {
       const res = await a.export_diagnostic();
@@ -28,6 +29,7 @@
     } finally {
       busy = false;
       btn.disabled = false;
+      btn.dataset.i18n = "diagBtn";
       btn.textContent = D.t("diagBtn");
     }
   }

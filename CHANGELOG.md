@@ -3,6 +3,12 @@
 All notable changes to Dashboard. Versions before 0.9.0 were released under the
 PolyForm Noncommercial License 1.0.0 and keep it.
 
+## Unreleased
+
+- Processor and memory subtitles no longer go back to "Reading counters…" after a language change or when About is
+  opened.
+- Battery: the text inside the Health dial now fits in it (whole Wh; the Capacity tile keeps the exact values).
+
 ## 0.9.10
 
 - New app icon.

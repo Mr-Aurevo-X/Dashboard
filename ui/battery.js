@@ -21,6 +21,8 @@
 
   const fmtPower = (mw) => (mw ? `${mw > 0 ? "+" : ""}${D.numFixed(mw / 1000, 1)} W` : "—");
   const fmtWh = (mwh) => (mwh ? `${D.numFixed(mwh / 1000, 1)} Wh` : "—");
+  // Inside a dial: whole Wh and one unit, or the text runs over the segments. The Capacity tile has the exact values.
+  const dialWh = (mwh) => (mwh ? D.numFixed(mwh / 1000, 0) : "—");
 
   function tabButton() {
     return document.querySelector('.mode-tab[data-tab="battery"]');
@@ -67,7 +69,7 @@
     const health = b.health != null ? Math.min(100, b.health) : 0;
     const hg = $("batHealthGauge");
     D.setSegments(hg, health / 100);
-    D.setReadout(hg, b.health ?? "—", "%", b.design_mwh ? `${fmtWh(b.full_mwh)} / ${fmtWh(b.design_mwh)}` : "");
+    D.setReadout(hg, b.health ?? "—", "%", b.design_mwh ? `${dialWh(b.full_mwh)} / ${dialWh(b.design_mwh)} Wh` : "");
     D.drawChart($("batChart"), [{ data: hist.charge, color: cssVar("--bat-c") }], { history: HISTORY });
     setKpi("power", fmtPower(b.rate_mw));
     setKpi("time", b.remaining_s ? fmtDuration(b.remaining_s) : "—");
