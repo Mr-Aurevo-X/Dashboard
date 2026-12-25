@@ -35,11 +35,11 @@ Get the latest version from [Releases](https://github.com/Mr-Aurevo-X/Dashboard/
 Check the download against the SHA-256 published with the release:
 
 ```powershell
-Get-FileHash .\Dashboard-Setup-0.9.0.exe -Algorithm SHA256
+Get-FileHash .\Dashboard-Setup-*.exe -Algorithm SHA256
 ```
 
 ```bash
-sha256sum Dashboard-Setup-0.9.0.exe
+sha256sum Dashboard-Setup-*.exe
 ```
 
 The binaries are not Authenticode-signed, so Windows SmartScreen may warn about an unknown publisher: choose "More info" › "Run anyway", or build Dashboard from source.
