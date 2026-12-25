@@ -3,10 +3,12 @@
 All notable changes to Dashboard. Versions before 0.9.0 were released under the
 PolyForm Noncommercial License 1.0.0 and keep it.
 
-## Unreleased
+## 0.9.12
 
 - English: the Fans tab shows "rpm" instead of "tr/min" for the session peak and the scale.
 - English: the message after a diagnostic export says "1 GPU", "1 fan", "1 sensor" when there is only one.
+
+Windows builds are not code-signed; SmartScreen may warn. Each asset is listed with its SHA-256 in `SHA256SUMS.txt`.
 
 ## 0.9.11
 
