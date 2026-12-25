@@ -893,7 +893,7 @@
       diagBtn: "Export a diagnostic",
       diagTitle: "Creates a report (.json) of the sensors seen on this PC, to send when a value is missing or looks wrong. No user name, PC name, serial number or IP address.",
       diagBusy: "Running diagnostic…",
-      diagDone: "Diagnostic saved: {sensors} sensors, {gpus} GPUs, {fans} fans. Send this file.",
+      diagDone: "Diagnostic saved: {sensors} {sensors|sensor|sensors}, {gpus} {gpus|GPU|GPUs}, {fans} {fans|fan|fans}. Send this file.",
       diagFail: "Diagnostic failed: {error}",
       bbRecording: "Recording",
       bbSilent: "No data for {ago}",
@@ -1004,6 +1004,10 @@
     if (text == null) text = DICT.fr[key];
     if (text == null) return key;
     if (vars && typeof vars === "object") {
+      // "{n|fan|fans}": the first word for exactly one, else the second (English rule). Done before the values
+      // go in, so that a value is never read as a pattern.
+      text = String(text).replace(/\{(\w+)\|([^|{}]*)\|([^|{}]*)\}/g, (all, name, one, many) =>
+        Object.hasOwn(vars, name) ? (Number(vars[name]) === 1 ? one : many) : all);
       for (const [name, value] of Object.entries(vars)) {
         text = String(text).split(`{${name}}`).join(String(value));
       }

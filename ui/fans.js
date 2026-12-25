@@ -103,8 +103,8 @@
       bar.style.width = `${f.pct ?? 0}%`;
       bar.style.setProperty("--c", D.colorAt((f.pct ?? 0) / 100));
       card.querySelector(".fan-pwm b").textContent = f.pct != null ? fmtPct(f.pct) : "—";
-      card.querySelector('[data-k="peak"]').textContent = m.peak ? `${fmtNum(m.peak)} tr/min` : "—";
-      card.querySelector('[data-k="scale"]').textContent = `${fmtNum(m.scale)} tr/min`;
+      card.querySelector('[data-k="peak"]').textContent = m.peak ? `${fmtNum(m.peak)} ${D.t("rpm")}` : "—";
+      card.querySelector('[data-k="scale"]').textContent = `${fmtNum(m.scale)} ${D.t("rpm")}`;
     }
   }
 

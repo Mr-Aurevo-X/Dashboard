@@ -3,6 +3,11 @@
 All notable changes to Dashboard. Versions before 0.9.0 were released under the
 PolyForm Noncommercial License 1.0.0 and keep it.
 
+## Unreleased
+
+- English: the Fans tab shows "rpm" instead of "tr/min" for the session peak and the scale.
+- English: the message after a diagnostic export says "1 GPU", "1 fan", "1 sensor" when there is only one.
+
 ## 0.9.11
 
 - Processor and memory subtitles no longer go back to "Reading counters…" after a language change or when About is

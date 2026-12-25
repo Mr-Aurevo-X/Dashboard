@@ -5,7 +5,10 @@
 from __future__ import annotations
 
 import ast
+import json
 import re
+import shutil
+import subprocess
 import unittest
 from pathlib import Path
 
@@ -72,6 +75,33 @@ class I18nTests(unittest.TestCase):
         callers = [p.name for p in sorted(UI.glob("*.js"))
                    if p.name != "i18n.js" and "applyDom(" in p.read_text(encoding="utf-8")]
         self.assertEqual(callers, [])
+
+    def test_the_fan_speed_unit_comes_from_the_dictionary(self) -> None:
+        """"tr/min" written in a tab stays French when the app is in English."""
+        writers = [p.name for p in sorted(UI.glob("*.js"))
+                   if p.name != "i18n.js" and "tr/min" in p.read_text(encoding="utf-8")]
+        self.assertEqual(writers, [])
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_diagnostic_counts_agree_in_number(self) -> None:
+        script = (
+            "global.window = {};"
+            "global.document = {documentElement: {}, querySelectorAll: () => [], dispatchEvent() {}};"
+            "require(process.argv[1]);"
+            "const i = window.DashI18n, out = {};"
+            "for (const l of ['fr', 'en']) { i.setLang(l);"
+            " out[l] = [0, 1, 2].map((n) => i.t('diagDone', {sensors: n, gpus: n, fans: n})); }"
+            "console.log(JSON.stringify(out));"
+        )
+        run = subprocess.run(["node", "-e", script, str(UI / "i18n.js")],
+                             capture_output=True, encoding="utf-8", check=True)
+        out = json.loads(run.stdout)
+        self.assertEqual(out["en"], [
+            "Diagnostic saved: 0 sensors, 0 GPUs, 0 fans. Send this file.",
+            "Diagnostic saved: 1 sensor, 1 GPU, 1 fan. Send this file.",
+            "Diagnostic saved: 2 sensors, 2 GPUs, 2 fans. Send this file.",
+        ])
+        self.assertEqual(out["fr"][2], "Diagnostic enregistré : 2 capteurs, 2 GPU, 2 ventilateurs. Envoie ce fichier.")
 
     def test_texts_added_for_the_gpl_release_exist_in_both_languages(self) -> None:
         keys = _lang_keys((UI / "i18n.js").read_text(encoding="utf-8"), "DICT")
