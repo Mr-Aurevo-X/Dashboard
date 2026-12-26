@@ -14,11 +14,17 @@ import threading
 import time
 from pathlib import Path
 
-import webview
-
 _HOST_DIR = Path(__file__).resolve().parent
 if str(_HOST_DIR) not in sys.path:
     sys.path.insert(0, str(_HOST_DIR))
+
+import trusted_env
+
+# Before webview (.NET, OpenSSL): variables any program of the session can set must not choose
+# what this administrator process loads. The built exe already did it (pyi_rth_trusted_env.py).
+trusted_env.apply()
+
+import webview
 
 import about_info
 import battery
