@@ -60,8 +60,8 @@ already compromised, and SmartScreen warnings on the unsigned binaries.
   already exists and belongs to the user (a program, or Dashboard started
   without admin rights, created it first), the elevated Dashboard takes it
   over instead of being blocked: opened without following a link, it gets
-  Administrators as owner and the rights above, on that folder only
-  (`SetKernelObjectSecurity`, nothing propagated, no link followed). Any other
+  Administrators as owner, on that folder only, then it is set aside
+  (`<name>.old-…`) and made anew, so what it held is never used. Any other
   owner, or a link, is refused. Temporary files there are always new files
   (exclusive create).
 - **Use the installer.** A portable copy built from the source code runs from
