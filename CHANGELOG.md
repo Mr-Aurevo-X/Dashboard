@@ -3,6 +3,16 @@
 All notable changes to Dashboard. Versions before 0.9.0 were released under the
 PolyForm Noncommercial License 1.0.0 and keep it.
 
+## 0.9.13
+
+- Security: Dashboard runs as administrator and is now better protected against interference from other programs on the PC.
+- The title bar shows the app name and version.
+- The author's name is now shown as Mr-Aurevo.
+- Updates: release pages are also accepted from the project's new GitHub home, MrAurevo. Install this version so that the
+  button of an update notice keeps opening the release page after the move; earlier versions refuse the new address.
+
+Windows builds are not code-signed; SmartScreen may warn. Each asset is listed with its SHA-256 in `SHA256SUMS.txt`.
+
 ## 0.9.12
 
 - English: the Fans tab shows "rpm" instead of "tr/min" for the session peak and the scale.
