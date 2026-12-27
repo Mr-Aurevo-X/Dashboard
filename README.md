@@ -42,7 +42,8 @@ Get-FileHash .\Dashboard-Setup-*.exe -Algorithm SHA256
 sha256sum Dashboard-Setup-*.exe
 ```
 
-The binaries are not Authenticode-signed, so Windows SmartScreen may warn about an unknown publisher: choose "More info" › "Run anyway", or build Dashboard from source.
+> [!NOTE]
+> **SmartScreen or antivirus warning?** The app is not code-signed, so Windows SmartScreen may warn about an unknown publisher, and an antivirus may flag it by mistake (false positive). Check that the file comes from the [releases](https://github.com/MrAurevo/Dashboard/releases) and that its SHA-256 matches the one published there, then choose "More info" › "Run anyway". If it does not match, do not run it. Never turn off your antivirus for it: when in doubt, build it from source.
 
 Requirements: Windows 10 or 11, 64-bit. Optional, installed separately:
 
@@ -95,6 +96,13 @@ Dashboard runs with administrator rights, so security reports matter. Please rep
 ## Contributing
 
 Issues are welcome (bugs, ideas); pull requests are not accepted. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Disclaimer
+
+> [!IMPORTANT]
+> **Provided as is, without warranty of any kind.** You use it at your own risk. To the extent permitted by law, the author is not liable for any damage or loss of data.
+>
+> **The only official downloads are the [releases of this repository](https://github.com/MrAurevo/Dashboard/releases).** The author is not responsible for copies, modified versions or downloads offered anywhere else.
 
 ## License
 
