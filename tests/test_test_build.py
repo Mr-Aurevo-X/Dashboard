@@ -82,7 +82,7 @@ class TestBuildVariant(unittest.TestCase):
     def assert_public(self, got: dict) -> None:
         self.assertFalse(got["test"] or got["pageTest"])
         self.assertEqual((got["folder"], got["default"]), ("Dashboard", "Dashboard"))
-        self.assertEqual(got["title"], "Dashboard — Mr-Aurevo-X")
+        self.assertEqual(got["title"], "Dashboard — Mr-Aurevo")
         self.assertEqual((got["copied"], got["written"]), (1, ["blacklist-copied"]))
         self.assertTrue(got["updates"])
 
@@ -96,7 +96,7 @@ class TestBuildVariant(unittest.TestCase):
         got = self.probe(frozen=True, marker=True)
         self.assertTrue(got["test"] and got["pageTest"])
         self.assertEqual((got["folder"], got["default"]), ("Dashboard (Test)", "Dashboard (Test)"))
-        self.assertEqual(got["title"], "Dashboard — Mr-Aurevo-X (Test)")
+        self.assertEqual(got["title"], "Dashboard — Mr-Aurevo (Test)")
         self.assertEqual((got["copied"], got["written"]), (0, []), "the public blocklist is not taken over")
         self.assertFalse(got["updates"], "no update offered to a test version")
 

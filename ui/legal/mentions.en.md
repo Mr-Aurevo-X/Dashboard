@@ -1,7 +1,7 @@
 Legal notice — Dashboard
 Product: Dashboard
-Publisher: Mr-Aurevo-X
-Copyright (C) 2026 Mr-Aurevo-X
+Publisher: Mr-Aurevo
+Copyright (C) 2026 Mr-Aurevo
 
 Dashboard is a local Windows system board: processor, graphics card, memory, fans, storage, battery, network and connections.
 

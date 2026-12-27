@@ -22,11 +22,11 @@ version_info = VSVersionInfo(
     ffi=FixedFileInfo(filevers=_numbers, prodvers=_numbers),
     kids=[
         StringFileInfo([StringTable('040904B0', [
-            StringStruct('CompanyName', 'Mr-Aurevo-X'),
+            StringStruct('CompanyName', 'Mr-Aurevo'),
             StringStruct('FileDescription', 'Dashboard - local system monitor for Windows'),
             StringStruct('FileVersion', _version),
             StringStruct('InternalName', 'Dashboard'),
-            StringStruct('LegalCopyright', 'Copyright (C) 2026 Mr-Aurevo-X. GPL-3.0-or-later.'),
+            StringStruct('LegalCopyright', 'Copyright (C) 2026 Mr-Aurevo. GPL-3.0-or-later.'),
             StringStruct('OriginalFilename', 'Dashboard.exe'),
             StringStruct('ProductName', 'Dashboard'),
             StringStruct('ProductVersion', _version),

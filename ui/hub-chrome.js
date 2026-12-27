@@ -100,6 +100,24 @@
 
     ensureApi().catch(() => {});
 
+    // Version next to the app name. The host is asked (single source of the version);
+    // its methods can appear a little after window.pywebview.api itself.
+    const showVersion = async () => {
+      const el = document.getElementById("hubVersion");
+      for (let i = 0; el && i < 80; i++) {
+        const api = window.pywebview && window.pywebview.api;
+        if (api && typeof api.get_version === "function") {
+          try {
+            const r = await api.get_version();
+            if (r && r.version) el.textContent = String(r.version).replace(/^v/i, "");
+          } catch (_) {}
+          return;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+    };
+    showVersion();
+
     // Maximised (button, double-click, Win+Up or snap): hide the resize edges.
     const syncMaximized = () => {
       const max = window.outerWidth >= screen.availWidth && window.outerHeight >= screen.availHeight;

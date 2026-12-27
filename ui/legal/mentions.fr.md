@@ -1,7 +1,7 @@
 Mentions légales — Dashboard
 Produit : Dashboard
-Éditeur : Mr-Aurevo-X
-Copyright (C) 2026 Mr-Aurevo-X
+Éditeur : Mr-Aurevo
+Copyright (C) 2026 Mr-Aurevo
 
 Dashboard est un tableau de bord Windows local : processeur, carte graphique, mémoire, ventilateurs, stockage, batterie, réseau et connexions.
 

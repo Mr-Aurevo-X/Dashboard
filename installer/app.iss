@@ -18,8 +18,10 @@
 
 ; ---- defaults for optional params -------------------------------------------
 #ifndef Publisher
-  #define Publisher "Mr-Aurevo-X"
+  #define Publisher "Mr-Aurevo"
 #endif
+; Data folder of the apps under %ProgramData%. Not the displayed publisher: never rename it.
+#define DataVendor "Mr-Aurevo-X"
 #ifndef Privileges
   #define Privileges "lowest"
 #endif
@@ -124,7 +126,7 @@ Source: "{#StageDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs c
 ; "<App> (Test)" variant only: its settings go away with it (links are not followed).
 ; The public setup never removes settings.
 [UninstallDelete]
-Type: filesandordirs; Name: "{commonappdata}\{#Publisher}\{#AppName}"
+Type: filesandordirs; Name: "{commonappdata}\{#DataVendor}\{#AppName}"
 
 #endif
 #if Privileges == "admin"

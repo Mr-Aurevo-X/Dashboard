@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="author" content="Mr-Aurevo-X" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' 'unsafe-inline' file:; font-src 'self' file:; img-src 'self' data: file:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; frame-ancestors 'none'; worker-src 'none'" />
-  <title>Dashboard — Mr-Aurevo-X</title>
+  <title>Dashboard — Mr-Aurevo</title>
   <link rel="stylesheet" href="fonts/fonts.css" />
   <link rel="stylesheet" href="tokens.css" />
   <link rel="stylesheet" href="shell.css" />
@@ -17,10 +17,9 @@
 </head>
 <body class="theme-void-glow">
   <header class="pcd-nav" id="hubTitlebar">
-    <div class="brand pywebview-drag-region" title="Mr-Aurevo-X">
-      <span class="mark" aria-hidden="true">MX</span>
-      <strong class="brand-title"><span class="brand-atelier">Mr-Aurevo-X</span></strong>
-      <span class="hub-tool-name">Dashboard</span>
+    <div class="brand pywebview-drag-region" id="hubBrand">
+      <strong class="hub-tool-name">Dashboard</strong>
+      <span class="hub-tool-version" id="hubVersion"></span>
     </div>
     <div class="nav-spacer pywebview-drag-region" aria-hidden="true"></div>
     <div class="nav-right">
@@ -209,7 +208,7 @@
           <input type="checkbox" id="chkGithubUpdates" checked />
           <span data-i18n="chkUpdates">Vérifier les mises à jour</span>
         </label>
-        <p class="copyright">Copyright © 2026 Mr-Aurevo-X<br /><span id="version">v—</span></p>
+        <p class="copyright">Copyright © 2026 Mr-Aurevo<br /><span id="version">v—</span></p>
       </div>
     </aside>
 
@@ -476,7 +475,7 @@
       <ul class="legal-strip">
         <li data-i18n="aboutLicense">Logiciel libre sous GPL-3.0 ou ultérieure. Fourni en l’état, sans garantie : les mesures dépendent du matériel et du pilote PawnIO.</li>
         <li data-i18n="aboutGeo">Pays et opérateur : IP Geolocation by DB-IP (db-ip.com), sous licence CC BY 4.0.</li>
-        <li data-i18n="aboutLocal">Pas de télémétrie vers Mr-Aurevo-X.</li>
+        <li data-i18n="aboutLocal">Pas de télémétrie vers Mr-Aurevo.</li>
         <li data-i18n="aboutOn">Case cochée : une lecture GitHub Latest au démarrage, sans téléchargement.</li>
         <li data-i18n="aboutOff">Case décochée : cet appel n’a pas lieu. Le DNS inverse des Connexions, s’il est activé, utilise le résolveur Windows.</li>
       </ul>
@@ -484,7 +483,7 @@
         <input type="checkbox" id="aboutChkUpdates" checked />
         <span data-i18n="aboutChk">Vérifier les nouvelles versions sur GitHub</span>
       </label>
-      <p class="about-note" id="aboutUpdateHint" data-i18n="aboutHint">Quand c’est activé : un appel API GitHub au démarrage (lecture seule). La préférence est partagée avec les autres apps Mr-Aurevo-X.</p>
+      <p class="about-note" id="aboutUpdateHint" data-i18n="aboutHint">Quand c’est activé : un appel API GitHub au démarrage (lecture seule). La préférence est partagée avec les autres apps Mr-Aurevo.</p>
       <div class="about-repo" data-i18n-aria="aboutRepoAria" aria-label="Dépôt GitHub">
         <label class="about-repo-label" for="aboutRepoUrl" data-i18n="aboutRepo">Code source et versions (GitHub)</label>
         <div class="about-repo-row">
@@ -495,7 +494,7 @@
       </div>
       <div class="about-paths" data-i18n-aria="aboutPathsAria" aria-label="Chemins locaux">
         <p class="about-repo-label" data-i18n="aboutPaths">Chemins locaux (désinstall / ménage)</p>
-        <p class="about-note" data-i18n="aboutPathsHint">Chaque ligne dit quoi supprimer. Les préférences Mr-Aurevo-X sont partagées entre apps.</p>
+        <p class="about-note" data-i18n="aboutPathsHint">Chaque ligne dit quoi supprimer. Les préférences Mr-Aurevo sont partagées entre apps.</p>
         <div class="about-paths-list" id="aboutPathsList"></div>
         <p class="about-note" id="aboutPathCopyHint" data-i18n="copiedPath" hidden>Chemin copié.</p>
       </div>
@@ -512,7 +511,7 @@
         <button type="button" class="btn small ghost" data-doc="notices" data-i18n="notices">Notices</button>
       </div>
       <pre class="about-legal-body" id="aboutLegalBody" hidden></pre>
-      <p class="copyright">© 2026 Mr-Aurevo-X</p>
+      <p class="copyright">© 2026 Mr-Aurevo</p>
       <button type="submit" class="btn small" data-i18n="close">Fermer</button>
     </form>
   </dialog>

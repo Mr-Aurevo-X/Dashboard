@@ -133,7 +133,7 @@ def about_local_paths(app_dir: Path | None = None) -> dict[str, Any]:
             "id": "settings",
             "label": "Préférences (langue, vérif. maj)",
             "path": str(release_notice.settings_write_path()),
-            "hint": "Fichier partagé Mr-Aurevo-X — à garder si d’autres apps l’utilisent.",
+            "hint": "Fichier partagé Mr-Aurevo — à garder si d’autres apps l’utilisent.",
         }
     )
     return {"ok": True, "paths": entries, "repoUrl": release_notice.REPO_URL}

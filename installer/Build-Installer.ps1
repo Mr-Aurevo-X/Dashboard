@@ -156,7 +156,7 @@ $icon = Resolve-AppPath $AppRoot ([string](Get-Prop $cfg 'icon' 'brand-icon.ico'
 $privileges = ([string](Get-Prop $cfg 'privileges' 'lowest')).ToLowerInvariant()
 if ($privileges -notin 'lowest', 'admin') { throw "installer.json: privileges must be 'lowest' or 'admin'" }
 $url = [string](Get-Prop $cfg 'url' '')
-$publisher = [string](Get-Prop $cfg 'publisher' 'Mr-Aurevo-X')
+$publisher = [string](Get-Prop $cfg 'publisher' 'Mr-Aurevo')
 $prereq = Get-Prop $cfg 'prerequisites' $null
 $webview2 = [bool](Get-Prop $prereq 'webview2' $false)
 

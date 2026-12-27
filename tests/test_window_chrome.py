@@ -100,5 +100,15 @@ class MaximizeTests(unittest.TestCase):
         user32.SetWindowPos.assert_not_called()
 
 
+class TitleBarTests(unittest.TestCase):
+    def test_name_and_version_only(self) -> None:
+        html = (ROOT / "ui" / "index.html").read_text(encoding="utf-8")
+        bar = html.split('id="hubTitlebar"', 1)[1].split("</header>", 1)[0]
+        self.assertNotIn("Mr-Aurevo", bar)
+        self.assertNotIn(">MX<", bar)
+        self.assertIn('class="hub-tool-version" id="hubVersion"></span>', bar)
+        self.assertIn("api.get_version()", (ROOT / "ui" / "hub-chrome.js").read_text(encoding="utf-8"))
+
+
 if __name__ == "__main__":
     unittest.main()

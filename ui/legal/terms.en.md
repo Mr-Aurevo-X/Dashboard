@@ -1,8 +1,8 @@
 # Terms of use — Dashboard
 
-Publisher: Mr-Aurevo-X
+Publisher: Mr-Aurevo
 Product: Dashboard
-Copyright (C) 2026 Mr-Aurevo-X
+Copyright (C) 2026 Mr-Aurevo
 
 ## 1. License
 

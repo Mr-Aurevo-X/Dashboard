@@ -596,7 +596,7 @@ def main() -> None:
     if not index.is_file():
         raise SystemExit(f"UI missing: {index}")
     window = create_tool_window(
-        title=test_build.label("Dashboard — Mr-Aurevo-X"),
+        title=test_build.label("Dashboard — Mr-Aurevo"),
         url=index.as_uri(),
         js_api=Api(),
         page_api=PAGE_API,
