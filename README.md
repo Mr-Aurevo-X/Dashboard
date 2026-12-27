@@ -2,7 +2,7 @@
 
 A local system dashboard for Windows: CPU, GPU, RAM, fans, storage, battery, network and live connections, in one window with the Void Glow theme. No account, no telemetry.
 
-[![Latest release](https://img.shields.io/github/v/release/Mr-Aurevo-X/Dashboard?style=flat-square&label=&color=e53935)](https://github.com/Mr-Aurevo-X/Dashboard/releases/latest)
+[![Latest release](https://img.shields.io/github/v/release/MrAurevo/Dashboard?style=flat-square&label=&color=e53935)](https://github.com/MrAurevo/Dashboard/releases/latest)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue?style=flat-square)](LICENSE)
 ![Platform: Windows 10/11](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-informational?style=flat-square)
 
@@ -28,7 +28,7 @@ Dashboard runs as administrator by default, because SATA temperatures, SMART hea
 
 ## Download
 
-Get the latest version from [Releases](https://github.com/Mr-Aurevo-X/Dashboard/releases/latest):
+Get the latest version from [Releases](https://github.com/MrAurevo/Dashboard/releases/latest):
 
 - **`Dashboard-Setup-<version>.exe`**: the installer (recommended). It installs to Program Files (UAC prompt), adds a Start menu shortcut and an uninstaller (Windows Settings › Apps). It installs WebView2 if it is missing, offers to install PawnIO with winget, and tells you if Npcap is missing. To update, run the newer installer.
 
@@ -86,7 +86,7 @@ Country / ASN refresh (optional, overwrites `data\geo`): `tools\download_geo.bat
 
 ## Support the project
 
-If Dashboard is useful to you, you can support the author: https://github.com/Mr-Aurevo-X#user-content-support. Donations are voluntary, not a license fee, and buy no support, update or right; see [TERMS.md](TERMS.md).
+If Dashboard is useful to you, you can support the author: https://mraurevo.com/#support. Donations are voluntary, not a license fee, and buy no support, update or right; see [TERMS.md](TERMS.md).
 
 ## Security
 
@@ -106,4 +106,4 @@ Dashboard is provided as is, without warranty of any kind. Hardware readings dep
 
 ---
 
-https://mr-aurevo-x.github.io
+https://mraurevo.com
