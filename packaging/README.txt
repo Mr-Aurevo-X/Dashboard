@@ -1,4 +1,4 @@
-Dashboard - Mr-Aurevo-X
+Dashboard - Mr-Aurevo
 =======================
 
 Windows 10 or 11, 64-bit. Easiest: Dashboard-Setup-<version>.exe (installer,
