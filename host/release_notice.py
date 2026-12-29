@@ -20,8 +20,8 @@ import test_build
 
 # Since 0.9.0 the source repository is the only release channel. Dashboard-Releases
 # carries 0.9.0 once more so that older installs find this build, then is archived.
-REPO = "Mr-Aurevo-X/Dashboard"
-REPO_URL = "https://github.com/Mr-Aurevo-X/Dashboard"
+REPO = "MrAurevo/Dashboard"
+REPO_URL = "https://github.com/MrAurevo/Dashboard"
 ZIP_NAME = "Dashboard.zip"
 
 _ALLOWED_API_HOSTS = frozenset({"api.github.com"})

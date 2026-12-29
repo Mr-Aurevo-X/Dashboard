@@ -30,7 +30,7 @@ version_info = VSVersionInfo(
             StringStruct('OriginalFilename', 'Dashboard.exe'),
             StringStruct('ProductName', 'Dashboard'),
             StringStruct('ProductVersion', _version),
-            StringStruct('Comments', 'Reads sensors, never steers them. https://github.com/Mr-Aurevo-X/Dashboard'),
+            StringStruct('Comments', 'Reads sensors, never steers them. https://github.com/MrAurevo/Dashboard'),
         ])]),
         VarFileInfo([VarStruct('Translation', [0x0409, 1200])]),
     ],

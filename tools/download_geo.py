@@ -30,7 +30,7 @@ _EDITIONS = (
 _MARKER = b"\xab\xcd\xefMaxMind.com"
 _MAX_ARCHIVE = 64 * 1024 * 1024
 _MAX_MMDB = 128 * 1024 * 1024
-_USER_AGENT = "Dashboard-geo-download (+https://github.com/Mr-Aurevo-X/Dashboard)"
+_USER_AGENT = "Dashboard-geo-download (+https://github.com/MrAurevo/Dashboard)"
 _ROOT = Path(__file__).resolve().parent.parent
 _DEST = _ROOT / "data" / "geo"
 

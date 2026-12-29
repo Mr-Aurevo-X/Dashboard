@@ -28,11 +28,11 @@ class ReleaseNoticeTests(unittest.TestCase):
 
     def test_repo_allowlist(self) -> None:
         with self.assertRaises(ValueError):
-            release_notice._api_latest_release("Mr-Aurevo-X/Hub-Systeme")
+            release_notice._api_latest_release("MrAurevo/Hub-Systeme")
 
     def test_release_url_stays_on_dashboard(self) -> None:
         rejected = release_notice.open_release_url(
-            "https://github.com/Mr-Aurevo-X/Hub-Systeme/releases/latest"
+            "https://github.com/MrAurevo/Hub-Systeme/releases/latest"
         )
         self.assertFalse(rejected["ok"])
         old_channel = release_notice.open_release_url(
@@ -41,20 +41,20 @@ class ReleaseNoticeTests(unittest.TestCase):
         self.assertFalse(old_channel["ok"])
         with mock.patch("release_notice.shell_open.open_url", return_value=None) as start:
             accepted = release_notice.open_release_url(
-                "https://github.com/Mr-Aurevo-X/Dashboard/releases/latest"
+                "https://github.com/MrAurevo/Dashboard/releases/latest"
             )
         self.assertTrue(accepted["ok"])
         start.assert_called_once()
 
     def test_single_channel_is_the_source_repo(self) -> None:
-        self.assertEqual(release_notice.REPO, "Mr-Aurevo-X/Dashboard")
+        self.assertEqual(release_notice.REPO, "MrAurevo/Dashboard")
         with self.assertRaises(ValueError):
             release_notice._api_latest_release("Mr-Aurevo-X/Dashboard-Releases")
 
     def test_user_agent_names_app_version_and_source(self) -> None:
         self.assertEqual(
             release_notice.user_agent("v0.9.0"),
-            "Dashboard/0.9.0 (+https://github.com/Mr-Aurevo-X/Dashboard)",
+            "Dashboard/0.9.0 (+https://github.com/MrAurevo/Dashboard)",
         )
         self.assertEqual(release_notice.user_agent("bad\r\nvalue").split(" ")[0], "Dashboard/0")
 
@@ -75,7 +75,7 @@ class ReleaseNoticeTests(unittest.TestCase):
             (root / "VERSION").write_text("0.7.0\n", encoding="utf-8")
             payload = {
                 "tag_name": "v0.8.0",
-                "html_url": "https://github.com/Mr-Aurevo-X/Dashboard/releases/tag/v0.8.0",
+                "html_url": "https://github.com/MrAurevo/Dashboard/releases/tag/v0.8.0",
                 "assets": [{"name": "Dashboard.zip"}],
             }
             with mock.patch.object(release_notice, "is_github_update_check_enabled", return_value=True), \
@@ -147,7 +147,7 @@ class AboutLegalTests(unittest.TestCase):
                 self.assertNotIn(word, text, path.name)
         mentions = about_info.read_legal(ROOT / "ui", "mentions", "fr")
         self.assertTrue(mentions["ok"])
-        self.assertIn("github.com/Mr-Aurevo-X/Dashboard", mentions["text"])
+        self.assertIn("github.com/MrAurevo/Dashboard", mentions["text"])
         self.assertFalse(about_info.read_legal(ROOT / "ui", "../host", "fr")["ok"])
         self.assertFalse(about_info.read_legal(ROOT / "ui", "terms", "de")["ok"])
 

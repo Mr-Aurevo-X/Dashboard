@@ -38,7 +38,7 @@ The Battery tab appears only on laptops.
 
 Not needed: HWiNFO, Afterburner.
 
-Source code, help and releases: https://github.com/Mr-Aurevo-X/Dashboard
+Source code, help and releases: https://github.com/MrAurevo/Dashboard
 
 License: GNU GPL v3.0 or later (LICENSE). Provided as is, without warranty:
 readings depend on your hardware and the PawnIO driver.

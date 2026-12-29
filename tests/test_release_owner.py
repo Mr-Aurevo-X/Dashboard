@@ -19,7 +19,7 @@ sys.path.insert(0, str(ROOT / "host"))
 import release_notice  # noqa: E402
 
 PAGE = "https://github.com/MrAurevo/Dashboard/releases/tag/v99.0.0"
-ASKED = "https://api.github.com/repos/Mr-Aurevo-X/Dashboard/releases/latest"
+ASKED = "https://api.github.com/repos/MrAurevo/Dashboard/releases/latest"
 MOVED = "https://api.github.com/repositories/123456/releases/latest"
 
 

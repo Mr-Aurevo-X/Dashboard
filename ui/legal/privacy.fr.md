@@ -17,12 +17,12 @@ La fenêtre utilise WebView2 en mode privé : les réglages d’affichage (ongle
 Pour tout effacer : désinstaller Dashboard, puis supprimer le dossier Dashboard de %LOCALAPPDATA%\Mr-Aurevo-X, le dossier Dashboard de %ProgramData%\Mr-Aurevo-X (droits administrateur nécessaires) et user-settings.json si aucune autre app Mr-Aurevo ne s’en sert.
 
 3. Connexions réseau
-- « Vérifier les mises à jour » cochée (par défaut) : au démarrage, une requête HTTPS vers api.github.com pour la dernière release de https://github.com/Mr-Aurevo-X/Dashboard. GitHub (Microsoft) reçoit votre adresse IP ainsi que le nom et la version de l’app. Rien n’est téléchargé. Décochée : aucune requête.
+- « Vérifier les mises à jour » cochée (par défaut) : au démarrage, une requête HTTPS vers api.github.com pour la dernière release de https://github.com/MrAurevo/Dashboard. GitHub (Microsoft) reçoit votre adresse IP ainsi que le nom et la version de l’app. Rien n’est téléchargé. Décochée : aucune requête.
 - Onglet Connexions, option noms d’hôtes (activée par défaut, désactivable) : recherches DNS inverses des IP distantes via le serveur DNS de Windows.
 - Au clic seulement : la page de release (github.com) et Discord (discord.com) s’ouvrent dans votre navigateur. Les dons crypto copient seulement une adresse dans le presse-papiers.
 - Installeur seulement : si WebView2 manque, le programme d’amorçage Microsoft est téléchargé depuis go.microsoft.com ; si vous laissez la case PawnIO cochée, winget télécharge PawnIO depuis sa source officielle ; si Npcap manque et que vous répondez oui, npcap.com s’ouvre dans votre navigateur.
 - Scripts du dépôt, quand vous les lancez : tools\download_lhm.bat télécharge LibreHardwareMonitor depuis github.com ; tools\download_geo.bat télécharge les bases DB-IP depuis download.db-ip.com. Dashboard lui-même ne fait aucun de ces appels.
 
 4. Contact
-GitHub : https://github.com/Mr-Aurevo-X/Dashboard (issues)
+GitHub : https://github.com/MrAurevo/Dashboard (issues)
 Discord (facultatif) : https://discord.com/users/406891052516114442

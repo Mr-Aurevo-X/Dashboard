@@ -28,4 +28,4 @@ Saying that your work is "based on Dashboard by Mr-Aurevo-X" is welcome.
 
 ## Contact
 
-https://github.com/Mr-Aurevo-X/Dashboard/issues
+https://github.com/MrAurevo/Dashboard/issues

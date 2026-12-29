@@ -1,7 +1,7 @@
 Licenses and notices — Dashboard
 
 Dashboard: GNU General Public License v3.0 or later (`LICENSE`), without warranty.
-Source code: https://github.com/Mr-Aurevo-X/Dashboard
+Source code: https://github.com/MrAurevo/Dashboard
 Full third-party list with the texts they require: `THIRD_PARTY_NOTICES.md`, next to the executable and in the repository.
 
 Shipped with Dashboard:
