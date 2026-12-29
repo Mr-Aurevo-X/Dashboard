@@ -3,6 +3,12 @@
 All notable changes to Dashboard. Versions before 0.9.0 were released under the
 PolyForm Noncommercial License 1.0.0 and keep it.
 
+## 0.9.14
+
+- About shows the project's new address: github.com/MrAurevo/Dashboard.
+
+Windows builds are not code-signed; SmartScreen may warn. Each asset is listed with its SHA-256 in `SHA256SUMS.txt`.
+
 ## 0.9.13
 
 - Security: Dashboard runs as administrator and is now better protected against interference from other programs on the PC.
